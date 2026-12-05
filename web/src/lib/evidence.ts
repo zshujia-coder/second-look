@@ -63,7 +63,7 @@ function salesSentence(state: number, cc: CompCheck | null, modelSaysHigh: boole
   if (gap > 0)
     return modelSaysHigh
       ? { says: "lower", text: ` The ${cc.n} nearby sales also come in lower: their median is ${money(m)}, ${money(gap)} under the state's value.` }
-      : { says: "lower", text: ` But the ${cc.n} nearby sales come in lower: their median is ${money(m)}, ${money(gap)} under the state's value. Look at them in part C: if they are good matches for your home, that is evidence for an appeal.` };
+      : { says: "lower", text: ` But the ${cc.n} nearby sales come in lower: their median is ${money(m)}, ${money(gap)} under the state's value. Check those sales: if they are good matches for your home, that is evidence for an appeal.` };
   return modelSaysHigh
     ? { says: "higher", text: ` But the ${cc.n} nearby sales point the other way: their median is ${money(m)}, ${money(-gap)} above the state's value.` }
     : { says: "higher", text: ` The ${cc.n} nearby sales also come in higher: their median is ${money(m)}, ${money(-gap)} above the state's value.` };
