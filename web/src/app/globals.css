@@ -202,6 +202,24 @@ p {
     padding: var(--s3) 6px;
   }
 }
+.wordmark {
+  white-space: nowrap;
+}
+.nav a {
+  white-space: nowrap;
+}
+/* narrow phones: wordmark on its own row, nav underneath, both left-aligned */
+@media (max-width: 419px) {
+  .masthead .wrap {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: var(--s2);
+  }
+  .nav {
+    width: 100%;
+    margin-left: -6px;
+  }
+}
 .footer {
   margin-top: var(--s8);
   border-top: 2px solid var(--green);
@@ -910,6 +928,10 @@ tr.off .pin {
   table.sales thead {
     display: none;
   }
+  table.sales caption {
+    display: block;
+    width: 100%;
+  }
   table.sales,
   table.sales tbody,
   table.sales tr,
@@ -919,7 +941,7 @@ tr.off .pin {
   }
   table.sales tr {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 2px var(--s3);
     padding: var(--s3);
     border-bottom: 1px solid var(--green-hair);
@@ -937,6 +959,15 @@ tr.off .pin {
   }
   table.sales td.num {
     text-align: left;
+  }
+  /* grid items: no forced width, allow shrinking and wrapping inside the middle column */
+  table.sales tr > td {
+    width: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+  table.sales tr > td:not(.c-pin):not(.c-use) {
+    grid-column: 2;
   }
   table.sales td[data-label]::before {
     content: attr(data-label) " ";

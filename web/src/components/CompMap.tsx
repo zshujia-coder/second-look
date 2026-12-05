@@ -12,6 +12,27 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
   const ringKm = maxKm > 1 ? [0.5, 1, 1.5] : maxKm > 0.5 ? [0.25, 0.5, 1] : [0.1, 0.25, 0.5];
   const outer = ringKm.find((r) => r >= maxKm) ?? ringKm[ringKm.length - 1];
   const scale = (S / 2 - 22) / outer;
+  // Place pins: nudge any sale off the home marker, then fan out pins that would overlap each other
+  // (sales in one new subdivision often share a geocode). Positions stay on the true bearing when they can.
+  const placed: { p: (typeof pts)[number]; px: number; py: number }[] = [];
+  for (const p of pts) {
+    let px = c + p.dx * scale;
+    let py = c - p.dy * scale;
+    const dd = Math.hypot(px - c, py - c);
+    if (dd < 26) {
+      const ang = dd > 0.5 ? Math.atan2(py - c, px - c) : -Math.PI / 4;
+      px = c + Math.cos(ang) * 26;
+      py = c + Math.sin(ang) * 26;
+    }
+    for (let k = 0; k < 12 && placed.some((q) => Math.hypot(q.px - px, q.py - py) < 26); k++) {
+      const a = (k * Math.PI) / 3;
+      px += Math.cos(a) * 26;
+      py += Math.sin(a) * 26;
+    }
+    placed.push({ p, px, py });
+  }
+  const moved = placed.some(({ p, px, py }) => Math.hypot(px - (c + p.dx * scale), py - (c - p.dy * scale)) > 30);
+
   return (
     <figure className="compmap" style={{ margin: 0 }}>
       <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={`Map of the five sales around the home: ${pts.map((p) => `${p.letter} ${p.distance_km} km`).join(", ")}.`}>
@@ -30,17 +51,8 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
         <text x={c + 5} y={20} fontSize={11} fill="var(--green)">
           N
         </text>
-        {pts.map((p) => {
+        {placed.map(({ p, px, py }) => {
           const off = excluded.has(p.letter);
-          let px = c + p.dx * scale;
-          let py = c - p.dy * scale;
-          // a sale on the same lot or next door would sit under the home marker: nudge it out along its bearing
-          const dd = Math.hypot(px - c, py - c);
-          if (dd < 26) {
-            const ang = dd > 0.5 ? Math.atan2(py - c, px - c) : -Math.PI / 4;
-            px = c + Math.cos(ang) * 26;
-            py = c + Math.sin(ang) * 26;
-          }
           return (
             <g key={p.letter} opacity={off ? 0.35 : 1}>
               <line x1={c} y1={c} x2={px} y2={py} stroke="var(--green-rule)" strokeWidth={1} />
@@ -56,6 +68,7 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
           This home
         </text>
       </svg>
+      {moved && <figcaption className="muted" style={{ fontSize: "0.8125rem", padding: "0 var(--s3) var(--s3)" }}>Sales at almost the same spot are spread apart so each letter shows; distances in the table are exact.</figcaption>}
     </figure>
   );
 }
