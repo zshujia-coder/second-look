@@ -1,0 +1,35 @@
+{
+  "_readme": "Filled by the team after each task in docs/OPENAI_RUNBOOK.md. Any empty string renders on /method as 'pending'. Paste the real prompt and the real result; never a paraphrase of what you hoped happened.",
+  "tools": [
+    {
+      "id": "drive",
+      "tool": "ChatGPT + Google Drive plugin",
+      "job": "A second, independent read of the state's own PDFs: tax rates, the published county total, and the appeal deadline rule.",
+      "prompt": "",
+      "what_changed": "",
+      "how_checked": "",
+      "limitation": "",
+      "recording": ""
+    },
+    {
+      "id": "codex_ratio",
+      "tool": "Codex",
+      "job": "An independent re-implementation of the IAAO ratio-study statistics (median ratio, COD, PRD, PRB) that must agree with the pipeline on the same sales.",
+      "prompt": "",
+      "what_changed": "",
+      "how_checked": "",
+      "limitation": "",
+      "recording": ""
+    },
+    {
+      "id": "codex_plugin",
+      "tool": "Codex → ChatGPT plugin",
+      "job": "Second Look as a ChatGPT connector: find a home, check it, and get the right appeal route without leaving ChatGPT.",
+      "prompt": "",
+      "what_changed": "",
+      "how_checked": "",
+      "limitation": "",
+      "recording": ""
+    }
+  ]
+}
