@@ -26,10 +26,20 @@ Last updated: 2026-12-05 18:10 ET
 - Phone review at 360: fixed 14px horizontal overflow (sales grid items forced to 100% width), squeezed table caption, masthead now two rows under 420px, overlapping map pins fanned out with a caption saying so (5cf184a).
 - Impeccable finish: detector run on `web/src/app`, `web/src/components`, `web/public/card`, `web/public/demo-docs`: **0 findings on the app and card**; 4 on the synthetic worksheets (decorative aria-hidden "SYNTHETIC" watermark flagged low-contrast — intentional; table padding — minor). DESIGN.md + `.impeccable/design.json` written from the shipped CSS (scan mode; qualitative language taken from the owner's chosen direction instead of asking again).
 
+## Frontend redesign: "the county at night" (a0d72c8 + docs)
+- Owner asked for a full frontend redesign with Google Research's Language Explorer as a very tight inspiration (dark ground, particle body as the page, fly-to detail, bento cells, mono micro-labels), 3D, motion and better colours. Product truth, URLs, API, card renderer, fixtures and logic are unchanged (API untouched, so `/card` fixtures stay valid).
+- New: `web/src/components/CountyScene.tsx` (three.js, dynamic-imported): 150k sampled modeled homes as additive point sprites from `/d/scene.bin` (5 bytes each, built by `scripts/build-data.mjs`). Height and ember/gold warmth = state value / model ratio (published flag thresholds); ZIP outlines from `zips.geojson`; percent loader; particles settle from above; slow orbit; mouse/pen drag (touch scrolls); zoom pill; pauses offscreen/hidden tab; reduced motion = static, instant camera; WebGL-absent fallback line.
+- Home: full-bleed scene, light 5rem headline, pill search, verdict-dotted example chips, legend + mono county overview (4.0% well above, 11.3% worth a look, from the sample) + caption; below: "One home, start to finish" (A–F list beside a live Part A specimen of Whitehall Dr rendered from the real evidence) and three proof sentences.
+- Result: sticky scene column (≥1180px) flown to the home with a beacon, pulse ring and lettered sales; row hover/focus lights its sale; right column of panels; breadcrumb; bento fact cells; sales table stacks by container width; the SVG comp map is hidden on wide screens (the scene places the sales) and kept on narrower ones.
+- World: night #050608, panels #0b0d12, hairlines, Albert Sans light display + Red Hat Mono data, periwinkle #8fb0ff actions/focus, ember #ff7a45 / gold #f2c46b verdicts, beacon #ffd2b0. Brief is a white `.paper` sheet; print re-declares light tokens. DESIGN.md rewritten; surface brief direction contract updated (seed: none, pinned by the owner's words).
+- Checks: typecheck, lint, 56 tests, build clean; Impeccable detector 0 findings on changed files; renders checked at 1440×900 and 390×844 (no horizontal overflow), search keyboard path (type → Enter opens the home), reduced motion, county/brief/method pages; live deploy verified at a0d72c8.
+- Finish review ran in this session (no separate reviewer agent), so it is not independent: a fresh judge pass on the new UI is still owed.
+
 ## In progress
-- Nothing. V1 is audited, deployed and ready for the ChatGPT integration (Codex).
+- Nothing. Redesign deployed; ChatGPT integration is with Codex.
 
 ## Next steps
+0. Independent judge pass on the redesigned UI (phone 360/390, keyboard, screen reader, low-end GPU).
 1. Codex: build the ChatGPT integration on `docs/V1_CONTRACT.md` (+ independent read-only judge passes on the deployed URL).
 2. Claude: fix whatever Codex's judge passes find, retest, redeploy; then judge the combined release again (brief §5, Plugin & Codex row).
 3. Optional: a small timed usability comparison if testers are available (brief §5, Originality row).
@@ -56,7 +66,7 @@ Last updated: 2026-12-05 18:10 ET
 | Responsible design & clarity | 9 | Round 3: both 9. SDAT quotes verbatim; stale SDAT sentence annotated; tax labeled neither saving nor lower bound with exact arithmetic; Homestead aggregate-only; parcel output whitelisted (test); privacy text matches behavior | Opt-in benefit measure that respects privacy |
 
 ## Deploy
-- **Current:** https://second-look-flax.vercel.app at the commit `GET /api/version` reports (final commit recorded in the handoff message; 1a8ce0e before the progress/fixture commit). Deploy command: `cd web && vercel deploy --prod --yes -e SL_COMMIT=$(git rev-parse --short HEAD)`.
+- **Current:** https://second-look-flax.vercel.app, redesign deployed at a0d72c8 (`GET /api/version`); this docs commit adds DESIGN.md and the log only. Deploy command: `cd web && vercel deploy --prod --yes -e SL_COMMIT=$(git rev-parse --short HEAD)`.
 - URL: https://second-look-flax.vercel.app (Vercel project `second-look`, root `web/`, deployed with the local CLI from branch `claude/second-look-v1`). The bare `second-look.vercel.app` belongs to someone else.
 - First deploy (668a615) served static pages but every server route 500'd: the trace exclude `@swc/**` also removed `@swc/helpers`, which Next loads at boot. Fixed by excluding only `@swc/core*`.
 - Smoke test signed-out (curl, no cookies): `/`, `/method`, `/county`, `/home/...` deep links, `/brief/...`, `/api/search|parcel|scenario` all 200; invalid inputs 400.
