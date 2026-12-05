@@ -1,5 +1,5 @@
 import "server-only";
-import { matchStreets, parseQuery, pickAddresses, streetOf, type StreetRow } from "../address";
+import { looksOutside, matchStreets, parseQuery, pickAddresses, streetOf, unitMatches, type StreetRow } from "../address";
 import { buildEvidence, DATA_VINTAGE, type Evidence } from "../evidence";
 import { findRow, toParcel } from "../parcel";
 import type { RouteFacts } from "../routes";
@@ -39,6 +39,10 @@ export function search(q: string) {
     streets = (JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", "streets.json"), "utf8")) as { rows: StreetRow[] }).rows;
   }
   const pq = parseQuery(q);
+  const cities0 = zipCities();
+  if ((pq.zip && !(pq.zip in cities0)) || looksOutside(pq)) {
+    return { ok: true as const, query: q, parsed: pq, streets: [], candidates: [], outside: true, note: "That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only." };
+  }
   const hits = matchStreets(streets, pq);
   const out: { acct: string; addr: string; zip: string; city: string | null; use: string | null }[] = [];
   const cities = zipCities();
@@ -52,14 +56,23 @@ export function search(q: string) {
       .filter((r) => streetOf(r[ad] as string) === h.street)
       .map((r) => ({ acct: r[ia] as string, addr: r[ad] as string, zip: sh.zip, use: r[iu] as string | null }));
     for (const c of pickAddresses(rows, h.street, pq, 10)) out.push({ ...c, city: cities[h.zip] ?? null });
-    if (out.length >= 10) break;
+    if (out.length >= 10 && !pq.unit) break;
   }
+  const exactUnit = pq.unit ? out.filter((c) => unitMatches(c.addr, pq.unit as string)) : [];
+  const candidates = (exactUnit.length ? exactUnit : out).slice(0, 10);
   return {
     ok: true as const,
     query: q,
     parsed: pq,
     streets: hits.map((h) => ({ street: h.street, zip: h.zip, city: cities[h.zip] ?? null, parcels: h.n })),
-    candidates: out.slice(0, 10),
-    note: pq.number ? null : "Add the house number to narrow this to one home.",
+    candidates,
+    outside: false,
+    note: !hits.length
+      ? "No Prince George's County street matches. Check the spelling, or try the street name only."
+      : !pq.number
+        ? "Add the house number to narrow this to one home."
+        : !candidates.length
+          ? `No house number ${pq.number} found on these streets. Check the number.`
+          : null,
   };
 }

@@ -58,7 +58,43 @@ export function parseQuery(q: string): ParsedQuery {
     .split(" ")
     .filter((t) => t && !NOISE.has(t))
     .map((t) => SUFFIX[t] ?? t);
+  // "6100 Westchester Park Dr 507": a bare number after the street is a unit
+  if (!unit && number && tokens.length > 1 && /^\d+[A-Z]?$/.test(tokens[tokens.length - 1])) unit = tokens.pop() as string;
   return { number, unit, tokens, zip };
+}
+
+/** Words that say the address is outside Maryland's Prince George's County. */
+const ELSEWHERE = new Set(["DC", "VA", "VIRGINIA", "WASHINGTON", "BALTIMORE", "ANNAPOLIS", "ROCKVILLE", "BETHESDA", "ARLINGTON", "ALEXANDRIA"]);
+export function looksOutside(pq: ParsedQuery): boolean {
+  return pq.tokens.some((t) => ELSEWHERE.has(t));
+}
+
+/** True when `addr` ends with the given unit ("UNIT 507"). */
+export function unitMatches(addr: string, unit: string): boolean {
+  return addr.toUpperCase().replace(/-/g, "").endsWith("UNIT " + unit.replace(/-/g, ""));
+}
+
+function lev1(a: string, b: string): boolean {
+  // edit distance <= 1
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0,
+    j = 0,
+    edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (a.length < b.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
 export type StreetRow = [string, string, number];
@@ -72,6 +108,14 @@ export interface StreetHit {
 
 /** Streets whose words start with every typed word. City names typed after the street are tolerated. */
 export function matchStreets(rows: StreetRow[], pq: ParsedQuery, limit = 8): StreetHit[] {
+  const exact = matchStreetsWith(rows, pq, limit, (w, t) => w.startsWith(t));
+  if (exact.length && exact[0].score >= pq.tokens.length * 10) return exact; // every word matched as typed
+  // allow one typo per word of four letters or more ("sunrse" → SUNRISE, "brnch" → BRANCH); keep it only if it explains more words
+  const fuzzy = matchStreetsWith(rows, pq, limit, (w, t) => w.startsWith(t) || (t.length >= 4 && (lev1(t, w) || lev1(t, w.slice(0, t.length)))));
+  return fuzzy.length && (!exact.length || fuzzy[0].score > exact[0].score) ? fuzzy : exact;
+}
+
+function matchStreetsWith(rows: StreetRow[], pq: ParsedQuery, limit: number, wordMatch: (w: string, t: string) => boolean): StreetHit[] {
   if (!pq.tokens.length) return [];
   const hits: StreetHit[] = [];
   for (const [street, zip, n] of rows) {
@@ -80,7 +124,7 @@ export function matchStreets(rows: StreetRow[], pq: ParsedQuery, limit = 8): Str
     let matched = 0;
     let firstMiss = -1;
     pq.tokens.forEach((t, i) => {
-      if (words.some((w) => w.startsWith(t))) matched++;
+      if (words.some((w) => wordMatch(w, t))) matched++;
       else if (firstMiss < 0) firstMiss = i;
     });
     // all tokens must match, except trailing ones (a city name after the street)
@@ -118,8 +162,7 @@ export function pickAddresses(
     return lead === num || lead.replace(/[A-Z]$/, "") === num;
   });
   if (pq.unit) {
-    const u = pq.unit.replace(/-/g, "");
-    const mu = m.filter((r) => r.addr.toUpperCase().replace(/-/g, "").endsWith("UNIT " + u));
+    const mu = m.filter((r) => unitMatches(r.addr, pq.unit as string));
     if (mu.length) m = mu;
   }
   return m.slice(0, limit);

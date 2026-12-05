@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchStreets, parseQuery, pickAddresses, streetOf, type StreetRow } from "@/lib/address";
+import { looksOutside, matchStreets, parseQuery, pickAddresses, streetOf, type StreetRow } from "@/lib/address";
 import { readJson, shard } from "./helpers";
 
 const streets = readJson<{ rows: StreetRow[] }>("public/data/streets.json").rows;
@@ -27,4 +27,19 @@ describe("address search", () => {
   });
   it("no match outside the county", () => expect(matchStreets(streets, parseQuery("1600 Pennsylvania Ave 20500"))).toHaveLength(0));
   it("street label matches build-data", () => expect(streetOf("9621 MILESTONE WAY UNIT D-1")).toBe("MILESTONE WAY"));
+});
+
+describe("round-1 search fixes", () => {
+  it("a bare number after the street is a unit", () => {
+    expect(parseQuery("6100 westchester park dr 507").unit).toBe("507");
+    expect(parseQuery("6100 westchester park dr apt 507").unit).toBe("507");
+  });
+  it("one typo per long word still finds the street", () => {
+    expect(matchStreets(streets, parseQuery("7113 sunrse dr")).some((h) => h.street === "SUNRISE DR")).toBe(true);
+    expect(matchStreets(streets, parseQuery("5010 edgewod rd")).some((h) => h.street === "EDGEWOOD RD")).toBe(true);
+  });
+  it("out-of-county words are recognized", () => {
+    expect(looksOutside(parseQuery("1600 pennsylvania ave nw washington dc"))).toBe(true);
+    expect(looksOutside(parseQuery("5010 edgewood rd college park"))).toBe(false);
+  });
 });

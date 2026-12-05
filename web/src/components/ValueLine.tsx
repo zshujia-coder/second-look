@@ -1,7 +1,7 @@
 // The value line: one printed scale. The model's 80% range is the bracket, its estimate the
 // diamond, the state's value the tick. The comparable sales (each at the valuation date) sit on
 // the same scale below, so the evidence and the verdict share one axis. A scenario adds a second,
-// dashed bracket and diamond in the action colour.
+// dashed bracket and diamond in the action color.
 import type { Comp } from "@/lib/types";
 
 const $ = (n: number) => "$" + Math.round(n).toLocaleString("en-US");

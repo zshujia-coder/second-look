@@ -153,8 +153,10 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
             : status === "ready" && res?.kind === "homes"
               ? `${res.items.length} match${res.items.length === 1 ? "" : "es"}. Use the arrow keys and Enter, or tap one.`
               : status === "ready" && res?.kind === "streets"
-                ? "Pick the street, then add the house number."
-                : "Matches as you type. Nothing you type is stored."}
+                ? res.numberMissing
+                  ? `No house number ${res.numberMissing} found. Check the number, or pick a street to see its homes.`
+                  : "Pick the street, then add the house number."
+                : stateMsg ?? "Matches as you type. Nothing you type is stored."}
       </p>
       {open && (items.length > 0 || stateMsg) && (
         <ul className="listbox" id={listId} role="listbox" aria-label="Matching addresses">
@@ -199,7 +201,7 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
               >
                 <span className="a">{titleAddr(s.street)}</span>
                 <span className="b">
-                  {city(s.city)} {s.zip}, {s.n.toLocaleString()} parcels
+                  {city(s.city)} {s.zip}, {s.n.toLocaleString()} {s.n === 1 ? "property" : "properties"}
                 </span>
               </li>
             ))}

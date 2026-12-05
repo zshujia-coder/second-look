@@ -20,7 +20,7 @@
 <div class="grid">
   <section><h2>Material-change scenario (7113 Sunrise Dr, 1,364 → 1,100 sq ft)</h2><div id="c1"></div></section>
   <section><h2>Little-change scenario (5010 Edgewood Rd, 816 → 760 sq ft)</h2><div id="c2"></div></section>
-  <section><h2>Above range, no scenario (17439 Mill Branch Pl)</h2><div id="c3"></div></section>
+  <section><h2>Above range, no scenario (12404 Whitehall Dr)</h2><div id="c3"></div></section>
   <section><h2>Error states</h2><div id="c4"></div><div id="c5" style="margin-top:12px"></div></section>
 </div>
 <script src="second-look-card.js"></script>
@@ -31,7 +31,7 @@
   var cases = [
     ["c1", ["sunrise-evidence.json", "/api/parcel?acct=17020093997&zip=20706"], ["sunrise-scenario-1100.json", "/api/scenario?acct=17020093997&living_area_sqft=1100"]],
     ["c2", ["edgewood-evidence.json", "/api/parcel?acct=17010004275&zip=20740"], ["edgewood-scenario-760.json", "/api/scenario?acct=17010004275&living_area_sqft=760"]],
-    ["c3", ["millbranch-evidence.json", "/api/parcel?acct=17070725689&zip=20716"], null],
+    ["c3", ["whitehall-evidence.json", "/api/parcel?acct=17141671882&zip=20715"], null],
   ];
   for (var i = 0; i < cases.length; i++) {
     var c = cases[i];

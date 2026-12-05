@@ -28,7 +28,8 @@ export function buildComps(p: Parcel, sales: Sale[], ix: IndexSeries): Comp[] {
     const yd = p.year_built && s.year_built ? s.year_built - p.year_built : null;
     const months = monthsBetween(p.val_date as string, s.date);
     const reasons: string[] = [];
-    reasons.push(d < 0.15 ? "On or next to your street" : `${d.toFixed(1)} km away`);
+    const mi = d / 1.609344;
+    reasons.push(d < 0.15 ? "On or next to your street" : `${mi < 0.95 ? mi.toFixed(1) : mi.toFixed(1)} mi away`);
     if (sqftDiff != null) reasons.push(Math.abs(sqftDiff) <= 5 ? "About the same size" : `${Math.abs(sqftDiff)}% ${sqftDiff > 0 ? "larger" : "smaller"}`);
     if (yd != null) reasons.push(Math.abs(yd) <= 3 ? "Built the same era" : `Built ${Math.abs(yd)} years ${yd > 0 ? "later" : "earlier"}`);
     return {

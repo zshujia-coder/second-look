@@ -14,6 +14,8 @@ export interface Verdict {
   position: number | null; // state value / model value
   /** what the default nearby sales say about the state's value: lower / higher / agree (within 2%) / sparse (<3) / none */
   sales_say: "lower" | "higher" | "agree" | "sparse" | "none";
+  /** reasons to trust the comparison less (very large lot, sales of a different property type) */
+  caveats?: string[];
 }
 
 export interface Evidence {
@@ -61,7 +63,12 @@ function salesSentence(state: number, cc: CompCheck | null): { says: Verdict["sa
   return { says: "higher", text: ` But the ${cc.n} nearby sales point the other way: their median is ${money(m)}, ${money(-gap)} above the state's value.` };
 }
 
-export function verdictFor(p: Parcel, cc: CompCheck | null = null): Verdict {
+function shortUse(u: string) {
+  return u.replace(/\s*\([A-Z]+\)$/, "").toLowerCase();
+}
+
+export function verdictFor(p: Parcel, cc: CompCheck | null = null, caveats: string[] = []): Verdict {
+  const cav = caveats.length ? " " + caveats.join(" ") : "";
   if (p.model_value == null || p.assess_cur == null || p.model_lo == null || p.model_hi == null) {
     return { level: "none", headline: "No independent estimate for this property", plain: "", position: null, sales_say: "none" };
   }
@@ -73,10 +80,11 @@ export function verdictFor(p: Parcel, cc: CompCheck | null = null): Verdict {
   if (p.flag === 2) {
     return {
       level: p.assess_cur > p.model_hi ? "above_range" : "worth_a_look",
-      headline: s.says === "higher" ? "Our model says high; the sales disagree" : "The state's value looks high",
-      plain: `The state values this home at ${money(p.assess_cur)}, ${pct}% above Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}). Homes flagged this way in our 2026 test were over-assessed about 3 times in 4.${s.text}`,
+      headline: s.says === "higher" ? "Our model says high; the sales disagree" : caveats.length ? "Our model says high, with caveats" : "The state's value looks high",
+      plain: `The state values this home at ${money(p.assess_cur)}, ${pct}% above Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}). In our 2026 test, 75% of homes flagged this way had a state value above their sale price, and 45% were more than 10% above it.${s.text}${cav}`,
       position: r,
       sales_say: s.says,
+    caveats,
     };
   }
   if (p.flag === 1) {
@@ -84,17 +92,19 @@ export function verdictFor(p: Parcel, cc: CompCheck | null = null): Verdict {
     return {
       level: "worth_a_look",
       headline: against ? "A close call, and the sales lean the state's way" : s.says === "lower" ? "Worth a closer look" : "A close call",
-      plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)}, inside the likely range (${rangeTxt}). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes.${s.text}${against ? " On value alone an appeal would be hard to argue; a wrong fact on the record (part D) is a stronger reason." : ""}`,
+      plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)}, inside the likely range (${rangeTxt}). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes.${s.text}${against ? " On value alone an appeal would be hard to argue; a wrong fact on the record (part D) is a stronger reason." : ""}${cav}`,
       position: r,
       sales_say: s.says,
+    caveats,
     };
   }
   return {
     level: r < 1 ? "below" : "in_line",
     headline: r < 1 ? "The state's value is not above our estimate" : "The state's value looks in line",
-    plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}).${s.text} That is not proof it is right: if a fact on the record is wrong, the routes below still apply.`,
+    plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}).${s.text}${cav} That is not proof it is right: if a fact on the record is wrong, the routes below still apply.`,
     position: r,
     sales_say: s.says,
+    caveats,
   };
 }
 
@@ -114,8 +124,32 @@ export function buildEvidence(
   today?: string,
 ): Evidence {
   const p = toParcel(sh, row, city);
-  const sales = (p.comps ?? []).map((i) => toSale(sh, i));
+  // one home counts once: when the same address sold twice, keep its latest sale
+  const byAddr = new Map<string, ReturnType<typeof toSale>>();
+  for (const s of (p.comps ?? []).map((i) => toSale(sh, i))) {
+    const prev = byAddr.get(s.addr);
+    if (!prev || s.date > prev.date) byAddr.set(s.addr, s);
+  }
+  const sales = [...byAddr.values()];
   const comps = buildComps(p, sales, ix);
+  // property type of each sold home, from the same ZIP's records
+  const ia = sh.cols.indexOf("addr");
+  const iu = sh.cols.indexOf("use");
+  const useOf = new Map<string, string | null>();
+  for (const r of sh.rows) if (!useOf.has(r[ia] as string)) useOf.set(r[ia] as string, r[iu] as string | null);
+  for (const c of comps) {
+    c.use = useOf.get(c.addr) ?? null;
+    if (c.use && p.use && c.use !== p.use) c.reasons.push(`Different type: ${shortUse(c.use)}`);
+  }
+  const caveats: string[] = [];
+  const acres = p.land_sqft ? p.land_sqft / 43560 : 0;
+  if (acres >= 2)
+    caveats.push(`This home sits on about ${Math.round(acres)} acres. The model and the nearby sales say little about land that size, so treat the gap with caution.`);
+  const diffType = comps.filter((c) => c.use && p.use && c.use !== p.use);
+  if (diffType.length)
+    caveats.push(
+      `${diffType.length === comps.length ? "All" : `${diffType.length} of the`} ${comps.length} nearby sales ${diffType.length === 1 ? "is a" : "are a"} different property type (${[...new Set(diffType.map((c) => shortUse(c.use as string)))].join(", ")}), which weakens the comparison.`,
+    );
   const routes = routesFor(p.val_date, facts, today);
   const cc = compCheck(p, comps, new Set(), false);
   const v =
@@ -150,7 +184,7 @@ export function buildEvidence(
     parcel: { ...p, display_addr: titleAddr(p.addr) },
     unsupported: unsupportedReason(p),
     valuation: v,
-    verdict: verdictFor(p, cc),
+    verdict: verdictFor(p, cc, caveats),
     comps,
     comp_check: cc,
     routes,

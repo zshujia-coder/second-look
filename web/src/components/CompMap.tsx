@@ -5,12 +5,13 @@ import type { Comp } from "@/lib/types";
 export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lon: number; comps: Comp[]; excluded: Set<string> }) {
   const S = 320;
   const c = S / 2;
-  const kmPerLat = 110.574;
-  const kmPerLon = 111.32 * Math.cos((lat * Math.PI) / 180);
-  const pts = comps.map((k) => ({ ...k, dx: (k.lon - lon) * kmPerLon, dy: (k.lat - lat) * kmPerLat }));
-  const maxKm = Math.max(0.3, ...pts.map((p) => Math.hypot(p.dx, p.dy)));
-  const ringKm = maxKm > 1 ? [0.5, 1, 1.5] : maxKm > 0.5 ? [0.25, 0.5, 1] : [0.1, 0.25, 0.5];
-  const outer = ringKm.find((r) => r >= maxKm) ?? ringKm[ringKm.length - 1];
+  // distances in miles
+  const miPerLat = 110.574 / 1.609344;
+  const miPerLon = (111.32 * Math.cos((lat * Math.PI) / 180)) / 1.609344;
+  const pts = comps.map((k) => ({ ...k, dx: (k.lon - lon) * miPerLon, dy: (k.lat - lat) * miPerLat }));
+  const maxMi = Math.max(0.2, ...pts.map((p) => Math.hypot(p.dx, p.dy)));
+  const ringKm = maxMi > 1 ? [0.5, 1, 1.5] : maxMi > 0.5 ? [0.25, 0.5, 1] : [0.1, 0.25, 0.5];
+  const outer = ringKm.find((r) => r >= maxMi) ?? ringKm[ringKm.length - 1];
   const scale = (S / 2 - 22) / outer;
   // Place pins: nudge any sale off the home marker, then fan out pins that would overlap each other
   // (sales in one new subdivision often share a geocode). Positions stay on the true bearing when they can.
@@ -35,14 +36,14 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
 
   return (
     <figure className="compmap" style={{ margin: 0 }}>
-      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={`Map of the five sales around the home: ${pts.map((p) => `${p.letter} ${p.distance_km} km`).join(", ")}.`}>
+      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={`Map of the ${pts.length} sales around the home: ${pts.map((p) => `${p.letter} ${(p.distance_km / 1.609344).toFixed(1)} miles`).join(", ")}.`}>
         {ringKm
           .filter((r) => r <= outer)
           .map((r) => (
             <g key={r}>
               <circle cx={c} cy={c} r={r * scale} fill="none" stroke="var(--green-hair)" strokeWidth={1} />
               <text x={c + r * scale * 0.71 + 3} y={c - r * scale * 0.71 - 3} fontSize={11} fill="var(--green)">
-                {r} km
+                {r} mi
               </text>
             </g>
           ))}

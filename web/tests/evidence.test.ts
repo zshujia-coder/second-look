@@ -17,11 +17,24 @@ describe("verdict never contradicts the nearby sales", () => {
     expect(e.verdict.headline).toMatch(/close call/i);
     expect(e.verdict.plain).toContain("point the other way");
   });
-  it("flag 2 above range, sales lower: headline says high and cites the median", () => {
-    const e = ev("20716", "17070725689");
+  it("flag 2 above range, sales lower: headline says high and cites the median (flagship 12404 Whitehall Dr)", () => {
+    const e = ev("20715", "17141671882");
     expect(e.verdict.level).toBe("above_range");
     expect(e.verdict.sales_say).toBe("lower");
-    expect(e.verdict.plain).toContain("$530,000");
+    expect(e.verdict.headline).toBe("The state's value looks high");
+    expect(e.verdict.plain).toContain("$537,600");
+    expect(e.verdict.plain).toContain("45% were more than 10% above it");
+    expect(e.comps.every((c) => c.use === "Residential (R)")).toBe(true);
+  });
+  it("a home that sold twice counts once; a 5-acre lot and townhouse sales are called out", () => {
+    const e = ev("20716", "17070725689");
+    const addrs = e.comps.map((c) => c.addr);
+    expect(new Set(addrs).size).toBe(addrs.length);
+    expect(e.comps.find((c) => c.addr === "16900 SAINT RIDGELY BLVD")?.sale_date).toBe("2026-06-24");
+    expect(e.verdict.headline).toBe("Our model says high, with caveats");
+    expect(e.verdict.plain).toContain("about 5 acres");
+    expect(e.verdict.plain).toContain("town house");
+    expect(e.comps[0].reasons.some((r) => r.startsWith("Different type"))).toBe(true);
   });
   it("evidence result carries the comp check it quotes", () => {
     const e = ev("20740", "17010004275");

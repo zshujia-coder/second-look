@@ -74,10 +74,10 @@ export default function CountyField() {
           The county map couldn&rsquo;t load. It shows the same figures as the list below.
         </p>
       ) : (
-        <canvas ref={ref} role="img" aria-label={`Map of Prince George's County homes coloured by how the state's value compares with Second Look's estimate. ${pct ?? ""}% are flagged likely over-assessed.`} />
+        <canvas ref={ref} role="img" aria-label={`Map of Prince George's County homes colored by how the state's value compares with Second Look's estimate. ${pct ?? ""}% are flagged likely over-assessed.`} />
       )}
       <figcaption>
-        Each dot is a home in Prince George&rsquo;s County ({info ? info.n.toLocaleString() : "50,000"} shown, every third modeled home), coloured by the
+        Each dot is a home in Prince George&rsquo;s County ({info ? info.n.toLocaleString() : "50,000"} shown, every third modeled home), colored by the
         state&rsquo;s value divided by Second Look&rsquo;s estimate.{" "}
         {pct != null && (
           <>

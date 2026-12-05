@@ -75,6 +75,8 @@ export interface Comp {
   sqft_diff_pct: number | null;
   year_diff: number | null;
   months_from_val_date: number;
+  /** the sold property's land use on SDAT's record, when it is in the same ZIP file (null if not found) */
+  use?: string | null;
   reasons: string[];
 }
 

@@ -151,6 +151,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             <div className="verdict">
               <h2 data-level={ev.verdict.level}>{ev.verdict.headline}</h2>
               <p>{ev.verdict.plain}</p>
+              {(excluded.size > 0 || tight) && ev.comps.length > 0 && (
+                <p className="def" aria-live="polite">
+                  That paragraph uses all {ev.comps.length} sales. With your choices in part C,{" "}
+                  {check.median_price_at_val_date != null
+                    ? `the median of ${check.n} sale${check.n === 1 ? "" : "s"} is ${$(check.median_price_at_val_date)}.`
+                    : "no sales are left."}
+                </p>
+              )}
             </div>
             <ValueLine
               state={v.state_full_cash_value}
@@ -167,8 +175,9 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               <p>
                 <b>Which number is this?</b> {$(v.state_full_cash_value)} is the state&rsquo;s full cash value: what SDAT says the home was worth on{" "}
                 {dLong(v.val_date)}. It&rsquo;s the number on the notice and the one an appeal argues about. Your tax bill uses a phased-in assessment
-                {v.prior_phased_in_assessment ? ` (last tax year: ${$(v.prior_phased_in_assessment)})` : ""}, which climbs toward the full value over three
-                years.
+                {v.prior_phased_in_assessment && v.prior_phased_in_assessment >= v.state_full_cash_value
+                  ? ` (last tax year: ${$(v.prior_phased_in_assessment)}, already the full value).`
+                  : `${v.prior_phased_in_assessment ? ` (last tax year: ${$(v.prior_phased_in_assessment)})` : ""}, which climbs toward the full value over three years.`}
               </p>
               <p>
                 <b>How sure is the estimate?</b> Second Look&rsquo;s model has never seen the inside of this house or the state&rsquo;s number. It learned
@@ -220,14 +229,27 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               </button>
             )}
           </div>
-          <p className="def">These dates stay in this page. They pick the route; nothing is sent anywhere.</p>
+          <p className="def">
+            These dates pick the route. They stay in your browser and in this page&rsquo;s address, so a reload or the printable brief keeps them;
+            Second Look doesn&rsquo;t save them.
+          </p>
         </div>
         <div className="otherroutes">
           {others.map((s) => (
             <details key={s.id}>
               <summary>
                 {s.name}
-                <span className="when">{s.deadline ? dShort(s.deadline) : s.status === "needs_fact" ? "needs your notice date" : "no stated deadline"}</span>
+                <span className="when">
+                  {s.status === "closed"
+                    ? "closed"
+                    : s.status === "not_applicable"
+                      ? "does not apply"
+                      : s.deadline
+                        ? dShort(s.deadline)
+                        : s.status === "needs_fact"
+                          ? "needs your notice date"
+                          : "no stated deadline"}
+                </span>
               </summary>
               <div className="inner">
                 <StepBody step={s} />
@@ -246,16 +268,21 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       </section>
 
       {/* C. sales */}
+      {ev.comps.length === 0 && v && (
+        <section className="part" aria-labelledby="pc">
+          <PartHead letter="C" id="pc" title="The sales behind it" aside="None found" />
+          <p className="conflict">{ev.comp_check.note}</p>
+        </section>
+      )}
       {ev.comps.length > 0 && v && (
         <section className="part" aria-labelledby="pc">
           <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
           <div className="comps-grid">
-            <CompMap lat={p.lat as number} lon={p.lon as number} comps={ev.comps} excluded={off} />
             <div className="table-wrap">
               <table className="sales">
                 <caption>
                   Sold price is what the buyer paid. &ldquo;At {dShort(v.val_date)}&rdquo; moves it to the date the state valued your home, using the county
-                  repeat-sales price index (the same one the model uses). Untick a sale to leave it out.
+                  repeat-sales price index (the same one the model uses). Uncheck a sale to leave it out.
                 </caption>
                 <thead>
                   <tr>
@@ -316,6 +343,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                 </tbody>
               </table>
             </div>
+            <CompMap lat={p.lat as number} lon={p.lon as number} comps={ev.comps} excluded={off} />
           </div>
           <div className="checkbar" key={flashKey} aria-live="polite">
             <div className={flashKey ? "flash" : ""}>
@@ -341,15 +369,15 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               </label>
               {(excluded.size > 0 || tight) && (
                 <button type="button" className="linkbtn" onClick={() => (setExcluded(new Set()), setTight(false), setFlashKey((k) => k + 1))}>
-                  Use all five
+                  Use all {ev.comps.length}
                 </button>
               )}
             </div>
           </div>
           {check.sparse && (
             <p className="conflict" style={{ marginTop: 12 }}>
-              Thin evidence. Ask the assessment office for its sales analysis for your area: SDAT&rsquo;s Bill of Rights says you can get one at no charge
-              when you appeal.
+              Thin evidence. Ask the assessment office for its Area Sales Listing: SDAT&rsquo;s appeal page says it provides one at no cost before a
+              hearing.
             </p>
           )}
         </section>
@@ -468,7 +496,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* E. money */}
       <section className="part" aria-labelledby="pe">
-        <PartHead letter="E" id="pe" title="What it could mean for your bill" aside="Secondary" />
+        <PartHead letter={v ? "E" : "C"} id="pe" title="What it could mean for your bill" aside="Secondary" />
         {ev.tax ? (
           <>
             <p>
@@ -488,15 +516,16 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
           </>
         ) : (
           <p>
-            No estimate: the state&rsquo;s value isn&rsquo;t above Second Look&rsquo;s estimate by a margin that has predicted over-assessment, so a dollar
-            figure here would be noise. If a record fact is wrong (part D), that&rsquo;s the stronger case.
+            {v
+              ? <>No estimate: the state&rsquo;s value isn&rsquo;t above Second Look&rsquo;s estimate by a margin that has predicted over-assessment, so a dollar figure here would be noise. If a record fact is wrong (part D), that&rsquo;s the stronger case.</>
+              : "No figure: Second Look has no independent estimate for this property type, so it can't compare."}
           </p>
         )}
       </section>
 
       {/* F. brief */}
       <section className="part" aria-labelledby="pf">
-        <PartHead letter="F" id="pf" title="Take it with you" />
+        <PartHead letter={v ? "F" : "D"} id="pf" title="Take it with you" />
         <p>One page with the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
         <div className="actions" style={{ marginTop: 16 }}>
           <Link className="btn" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
