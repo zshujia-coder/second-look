@@ -13,3 +13,7 @@ pipeline/raw/
 video/out/
 video/raw/
 web/tests/screens/
+web/.env*
+web/next-env.d.ts
+.impeccable/review/
+.impeccable/mocks/
