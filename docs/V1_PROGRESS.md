@@ -2,7 +2,7 @@
 
 Continuity log. Anyone resuming: read this first, then `docs/CLAUDE_V1_HANDOFF.md`. Resume from **Next steps**. Don't redo **Done**.
 
-Last updated: 2026-12-05 15:50 ET
+Last updated: 2026-12-05 16:45 ET
 
 ## Done
 - Repo cloned, branch tracked, push dry-run OK, Vercel CLI logged in.
@@ -27,11 +27,12 @@ Last updated: 2026-12-05 15:50 ET
 - Impeccable finish: detector run on `web/src/app`, `web/src/components`, `web/public/card`, `web/public/demo-docs`: **0 findings on the app and card**; 4 on the synthetic worksheets (decorative aria-hidden "SYNTHETIC" watermark flagged low-contrast — intentional; table padding — minor). DESIGN.md + `.impeccable/design.json` written from the shipped CSS (scan mode; qualitative language taken from the owner's chosen direction instead of asking again).
 
 ## In progress
-- Round 1: five independent judge subagents on the live build at 5cf184a (homeowner/phone via Playwright; design/a11y via built-in browser; engineering via Chrome DevTools; Maryland evidence via curl + official pages; OpenAI/demo via contract + API).
+- Round-1 fixes all landed (05bb2e8, e5ee230, 68795fa + README). Redeploying, then judge round 2.
 
 ## Next steps
-1. Responsive / keyboard / print / reduced-motion review; Impeccable finish (detector, DESIGN.md).
-5. Five judge passes on the deployed URL, fix, redeploy, second round; audit log below.
+1. Deploy the round-1 build with `SL_COMMIT` set; smoke test cold (curl + browser) on the deployed origin.
+2. Judge round 2 (shorter, same five assignments, cold) on the new build; fix, redeploy; log scores below.
+3. Final: scorecard, deploy URL + commit, contract check, handoff sentence.
 
 ## Decisions and why
 - Scenario = walk the exported trees in TypeScript (no Python hosting): deterministic, same code for site and Codex, exact parity proven.
@@ -88,3 +89,13 @@ Dispositions (fix commit in brackets once landed):
 - Scenario API lacked the gap the site shows (J5): added `gap` and a shared `reading` (text + `route_hint`), plus `contract: second-look/scenario@1` and `data_vintage`. The site and /demo now render `reading.text` from the API.
 - Smaller area → higher estimate without warning (J3, J5): warning added when the estimate moves opposite to the size change.
 - No-sales homes: note no longer blames the user (J3).
+- Flagship (J1, J5): Mill Branch dropped (repeat sale of one house, townhouse comps vs a 5-acre lot). New above-range flagship **12404 Whitehall Dr, Bowie 20715** (state $604,000 vs estimate $501,000; clean single-family comps). Comps now one per address (latest sale), each carries the sold home's `use`; `verdict.caveats[]` for very large lots and different property types [e5ee230].
+- Search (J1, J3): condo unit 507 found across ZIP files; bare trailing unit number; one-typo tolerance per word; street suggestions when the number is missing; out-of-county hint; clear no-match note; `/api/search` mirrors it [e5ee230].
+- Brief (J2, J4): deadline box at the top of page 1, sales choices spelled out, URLs wrap, per-home title, tighter print. Full case prints ~1.4 Letter pages; home page now says "printable brief" rather than "one page" [e5ee230, 68795fa].
+- Sales table cut off at 1440 (J2): fixed; table region is focusable with a label [e5ee230, 68795fa].
+- Distances in miles (J1) [e5ee230]. Tax rate shown is the matching published FY2027 rate, not a back-computed one (J4) [68795fa].
+- County dots color-blind (J2): "likely over-assessed" drawn 1.8× larger; "worth a look" lighter amber, so classes differ in size and lightness [68795fa].
+- Home page four-up strip (J2 "template-made"): restyled as the lettered form parts the result page uses [68795fa].
+- Online appeal link → https (J4); `/api/version` (J5); wrong-ZIP deep link redirects (J3); card renders `/api/search` results and routes links through `window.openai.openExternal` (J5); contract gained ChatGPT widget specifics and "contract wins over runbook" (J5) [68795fa].
+- README contradicted shipped behavior (tax "lower bound", §3.8 Tailwind/shadcn/WebGL, val_date-only routing): corrected.
+- Not changed, with reason: one-page brief for the full case (kept 1.4 pages; deadline is on page 1, the rest is evidence the brief requires); real ChatGPT run (Codex's part, stays pending).

@@ -72,7 +72,7 @@ SDAT reassessment report (PDF) ──────┤
 SDAT tax-rate table (PDF) ───────────┤   pipeline/  (Python, 13 tests)
 SDAT appeal page + petition form ────┼──► replicate → sales → repeat-sales index → AVM + conformal
 IAAO Standard on Ratio Studies ──────┤     → flag calibration → ratio study → homestead → rates/appeal rules
-Census TIGER ZCTAs/tracts, ACS ──────┘     → web/public/data/*.json  (+ points.bin for the WebGL hero)
+Census TIGER ZCTAs/tracts, ACS ──────┘     → web/public/data/*.json  (+ the county dot field)
                                                         │
                                                         ▼
                                         web/  (Next.js 16, static data, no server-side state)
@@ -133,8 +133,9 @@ appeals, splits and new construction happened in between, so an exact match is n
 - **Test results:** flag 2 is right 75.1% of the time with 17.3% recall; among flagged homes, 45.2% are more than 10%
   over, against a 13.8% base rate.
 - **Coverage:** across 249,171 modelled homes, 3.9% get flag 2 and 11.8% get flag 1.
-- **Estimated excess tax:** (state value − model value) × (county + state + municipal FY2027 rate) per $100. It is a
-  lower bound: before the homestead cap and special-area rates. The median for flag-2 homes is about $754 a year.
+- **Estimated excess tax:** (state value − model value) × (county + state + municipal FY2027 rate) per $100. It assumes full
+  phase-in, before any Homestead credit and without special-area rates, so it is neither a guaranteed saving nor a lower
+  bound. The median for flag-2 homes is about $754 a year. The site shows it last, with the rate and assumptions.
 
 ### 3.6 Ratio study (IAAO)
 - **Code:** `pipeline/ratio_stats.py` holds textbook implementations of median ratio, COD, PRD, PRB (Gloudemans) and
@@ -147,20 +148,27 @@ appeals, splits and new construction happened in between, so an exact match is n
 ### 3.7 Appeal routes and rates
 - **Appeal rules:** `pipeline/facts.py` checks every quoted rule word for word against the saved SDAT page and the
   petition form, and computes the deadline: the first working day after Jan 1, 2027 is **Monday, January 4**.
-- **Which route applies:** each parcel's `val_date` decides it.
-  - Valued 2025 or 2026: Petition for Review by Jan 4.
-  - Valued 2024 (Group 3): reassessed this winter, 45 days from the notice.
+- **Which route applies:** the site's decision tree (`web/src/lib/routes.ts`, tested in `web/tests/routes.test.ts`)
+  uses the reassessment area as a hint and the homeowner's confirmed dates as facts. It branches among the notice appeal
+  (45 days from the notice date), the Petition for Review (first working day after Jan 1; a home reassessed for Jan 1,
+  2027 gets the Jan 3, 2028 petition because its notice appeal covers 2027), the new-owner appeal (60 days from the
+  purchase) and a request to review a possible record error. A missing date becomes one question, never a guessed
+  deadline. Weekends and Maryland holidays roll the date.
 - **Rates:** county, state and all 27 municipal rates are parsed from SDAT's FY2027 table by `rates.py`.
 
 ### 3.8 The web app (`web/`)
-- **Stack:** Next.js 16 (App Router), TypeScript, Tailwind v4, shadcn/ui on Base UI, prebuilt react-bits / Magic UI /
-  paper-design components, MapLibre for the map.
-- **Static data:** the app reads only the static files in `web/public/data/`. There is no database, no accounts and no
-  stored user data.
-- **Data loading:** address search autocompletes from `streets.json` and then loads only the shard for that area.
-  Large shards are split at build time (`web/scripts/split-shards.mjs`).
-- **The hero:** a WebGL field of PG County's parcels from `points.bin` (a Float32 [lon, lat, ratio] array), coloured by
-  assessment ratio.
+- **Live:** https://second-look-flax.vercel.app (branch `claude/second-look-v1`; `GET /api/version` reports the deployed
+  commit). API contract for the ChatGPT integration: `docs/V1_CONTRACT.md`. Build log and judge audit: `docs/V1_PROGRESS.md`.
+- **Stack:** Next.js 16 (App Router), TypeScript, plain CSS tokens (`web/src/app/globals.css`, documented in `DESIGN.md`).
+  No UI kit, no map tiles: the comp map and value line are hand-drawn SVG, the county field is a canvas of real parcels.
+- **Static data:** the app reads only the static files in `web/public/data/` and the exported model in `web/scorer/`.
+  There is no database, no accounts and no stored user data. Addresses and dates typed into the site go into the page URL
+  and the API request, and nowhere else.
+- **Data loading:** `web/scripts/build-data.mjs` splits ZIP shards into ~120 KB street buckets at build time, so a phone
+  loads one small file.
+- **Same numbers everywhere:** the site, the printable brief, `/demo`, the card renderer and the API all use
+  `web/src/lib/` (`evidence.ts`, `comps.ts`, `routes.ts`, `scorer.ts`). The living-area scenario walks the exported
+  trees in TypeScript and reproduces 249,113 of 249,145 published values exactly.
 
 ---
 
@@ -214,6 +222,7 @@ pipeline/run.sh            # 'pipeline/run.sh pull' re-downloads SDAT first; 'pi
 # web
 cd web && npm install && npm run dev      # http://localhost:3417
 npm test && npm run typecheck && npm run lint && npm run build
+# print: open /brief/<zip>/<acct> (e.g. /brief/20715/17141671882) and use the browser's Print or Save as PDF
 ```
 
 `pipeline/raw/` (the 153 MB state download) is gitignored. `pipeline/run.sh pull` fetches it.
@@ -224,7 +233,8 @@ npm test && npm run typecheck && npm run lint && npm run build
 |---|---|
 | `pipeline/` | Python: pull, replicate, index, model, flags, ratio study, homestead, rates, appeal rules, export. `REPORT.md` = every number with its script |
 | `pipeline/tests/` | 13 tests: replication, no leakage, no look-ahead, no names, shard integrity, appeal quotes |
-| `web/` | Next.js site; data lives in `web/public/data/` |
+| `web/` | Next.js site; data lives in `web/public/data/`, the exported model in `web/scorer/` |
+| `docs/V1_CONTRACT.md` | The API contract the ChatGPT integration builds on (wins over the runbook where they disagree) |
 | `verify/` | The independent-check kit: source PDFs for the Drive plugin, the ratio samples, the check scripts |
 | `docs/CONTRACT.md` | The data contract between the pipeline and the site |
 | `docs/OPENAI_RUNBOOK.md` | The ChatGPT plugin and Codex tasks, with their checks |
