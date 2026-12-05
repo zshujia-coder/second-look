@@ -43,10 +43,11 @@ export default async function Brief({ params, searchParams }: Props) {
   const primary = r.routes.steps.find((s) => s.id === r.routes.primary) ?? r.routes.steps[0];
   const back = `/home/${zip}/${acct}${Object.keys(await searchParams).length ? "?" + new URLSearchParams(Object.entries(await searchParams).flatMap(([k, val]) => (typeof val === "string" ? [[k, val]] : []))).toString() : ""}`;
   return (
-    <div className="brief">
+    <div className="brief-sheet">
+    <div className="brief paper">
       <div className="noprint actions">
         <PrintButton />
-        <Link href={back}>Back to the full page</Link>
+        <Link className="btn secondary" href={back}>Back to the full page</Link>
       </div>
       <p className="label">Second Look brief, prepared {d(r.routes.as_of)}</p>
       <h1>{titleAddr(p.addr)}</h1>
@@ -122,7 +123,7 @@ export default async function Brief({ params, searchParams }: Props) {
             </thead>
             <tbody>
               {r.comps.map((c) => (
-                <tr key={c.letter} style={off.has(c.letter) ? { color: "var(--ink-3)", textDecoration: "line-through" } : undefined}>
+                <tr key={c.letter} style={off.has(c.letter) ? { color: "var(--fg-3)", textDecoration: "line-through" } : undefined}>
                   <td>
                     {c.letter}
                     {off.has(c.letter) && <span className="visually-hidden"> (left out)</span>}
@@ -221,6 +222,7 @@ export default async function Brief({ params, searchParams }: Props) {
         seen the inside of this home; on 2026 sales it had not seen, its 80% range held the price 83% of the time. Data: SDAT open data pulled December 5,
         2026. Every rule above is quoted from SDAT&rsquo;s own pages; check the official page before filing.
       </p>
+    </div>
     </div>
   );
 }

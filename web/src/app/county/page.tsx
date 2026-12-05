@@ -12,9 +12,10 @@ function readPublic<T>(f: string): T {
   return JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", f), "utf8")) as T;
 }
 
-// sequential ramps, each one hue ordered light to dark: vermilion for "looks high", green for Homestead
-const RAMP_HIGH = ["#f8efe9", "#f0d6c6", "#e3b097", "#cf8160", "#b4532f", "#8a2a14"];
-const RAMP_HS = ["#eef4f0", "#d3e5db", "#acd0bd", "#7fb39c", "#4f8f76", "#2a6a52"];
+// sequential ramps on the night ground, each one hue ordered dim to bright: ember for "looks high",
+// periwinkle for Homestead (brighter = more)
+const RAMP_HIGH = ["#2a1a14", "#4d2618", "#7a341b", "#ad461f", "#e05f2a", "#ff8a55"];
+const RAMP_HS = ["#161c2b", "#1f2b4a", "#2c3f6d", "#3f5a96", "#5d7fc4", "#8fb0ff"];
 // ZIPs whose shares rest on too few homes, or whose "homes" are mostly land (very low median value)
 const THIN_N = 500;
 const THIN_MEDIAN = 50000;
@@ -50,8 +51,8 @@ function ZipMap({ geo, value, thin, ramp, cuts, label, fmt, title, id }: { geo: 
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. Hatched ZIPs have too little data to compare. The table below lists every value.`}>
         <defs>
           <pattern id={`hatch-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="#fff" />
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#c5d3cc" strokeWidth="2" />
+            <rect width="6" height="6" fill="var(--bg)" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--hair-2)" strokeWidth="2" />
           </pattern>
         </defs>
         {geo.features.map((f) => {
@@ -59,7 +60,7 @@ function ZipMap({ geo, value, thin, ramp, cuts, label, fmt, title, id }: { geo: 
           const v = value.get(f.properties.zip);
           const d = polys.map((poly) => poly.map((ring) => "M" + ring.map(([lon, lat]) => `${px(lon).toFixed(1)},${py(lat).toFixed(1)}`).join("L") + "Z").join("")).join("");
           return (
-            <path key={f.properties.zip} d={d} fill={v == null || thin.has(f.properties.zip) ? `url(#hatch-${id})` : ramp[binOf(v, cuts)]} stroke="#fff" strokeWidth={1}>
+            <path key={f.properties.zip} d={d} fill={v == null || thin.has(f.properties.zip) ? `url(#hatch-${id})` : ramp[binOf(v, cuts)]} stroke="var(--bg)" strokeWidth={1}>
               <title>{`${f.properties.zip}: ${v == null ? "not enough homes" : fmt(v) + (thin.has(f.properties.zip) ? " (too little data to compare)" : "")}`}</title>
             </path>
           );
@@ -69,12 +70,12 @@ function ZipMap({ geo, value, thin, ramp, cuts, label, fmt, title, id }: { geo: 
         <span className="legend" aria-hidden="true">
           {ramp.map((c, i) => (
             <span key={c}>
-              <i style={{ background: c, borderRadius: 0, outline: "1px solid var(--green-hair)" }} />
+              <i style={{ background: c, borderRadius: 0, outline: "1px solid var(--hair-2)" }} />
               {i === 0 ? `≤ ${fmt(cuts[0])}` : i === ramp.length - 1 ? `> ${fmt(cuts[cuts.length - 1])}` : `${fmt(cuts[i - 1])} to ${fmt(cuts[i])}`}
             </span>
           ))}
           <span>
-            <i style={{ background: `repeating-linear-gradient(45deg, #fff 0 2px, #c5d3cc 2px 4px)`, borderRadius: 0, outline: "1px solid var(--green-hair)" }} />
+            <i style={{ background: `repeating-linear-gradient(45deg, var(--bg) 0 2px, var(--hair-2) 2px 4px)`, borderRadius: 0, outline: "1px solid var(--hair-2)" }} />
             Too little data
           </span>
         </span>
@@ -98,7 +99,7 @@ export default function County() {
   // thin-data ZIPs have unstable shares: rank them after the rest
   const sorted = [...zips].sort((a, b) => Number(isThin(a)) - Number(isThin(b)) || (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0));
   return (
-    <div className="wrap">
+    <div className="wrap county">
       <article className="prose" style={{ maxWidth: "none" }}>
         <h1>The county, ZIP by ZIP</h1>
         <p className="lede" style={{ maxWidth: "68ch" }}>

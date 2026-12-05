@@ -8,6 +8,8 @@ import { routesFor, SDAT_SEARCH_URL, todayET, formatDeadline } from "@/lib/route
 import type { ScenarioError, ScenarioResult } from "@/lib/scorer";
 import type { RouteStep } from "@/lib/types";
 import CompMap from "./CompMap";
+import Scene from "./Scene";
+import type { SceneMark } from "./CountyScene";
 import ValueLine from "./ValueLine";
 
 const $ = (n: number | null | undefined) => (n == null ? "not recorded" : "$" + Math.round(n).toLocaleString("en-US"));
@@ -59,6 +61,8 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   const [scenErr, setScenErr] = useState<string | null>(null);
   const [scenBusy, setScenBusy] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
+  // the sale under the pointer or keyboard focus, lit in the county view
+  const [hot, setHot] = useState<string | null>(null);
 
 
   const routes = useMemo(
@@ -67,6 +71,8 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   );
   const check = useMemo(() => compCheck(p, ev.comps, excluded, tight), [p, ev.comps, excluded, tight]);
   const off = useMemo(() => new Set(check.excluded), [check]);
+  const marks = useMemo<SceneMark[]>(() => ev.comps.map((c) => ({ id: c.letter, label: c.letter, lat: c.lat, lon: c.lon, off: off.has(c.letter) })), [ev.comps, off]);
+  const focus = useMemo(() => (p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null), [p.lat, p.lon]);
 
   // keep the page state in the URL so refresh, back and the printed brief all agree
   const query = useMemo(() => {
@@ -125,11 +131,27 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   const where = `${cityTitle(p.city)}, MD ${p.zip}`;
 
   return (
-    <div className="wrap">
-      <section className="subject" aria-labelledby="addr">
-        <Link className="back" href="/">
-          Check another home
-        </Link>
+    <div className="result">
+      <div className="result-scene">
+        <Scene
+          mode={focus ? "detail" : "hero"}
+          focus={focus}
+          marks={marks}
+          hot={hot}
+          label={`Three-dimensional view of Prince George's County centered on ${addr}, with its ${ev.comps.length} nearby sales lettered. Each point of light is a home.`}
+        />
+      </div>
+      <div className="result-body">
+      <section className="subject panel" aria-labelledby="addr">
+        <nav className="crumbs ink" aria-label="Breadcrumb">
+          <Link href="/">Check another home</Link>
+          <span className="sep" aria-hidden="true">/</span>
+          <span>
+            {cityTitle(p.city)} {p.zip}
+          </span>
+          <span className="sep" aria-hidden="true">/</span>
+          <span aria-current="page">{addr}</span>
+        </nav>
         <h1 id="addr">{addr}</h1>
         <p className="where">
           {where}. SDAT account <span className="ink">{p.acct}</span>
@@ -157,7 +179,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       </section>
 
       {/* A. the value */}
-      <section className="part" aria-labelledby="pa">
+      <section className="part panel" aria-labelledby="pa">
         <PartHead letter="A" id="pa" title="The state's value, checked" aside={<>Data pulled Dec 5, 2026</>} />
         {v ? (
           <>
@@ -211,7 +233,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       </section>
 
       {/* B. next step */}
-      <section className="part" aria-labelledby="pb">
+      <section className="part panel" aria-labelledby="pb">
         <PartHead letter="B" id="pb" title="Your next official step" aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined} />
         {primary && <Deadline step={primary} />}
         {routes.conflicts.map((c) => (
@@ -282,13 +304,13 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* C. sales */}
       {ev.comps.length === 0 && v && (
-        <section className="part" aria-labelledby="pc">
+        <section className="part panel" aria-labelledby="pc">
           <PartHead letter="C" id="pc" title="The sales behind it" aside="None found" />
           <p className="conflict">{ev.comp_check.note}</p>
         </section>
       )}
       {ev.comps.length > 0 && v && (
-        <section className="part" aria-labelledby="pc">
+        <section className="part panel" aria-labelledby="pc">
           <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
           <div className="comps-grid">
             <div className="table-wrap" tabIndex={0} role="region" aria-label="Nearby sales table (scrolls sideways on narrow screens)">
@@ -320,7 +342,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                   {ev.comps.map((c) => {
                     const isOff = off.has(c.letter);
                     return (
-                      <tr key={c.letter} className={isOff ? "off" : ""}>
+                      <tr
+                        key={c.letter}
+                        className={isOff ? "off" : ""}
+                        onMouseEnter={() => setHot(c.letter)}
+                        onMouseLeave={() => setHot((h) => (h === c.letter ? null : h))}
+                        onFocus={() => setHot(c.letter)}
+                        onBlur={() => setHot((h) => (h === c.letter ? null : h))}
+                      >
                         <td className="c-pin">
                           <span className="pin" aria-hidden="true">
                             {c.letter}
@@ -398,7 +427,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* D. test a fact */}
       {v && (
-        <section className="part" aria-labelledby="pd">
+        <section className="part panel" aria-labelledby="pd">
           <PartHead letter="D" id="pd" title="Test a fact the record may have wrong" aside="Living area" />
           <div className="scenario">
             <form
@@ -508,7 +537,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       )}
 
       {/* E. money */}
-      <section className="part" aria-labelledby="pe">
+      <section className="part panel" aria-labelledby="pe">
         <PartHead letter={v ? "E" : "C"} id="pe" title="What it could mean for your bill" aside="Secondary" />
         {ev.tax ? (
           <>
@@ -537,7 +566,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       </section>
 
       {/* F. brief */}
-      <section className="part" aria-labelledby="pf">
+      <section className="part panel" aria-labelledby="pf">
         <PartHead letter={v ? "F" : "D"} id="pf" title="Take it with you" />
         <p>A short printout with your deadline at the top, then the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
         <div className="actions" style={{ marginTop: 16 }}>
@@ -546,6 +575,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
           </Link>
         </div>
       </section>
+      </div>
     </div>
   );
 }

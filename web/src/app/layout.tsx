@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Libre_Franklin, Red_Hat_Mono } from "next/font/google";
+import { Albert_Sans, Red_Hat_Mono } from "next/font/google";
 import Link from "next/link";
+import Nav from "@/components/Nav";
 import "./globals.css";
 
-const franklin = Libre_Franklin({ subsets: ["latin"], variable: "--font-franklin", display: "swap" });
+const albert = Albert_Sans({ subsets: ["latin"], variable: "--font-albert", display: "swap" });
 const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-redhatmono", display: "swap" });
 
 export const metadata: Metadata = {
@@ -11,11 +12,11 @@ export const metadata: Metadata = {
   description:
     "Enter an address. See the state's value next to an independent estimate and real nearby sales, the official appeal route and its deadline, and test a fact the record may have wrong.",
 };
-export const viewport: Viewport = { themeColor: "#fbfcfa", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#050608", colorScheme: "dark", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${franklin.variable} ${mono.variable}`}>
+    <html lang="en" className={`${albert.variable} ${mono.variable}`}>
       <body>
         <a className="skip" href="#main">
           Skip to content
@@ -23,13 +24,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="masthead">
           <div className="wrap">
             <Link href="/" className="wordmark">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="8.5" />
+                <circle cx="10" cy="10" r="3.2" />
+              </svg>
               Second Look <small>Prince George&rsquo;s County, MD</small>
             </Link>
-            <nav className="nav" aria-label="Main">
-              <Link href="/">Check a home</Link>
-              <Link href="/county">County</Link>
-              <Link href="/method">How it works</Link>
-            </nav>
+            <Nav />
+            <span className="mast-data ink">SDAT data, Dec 5, 2026</span>
           </div>
         </header>
         <main id="main">{children}</main>

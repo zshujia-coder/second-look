@@ -99,6 +99,18 @@ function main() {
     cls[["below", "inline", "look", "high"][c]]++;
   }
   fs.writeFileSync(path.join(OUT, "field.bin"), q);
+  // The 3D county scene: all ~150k sampled homes, 5 bytes each: uint16 x, uint16 y across the county
+  // bounds, uint8 state value / model value quantized over [0.6, 1.4].
+  const m = pj.count;
+  const sq = Buffer.alloc(m * 5);
+  for (let k = 0; k < m; k++) {
+    const lon = f32[k * 3], lat = f32[k * 3 + 1], r = f32[k * 3 + 2];
+    sq.writeUInt16LE(Math.round(((lon - x0) / (x1 - x0)) * 65535), k * 5);
+    sq.writeUInt16LE(Math.round(((lat - y0) / (y1 - y0)) * 65535), k * 5 + 2);
+    sq.writeUInt8(Math.max(0, Math.min(255, Math.round(((r - 0.6) / 0.8) * 255))), k * 5 + 4);
+  }
+  fs.writeFileSync(path.join(OUT, "scene.bin"), sq);
+  fs.writeFileSync(path.join(OUT, "scene.json"), JSON.stringify({ n: m, bounds: pj.bounds, ratio: [0.6, 1.4], flags: [0.9, 0.985112, 1.072508], downsampled_from: pj.downsampled_from }));
   fs.writeFileSync(path.join(OUT, "field.json"), JSON.stringify({ n, bounds: pj.bounds, sampled_from: pj.count, every: 3, classes: cls, note: "class 3 = state value > 1.0725 x model (flag 2); 2 = > 0.9851 (flag 1); 1 = 0.90 to 0.985; 0 = below 0.90" }));
   console.log(`build-data: ${files.length} zips, ${nRows} parcels -> ${path.relative(ROOT, OUT)}`);
 }

@@ -67,14 +67,14 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
           .filter((r) => r <= outer)
           .map((r) => (
             <g key={r}>
-              <circle cx={c} cy={c} r={r * scale} fill="none" stroke="var(--green-hair)" strokeWidth={1} />
+              <circle cx={c} cy={c} r={r * scale} fill="none" stroke="var(--hair-2)" strokeWidth={1} />
               <text
                 x={ringPt(r, ringDir).x + (ringDir[0] > 0 ? 3 : -3)}
                 y={ringPt(r, ringDir).y + (ringDir[1] > 0 ? 11 : -3)}
                 textAnchor={ringDir[0] > 0 ? "start" : "end"}
                 fontSize={11}
-                fill="var(--green)"
-                stroke="var(--paper)"
+                fill="var(--axis)"
+                stroke="var(--bg)"
                 strokeWidth={3}
                 paintOrder="stroke"
               >
@@ -82,25 +82,25 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
               </text>
             </g>
           ))}
-        <line x1={c} x2={c} y1={10} y2={S - 10} stroke="var(--green-hair)" strokeDasharray="2 4" />
-        <line y1={c} y2={c} x1={10} x2={S - 10} stroke="var(--green-hair)" strokeDasharray="2 4" />
-        <text x={c + 5} y={20} fontSize={11} fill="var(--green)">
+        <line x1={c} x2={c} y1={10} y2={S - 10} stroke="var(--hair-2)" strokeDasharray="2 4" />
+        <line y1={c} y2={c} x1={10} x2={S - 10} stroke="var(--hair-2)" strokeDasharray="2 4" />
+        <text x={c + 5} y={20} fontSize={11} fill="var(--axis)">
           N
         </text>
         {placed.map(({ p, px, py }) => {
           const off = excluded.has(p.letter);
           return (
             <g key={p.letter} opacity={off ? 0.35 : 1}>
-              <line x1={c} y1={c} x2={px} y2={py} stroke="var(--green-rule)" strokeWidth={1} />
-              <circle cx={px} cy={py} r={12} fill={off ? "#fff" : "var(--ink)"} stroke="var(--ink)" strokeWidth={1.5} />
-              <text x={px} y={py + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={off ? "var(--ink)" : "#fff"}>
+              <line x1={c} y1={c} x2={px} y2={py} stroke="var(--rule)" strokeWidth={1} />
+              <circle cx={px} cy={py} r={12} fill={off ? "var(--bg)" : "var(--fg)"} stroke="var(--fg)" strokeWidth={1.5} />
+              <text x={px} y={py + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={off ? "var(--fg)" : "var(--bg)"}>
                 {p.letter}
               </text>
             </g>
           );
         })}
-        <rect x={c - 9} y={c - 9} width={18} height={18} fill="var(--green)" stroke="#fff" strokeWidth={2} />
-        <text x={label.x} y={label.y} textAnchor={label.a} fontSize={11} fontWeight={700} fill="var(--green)" stroke="var(--paper, #fbfaf6)" strokeWidth={3} paintOrder="stroke">
+        <rect x={c - 9} y={c - 9} width={18} height={18} fill="var(--home)" stroke="var(--bg)" strokeWidth={2} />
+        <text x={label.x} y={label.y} textAnchor={label.a} fontSize={11} fontWeight={700} fill="var(--axis)" stroke="var(--bg)" strokeWidth={3} paintOrder="stroke">
           This home
         </text>
       </svg>

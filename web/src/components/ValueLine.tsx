@@ -41,7 +41,7 @@ export default function ValueLine(props: ValueLineProps) {
       </div>
       <p className="def" style={{ marginTop: 4 }}>
         <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}>
-          <path d="M7 0l7 7-7 7-7-7z" fill="var(--green)" />
+          <path d="M7 0l7 7-7 7-7-7z" fill="var(--axis)" />
         </svg>
         Second Look estimate {$(model)}. Bracket: our likely range, built to hold 80% of sale prices; on 2026 test sales it held 83%.
         Everything on this line is stated at {date}, the date the state valued this home.
@@ -66,7 +66,7 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
   for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
 
   const above = level === "above_range" || state > hi;
-  const stateColor = above ? "var(--high)" : level === "worth_a_look" ? "var(--look)" : "var(--ink)";
+  const stateColor = above ? "var(--high)" : level === "worth_a_look" ? "var(--look)" : "var(--fg)";
   const yAxis = 92;
   const yBracket = 70;
   const hasComps = comps.length > 0 && !compact;
@@ -111,41 +111,41 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
         <title id={`vl-t-${id}`}>The state&rsquo;s value against Second Look&rsquo;s range</title>
         <desc id={`vl-d-${id}`}>{desc}</desc>
         {/* axis */}
-        <line x1={L} x2={R} y1={yAxis} y2={yAxis} stroke="var(--green)" strokeWidth={1.5} />
+        <line x1={L} x2={R} y1={yAxis} y2={yAxis} stroke="var(--axis)" strokeWidth={1.5} />
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={x(t)} x2={x(t)} y1={yAxis} y2={yAxis + 6} stroke="var(--green)" />
-            <text x={x(t)} y={yAxis + 20} textAnchor="middle" fontSize={12} fill="var(--green)">
+            <line x1={x(t)} x2={x(t)} y1={yAxis} y2={yAxis + 6} stroke="var(--axis)" />
+            <text x={x(t)} y={yAxis + 20} textAnchor="middle" fontSize={12} fill="var(--axis)">
               {$k(t)}
             </text>
           </g>
         ))}
         {/* model range bracket */}
-        <rect x={x(lo)} y={yBracket} width={x(hi) - x(lo)} height={yAxis - yBracket} fill="var(--field)" />
-        <path d={`M${x(lo)} ${yAxis} V${yBracket} H${x(hi)} V${yAxis}`} fill="none" stroke="var(--green)" strokeWidth={2} />
-        <text x={x(lo) + 6} y={yBracket + 15} fontSize={12} fill="var(--green)" fontWeight={600}>
+        <rect x={x(lo)} y={yBracket} width={x(hi) - x(lo)} height={yAxis - yBracket} fill="var(--band)" />
+        <path d={`M${x(lo)} ${yAxis} V${yBracket} H${x(hi)} V${yAxis}`} fill="none" stroke="var(--axis)" strokeWidth={2} />
+        <text x={x(lo) + 6} y={yBracket + 15} fontSize={12} fill="var(--axis)" fontWeight={600}>
           {x(hi) - x(lo) > 150 ? "Our likely range" : x(hi) - x(lo) > 70 ? "Likely range" : ""}
         </text>
         {/* the estimate named on the line itself (the caption that explains it is not printed) */}
         {!narrow && x(hi) - x(lo) > 330 && (
-          <text x={x(hi) - 6} y={yBracket + 15} textAnchor="end" fontSize={12} fill="var(--green)" fontWeight={600}>
+          <text x={x(hi) - 6} y={yBracket + 15} textAnchor="end" fontSize={12} fill="var(--axis)" fontWeight={600}>
             Our estimate {$k(model)} &#9670;
           </text>
         )}
         {/* model estimate */}
-        <path d={`M${x(model)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--green)" />
+        <path d={`M${x(model)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--axis)" />
         {/* scenario */}
         {scenario && (
           <g className="stamp" key={`${scenario.sqft}-${scenario.value}`}>
             <path
               d={`M${x(scenario.lo)} ${yAxis} V${yBracket - 14} H${x(scenario.hi)} V${yAxis}`}
               fill="none"
-              stroke="var(--press)"
+              stroke="var(--act)"
               strokeWidth={2}
               strokeDasharray="5 4"
             />
-            <path d={`M${x(scenario.value)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--press)" />
-            <text {...scenLabel()} y={yBracket - 20} fontSize={13} fill="var(--press)" fontWeight={700} className="t-ink">
+            <path d={`M${x(scenario.value)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--act)" />
+            <text {...scenLabel()} y={yBracket - 20} fontSize={13} fill="var(--act)" fontWeight={700} className="t-ink">
               Scenario {$(scenario.value)}
             </text>
           </g>
@@ -160,7 +160,7 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
         {/* comps */}
         {hasComps && (
           <g>
-            <text x={L} y={yComps - 20} fontSize={12} fill="var(--green)" fontWeight={600}>
+            <text x={L} y={yComps - 20} fontSize={12} fill="var(--axis)" fontWeight={600}>
               {narrow ? "Nearby sales" : `Nearby sales, stated at ${date}`}
             </text>
             {comps.map((c) => {
@@ -168,9 +168,9 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
               const cy = yComps + (rowOf.get(c.letter) ?? 0) * 24;
               return (
                 <g key={c.letter} opacity={off ? 0.35 : 1}>
-                  {cy > yComps && <line x1={x(c.price_at_val_date)} x2={x(c.price_at_val_date)} y1={yComps - 6} y2={cy - 10} stroke="var(--ink)" strokeWidth={1} />}
-                  <circle cx={x(c.price_at_val_date)} cy={cy} r={10} fill={off ? "#fff" : "var(--ink)"} stroke="var(--ink)" strokeWidth={1.5} />
-                  <text x={x(c.price_at_val_date)} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={off ? "var(--ink)" : "#fff"}>
+                  {cy > yComps && <line x1={x(c.price_at_val_date)} x2={x(c.price_at_val_date)} y1={yComps - 6} y2={cy - 10} stroke="var(--fg)" strokeWidth={1} />}
+                  <circle cx={x(c.price_at_val_date)} cy={cy} r={10} fill={off ? "var(--bg)" : "var(--fg)"} stroke="var(--fg)" strokeWidth={1.5} />
+                  <text x={x(c.price_at_val_date)} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={off ? "var(--fg)" : "var(--bg)"}>
                     {c.letter}
                   </text>
                 </g>

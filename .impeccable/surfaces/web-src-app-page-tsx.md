@@ -5,13 +5,14 @@ primary_target: "web/src/app/page.tsx"
 related_targets: ["web/src/app/home"]
 ---
 
-Scope: the whole web app (address search, result, print brief, method, county). Mode: Operate.
-Audience/job: PG County homeowner with a notice in hand, on a phone: is the state's value high, what evidence, what official step by when.
+Scope: the whole web app (home/search, result, print brief, method, county, demo). Mode: Operate (home front door leans Persuade). Replaces the "drop-out ink form" world at the user's request.
+Audience/job: PG County homeowner with a notice in hand, often on a phone, plus hackathon judges on laptops: is the state's value high, what evidence, what official step by when.
+Must stay: every URL, the API, /card renderer and fixtures, all product logic and copy truth, privacy text, keyboard and screen-reader paths, a light printable brief.
 
 ## Direction contract
-THESIS: Second Look is the form the state should have sent: every fact printed as a filled-in field you can check. It refuses the SaaS card dashboard and the civic-blue government template.
-OWN-WORLD: cool white paper (#FBFCFA); all furniture (field labels, box rules, part headings, scale ticks) in one drop-out green (#1E6B50) with a pale green field tint; every entry (values, dates, addresses) in black ink set in a mono with tabular figures; one ultramarine reserved for things you press; vermilion only when the state's value sits above our range.
-STORY: the homeowner reads one sentence verdict on the value line, sees the five sales that support it, knows the route and the date, tests one wrong fact, prints the brief.
-FIRST VIEWPORT: home: the address field as a large form box with a green label, real-example link under it, the county dot field (each dot a home, coloured by state value / estimate) as the plate beside or below. Result: address entry line, then the value line full width, verdict sentence, deadline at monumental size.
-FORM: drop-out ink form, list position 5; seed:4ee6b798ac5bb77a. Signature move: the value line, a printed scale where the state's value is a tick against the model's range bracket; a changed living area re-stamps a second tick.
+THESIS: the county is the interface. Every modeled home is a point of light in a live 3D field of Prince George's County; searching a home flies the camera to it and lights its sales. Refuses the civic form, the SaaS card dashboard and a flat map with pins.
+OWN-WORLD: near-black night ground (#050608) with panels a step lighter, hairline 1px white-alpha borders, 16px panel radius and pill controls. Points cool white; homes the state values well above our estimate burn ember (#ff7a45), worth-a-look homes gold (#f2c46b). One periwinkle (#8fb0ff) for links and focus. Albert Sans (light display, regular body) with Red Hat Mono for tiny data labels and figures.
+STORY: the visitor sees the whole county glowing, understands the ember points are likely over-assessed homes, types an address, rides the camera to their home, reads the verdict, route and date, tests a fact, prints the brief.
+FIRST VIEWPORT: home: full-bleed WebGL county field behind a centred light headline at ~5rem, one-line lede, pill search at 640px as the primary action, example homes as pills beneath; corner readouts: zoom controls and legend bottom-left, mono county overview bottom-right, mono caption bottom-centre. Result: scene on the left, camera flown to the home with beacon and lettered sales; right column of black panels with mono breadcrumb, address, next-step strip, bento fact cells.
+FORM: seed: none (pinned) — "use https://sites.research.google/languages/language-explorer as a VERY TIGHT inspiration, mimick the design principles used in that website to essentially do a full frontend redesign". Signature interaction: camera fly-to from county overview to the home, with sales rows linked to their points (hover a row, its point flares). Motion grammar: particles assemble on load with a percent counter, slow orbit, exponential ease-out fly-to; reduced motion = static.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
