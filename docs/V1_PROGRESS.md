@@ -2,7 +2,7 @@
 
 Continuity log. Anyone resuming: read this first, then `docs/CLAUDE_V1_HANDOFF.md`. Resume from **Next steps**. Don't redo **Done**.
 
-Last updated: 2026-12-05 17:25 ET
+Last updated: 2026-12-05 18:10 ET
 
 ## Done
 - Repo cloned, branch tracked, push dry-run OK, Vercel CLI logged in.
@@ -27,13 +27,12 @@ Last updated: 2026-12-05 17:25 ET
 - Impeccable finish: detector run on `web/src/app`, `web/src/components`, `web/public/card`, `web/public/demo-docs`: **0 findings on the app and card**; 4 on the synthetic worksheets (decorative aria-hidden "SYNTHETIC" watermark flagged low-contrast — intentional; table padding — minor). DESIGN.md + `.impeccable/design.json` written from the shipped CSS (scan mode; qualitative language taken from the owner's chosen direction instead of asking again).
 
 ## In progress
-- Round-1 fixes all landed (05bb2e8, e5ee230, 68795fa, 06f751f, 4c2b08a). **Deployed 4c2b08a** (`/api/version` confirms); cold smoke test passed on the live origin (all pages 200, wrong ZIP → 307, unknown acct → 404, `null` POST → 400, `1e3` → 400).
-- Judge round 2 done on 4c2b08a; fixes landed in 6e4e626, 18e1ca5, 8f365d8. **Deployed 8f365d8.** Round 3 (short confirmation retest, two cold judges) running.
+- Nothing. V1 is audited, deployed and ready for the ChatGPT integration (Codex).
 
 ## Next steps
-1. (done) Deploy with `cd web && vercel deploy --prod --yes -e SL_COMMIT=$(git rev-parse --short HEAD)`.
-2. Judge round 2 (shorter, same five assignments, cold) on the new build; fix, redeploy; log scores below.
-3. Final: scorecard, deploy URL + commit, contract check, handoff sentence.
+1. Codex: build the ChatGPT integration on `docs/V1_CONTRACT.md` (+ independent read-only judge passes on the deployed URL).
+2. Claude: fix whatever Codex's judge passes find, retest, redeploy; then judge the combined release again (brief §5, Plugin & Codex row).
+3. Optional: a small timed usability comparison if testers are available (brief §5, Originality row).
 
 ## Decisions and why
 - Scenario = walk the exported trees in TypeScript (no Python hosting): deterministic, same code for site and Codex, exact parity proven.
@@ -47,16 +46,17 @@ Last updated: 2026-12-05 17:25 ET
 - **Frontend Design** (loaded): pushed the hero away from a big-number-plus-stat-tiles default to the live county dot field, banned tracked caps labels and "01/02/03" markers unless a real sequence (the A–F parts are kept because the result page is a sequence).
 - **UI UX Pro Max** and **Design Taste**: not installed in this session (owner-only plugin install). Their upstream SKILL.md checklists were read instead and applied as checks: 44px targets, 4.5:1 text contrast (text colors on paper measured 5.8:1 to 9.7:1: green 6.2, ink-3 5.9, amber 5.8, vermilion 6.2, blue 7.7), no scroll fade-ins, skip link, breakpoints at 360/390/768/1440, no violet, boxes at most two deep. Change they drove: the phone sales table became stacked rows instead of a horizontally scrolling table.
 
-## Scorecard (internal practice score, not official)
-| Priority | Score | Evidence | Next move |
+## Scorecard (internal practice score, not official), after round 3 on 8f365d8 + fixes to 1a8ce0e
+| Priority | Score | Evidence | Next move toward 10 |
 |---|---|---|---|
-| Problem & track fit | 4 | Search → result → dated next step works locally | Deploy; judge pass |
-| Originality & impact | 4 | Scenario live in UI (816→1150 sq ft: $422,100 → $454,800) | Demo pair + docs |
-| Execution | 3 | Local build/tests green; not deployed | Deploy + device review |
-| Plugin & Codex use | 2 | Contract not yet published | Publish contract + card renderer |
-| Responsible design & clarity | 5 | Pipeline honesty, privacy tests | Carry into UI |
+| Problem & track fit | 9 | Round 3: both judges 9. Every result opens with "Your next step" + date; routes correct for Areas 1/2/3 across the January rollover; one-question asks for missing dates; condo, typo, unit+ZIP, account-number search all work | A first-time tester narrating the value unaided (not yet run) |
+| Originality & impact | 8 | Real model re-run in the browser and API (249,113/249,145 exact baselines); 13% overstatement still points to a record correction; opposite-direction moves warned; two independent synthetic sources for the material case | Timed usability comparison with real testers (none available) |
+| Execution | 9 | Round 3: 8 and 9. Cold loads 0.1–0.6 s; deep links, wrong-ZIP redirects, 404s, JSON errors on every route; 56 tests, lint, typecheck, build clean; no overflow at 360; print brief deadline on page 1 | Brief to exactly one Letter page for the full case (now ~1.2–2 pages) |
+| Plugin & Codex use | 8 readiness / demo pending | Contract matches live API field for field (judge 3 R3); card renders evidence, scenario reading/gap/warnings, search, conflicts and errors; fixtures byte-identical to live; `/api/version`; CORS; runbook defers to contract | Codex builds and records the ChatGPT run; combined release re-judged |
+| Responsible design & clarity | 9 | Round 3: both 9. SDAT quotes verbatim; stale SDAT sentence annotated; tax labeled neither saving nor lower bound with exact arithmetic; Homestead aggregate-only; parcel output whitelisted (test); privacy text matches behavior | Opt-in benefit measure that respects privacy |
 
 ## Deploy
+- **Current:** https://second-look-flax.vercel.app at the commit `GET /api/version` reports (final commit recorded in the handoff message; 1a8ce0e before the progress/fixture commit). Deploy command: `cd web && vercel deploy --prod --yes -e SL_COMMIT=$(git rev-parse --short HEAD)`.
 - URL: https://second-look-flax.vercel.app (Vercel project `second-look`, root `web/`, deployed with the local CLI from branch `claude/second-look-v1`). The bare `second-look.vercel.app` belongs to someone else.
 - First deploy (668a615) served static pages but every server route 500'd: the trace exclude `@swc/**` also removed `@swc/helpers`, which Next loads at boot. Fixed by excluding only `@swc/core*`.
 - Smoke test signed-out (curl, no cookies): `/`, `/method`, `/county`, `/home/...` deep links, `/brief/...`, `/api/search|parcel|scenario` all 200; invalid inputs 400.
@@ -138,3 +138,21 @@ Round-2 dispositions (commit in brackets once landed):
 - Contract (J5 F5 + all of the above): `outside`, `more`, account search, cycle fields, date conflicts, tax formula, parcel field whitelist, 405s, reading threshold, card behavior. Runbook Task 3 gets a "contract wins" banner (J5) [18e1ca5].
 - J3 #2 "API silently drops bad dates": verified it doesn't: `routes.conflicts[]` explains malformed and future dates; now documented and shown on the card. Invalid `today` is ignored and visible via `routes.as_of` (documented).
 - Not changed, with reason: J3 #7 (URL briefly loses `&sqft=` on reload while the scenario re-runs; harmless, restored in < 1 s). J1 "measure real benefit": no tracking by design (privacy); proposed measure in Open issues. J5 demo score for P4 stays low until Codex records the ChatGPT run (out of Claude's scope).
+
+### Round 3: confirmation on 8f365d8, two cold judges
+| Judge | P1 | P2 | P3 | P4 | P5 | Retests |
+|---|---|---|---|---|---|---|
+| UI (Playwright, 360/390/1440, print PDF) | 9 | 9 | 8 | 8 | 9 | 9/9 fixed |
+| API & evidence (curl + card in node) | 9 | 8 | 9 | 8 demo / 8 readiness | 9 | 10/10 fixed |
+
+New round-3 findings and dispositions:
+- Unit + mailing ZIP (`... #507 20740`) returned parking units: search retries without the ZIP and says where SDAT files the unit (site + API) [dd10d2e].
+- `more` wrong for long streets: now true whenever matches exceed the 10 shown [dd10d2e].
+- Old notice (2025-10-01) took over the primary route: a notice > 1 year old is flagged and not used; the step keeps asking for the current date. Tested [dd10d2e].
+- Area 3 in Jan 2027 told "this season's window closed": now "Not for 2027 ...". Tested [dd10d2e].
+- SDAT's Area 2 sentence says "reassessed again January 1, 2026": verbatim quote kept, `cycle.area_quote_note` explains it is out of date. Tested [dd10d2e].
+- Notice-date box re-routed on every keystroke and accepted year 0202: date boxes commit only a complete date from 2000 to today (verified in a browser: typing 12/01/2026 changes the URL once); the route API rejects years before 2000. Tested [1a8ce0e].
+- Printed value line had an unlabeled estimate diamond: labeled on the wide drawing [1a8ce0e]. Repeated "Second Look's model" wording trimmed [1a8ce0e].
+- Not changed: "59% of homes flagged at this level or higher" wording (accurate; nit); duplicate building under two ZIPs and "Unit Tr 7 7" (SDAT's own records); 5px clearance between scenario label and state tick at 360 (no overlap).
+
+Zero known blocking defects on the demo paths. Every judge finding across three rounds has a disposition above.
