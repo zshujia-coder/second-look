@@ -18,14 +18,16 @@ Last updated: 2026-12-05 15:50 ET
 - UI: home (search + county dot field + three example homes), result page (value line, next step with deadline, sales table + tile-free map + stress test, living-area scenario, tax secondary), print brief `/brief/...`, `/method`, `/county` (two choropleths, Homestead aggregate with disclosure + official self-check link), not-found with search.
 - Tests: 33 passing (scorer parity in 4 ZIPs, comps alignment, official quotes word-for-word, deadline cases incl. Jan 4 2027 / Jan 3 2028 / holidays / rollover, privacy keys). Lint + typecheck clean. Production build clean (fs reads marked `turbopackIgnore`; data included explicitly via `outputFileTracingIncludes`).
 
+- Verdict now cites the nearby-sales median (`verdict.sales_say`) so the headline never contradicts part C (found on the deployed site: 7113 Sunrise Dr said "Worth a closer look" while its sales median was $12,100 above the state value). Unknown parcels return a real 404.
+- `/demo`: two living-area cases computed live (material: 7113 Sunrise Dr 1,364→1,100 sq ft, $443,500→$417,300, −5.9%; little: 5010 Edgewood Rd 816→760, $422,100→$422,900, +0.2%) with synthetic worksheets in `web/public/demo-docs/`, labeled synthetic on every page.
+- Card renderer `web/public/card/second-look-card.js` + fixture page `/card/index.html` (real API responses saved in `/card/fixtures/`).
+- `docs/V1_CONTRACT.md`: endpoints, units, dates, versions, error codes, baseline proof, card renderer, rules Codex must keep. API sends CORS `*` (public read-only data).
+
 ## In progress
-- Deploying to Vercel (project root `web/`).
+- Device / accessibility review and Impeccable finish.
 
 ## Next steps
-1. Deploy, smoke-test signed-out, reload deep route, record URL + commit here.
-2. `docs/V1_CONTRACT.md` for Codex + standalone card renderer (`web/public/card/`) + fixture from real scenario output.
-3. Scenario demo pair (material change / little change) + clearly labeled synthetic supporting documents.
-4. Responsive / keyboard / print / reduced-motion review; Impeccable finish (detector, DESIGN.md).
+1. Responsive / keyboard / print / reduced-motion review; Impeccable finish (detector, DESIGN.md).
 5. Five judge passes on the deployed URL, fix, redeploy, second round; audit log below.
 
 ## Decisions and why

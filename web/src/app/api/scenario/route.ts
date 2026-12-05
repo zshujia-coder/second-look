@@ -25,3 +25,6 @@ export async function POST(req: Request) {
   }
   return handle(body.acct, body.living_area_sqft);
 }
+export function OPTIONS() {
+  return new Response(null, { status: 204 });
+}
