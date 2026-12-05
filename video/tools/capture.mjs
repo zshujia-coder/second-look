@@ -61,26 +61,50 @@ const CURSOR = () => {
 };
 
 // ── privacy (owner, 2026-12-05: "blur the address"): every house number on screen is blurred: the subject home AND the comps.
-// A text node that reads like a street address ("4806 NANTUCKET RD") gets its number wrapped in a blurred span; the search
-// input's text is blurred while it holds a number. The street name stays readable, so the shot still reads as a real home.
+// The page's own DOM is NEVER modified (editing React-owned text nodes crashed the app): every frame, each text run that reads
+// like a street address ("4806 NANTUCKET RD") is measured with a Range, and a frosted patch (backdrop blur) is laid over just
+// its number in a fixed layer outside the app. The search input gets a patch over its leading digits while it holds a number.
+// The street name stays readable, so the shot still reads as a real home.
 const BLUR = () => {
   const SFX = '(RD|ROAD|DR|DRIVE|ST|STREET|AVE?|AVENUE|LN|LANE|CT|COURT|PL|PLACE|WAY|TER|TERR?ACE|BLVD|CIR|CIRCLE|PKWY|PARKWAY|HWY|TRL|TRAIL|SQ|LOOP|PIKE|RUN|ROW|XING|CV|PT|BND|GRN|WALK)';
-  const RE = new RegExp(`(^|[^\\d$.,])(\\d{1,6}[A-Z]?)(\\s+(?:[NSEW]\\.?\\s+)?[A-Za-z][A-Za-z'.-]*(?:\\s+[A-Za-z][A-Za-z'.-]*){0,3}\\s+${SFX}\\b)`, 'i');
-  const css = document.createElement('style');
-  css.textContent = '.__bl{filter:blur(6px);display:inline-block} input.__bli{color:transparent!important;text-shadow:0 0 9px rgba(255,255,255,.85)!important}';
-  const wrap = (t) => {
-    const m = t.nodeValue.match(RE); if (!m || t.parentElement?.closest('.__bl,script,style,textarea')) return;
-    const i = m.index + m[1].length, r = t.splitText(i); r.splitText(m[2].length);
-    const s = document.createElement('span'); s.className = '__bl'; r.parentNode.replaceChild(s, r); s.appendChild(r);
+  // group 2 of each pattern is what gets covered: a street address's house number ("8700 49th Ave"), and any bare 7–11 digit
+  // run (the SDAT account number: "Account 17212372027", "Account 2372027"), which identifies the home as well as an address does
+  const RES = [
+    new RegExp(`(^|[^\\d$.,])(\\d{1,6}[A-Z]?)(\\s+(?:[NSEW]\\.?\\s+)?[A-Za-z0-9][A-Za-z0-9'.-]*(?:\\s+[A-Za-z0-9][A-Za-z0-9'.-]*){0,3}\\s+${SFX}\\b)`, 'gi'),
+    /(^|[^\d,.$])(\d{7,11})(?![\d,])/g,
+  ];
+  let layer, pool = [], ctx2d;
+  const patch = (i, r) => {
+    let d = pool[i];
+    if (!d) { d = document.createElement('div'); d.style.cssText = 'position:fixed;pointer-events:none;border-radius:4px;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:rgba(20,22,26,.18)'; layer.appendChild(d); pool[i] = d; }
+    const p = 3; d.style.display = 'block'; d.style.left = `${r.left - p}px`; d.style.top = `${r.top - p}px`; d.style.width = `${r.width + 2 * p}px`; d.style.height = `${r.height + 2 * p}px`;
   };
-  const sweep = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const ns = []; while (w.nextNode()) ns.push(w.currentNode); ns.forEach(wrap); };
-  const inputs = () => document.querySelectorAll('input').forEach((el) => el.classList.toggle('__bli', /^\s*\d/.test(el.value)));
-  const start = () => {
-    document.documentElement.appendChild(css); sweep(document.body);
-    new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => n.nodeType === 3 ? wrap(n) : n.nodeType === 1 && sweep(n));
-      if (m.type === 'characterData') wrap(m.target); })).observe(document.body, {childList: true, subtree: true, characterData: true});
-    document.addEventListener('input', inputs, true); setInterval(inputs, 50);
+  const tick = () => {
+    let n = 0;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: (t) => (t.parentElement?.closest('script,style,#__blur') ? 2 : 1)});
+    while (w.nextNode()) {
+      const t = w.currentNode, s = t.nodeValue; if (!s || !/\d/.test(s)) continue;
+      const lone = /^(\s*)(\d{1,6}[A-Z]?)\s*$/i.exec(s);                     // a house number in its own span (the search suggestions)
+      if (lone && t.parentElement?.closest('[cmdk-item],[cmdk-list]')) { const rg = document.createRange(); rg.setStart(t, lone[1].length); rg.setEnd(t, lone[1].length + lone[2].length);
+        for (const r of rg.getClientRects()) if (r.width) patch(n++, r); continue; }
+      for (const RE of RES) { RE.lastIndex = 0; let m;
+        while ((m = RE.exec(s))) {
+          const a = m.index + m[1].length, rg = document.createRange(); rg.setStart(t, a); rg.setEnd(t, a + m[2].length);
+          for (const r of rg.getClientRects()) if (r.width && r.bottom > 0 && r.top < innerHeight) patch(n++, r);
+        } }
+    }
+    document.querySelectorAll('input[cmdk-input], input[placeholder*="address" i]').forEach((el) => {   // the search box only
+      const m = el.value.match(/^\s*(\d{1,6}[A-Z]?)/i); if (!m) return;
+      const cs = getComputedStyle(el), b = el.getBoundingClientRect();
+      ctx2d ??= document.createElement('canvas').getContext('2d'); ctx2d.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const x = b.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) - el.scrollLeft, fs = parseFloat(cs.fontSize);
+      patch(n++, {left: x, top: b.top + (b.height - fs * 1.25) / 2, width: ctx2d.measureText(m[0]).width, height: fs * 1.25});
+    });
+    for (let i = n; i < pool.length; i++) pool[i].style.display = 'none';
+    requestAnimationFrame(tick);
   };
+  const start = () => { layer = document.createElement('div'); layer.id = '__blur'; layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
+    document.documentElement.appendChild(layer); requestAnimationFrame(tick); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 };
 
@@ -157,13 +181,13 @@ if (!only || only === 'main') await record(browser, 'main', {
   film_t0: B.search.start - 0.8,
   prepare: async (page) => {
     await page.goto(BASE, {waitUntil: 'networkidle'});
-    const input = page.getByPlaceholder(/your address/i).first();
+    const input = page.getByPlaceholder(/address/i).first();
     await input.waitFor({state: 'visible', timeout: 20000});
     await input.evaluate((el) => el.scrollIntoView({block: 'center'}));
     await page.waitForTimeout(1200);                                // the hero's entrance animation settles before the cut
   },
   script: async ({page, at, focus, rest, moveTo, click, scrollTo, sleep}) => {
-    const input = page.getByPlaceholder(/your address/i).first();
+    const input = page.getByPlaceholder(/address/i).first();
     await at(A('search', 'type') - 0.55);
     await focus(input.locator('xpath=..'), {zoom: 1.45, dur: 1.0});
     await click(input, 550);
