@@ -85,6 +85,12 @@ describe("decision tree", () => {
     expect(r.primary).toBe("notice_appeal");
     expect(r.ask.fact).toBe("notice_date");
   });
+  it("an impossible year (0202) is rejected, not routed (round 3)", () => {
+    const r = routesFor("2024-01-01", { notice_date: "0202-12-01" }, today);
+    expect(r.conflicts.join(" ")).toMatch(/isn't a real calendar date/);
+    expect(r.primary).toBe("notice_appeal");
+    expect(r.ask.fact).toBe("notice_date");
+  });
   it("Area 3 in January 2027 is told 'Not for 2027', not that a 2027 window closed (round 3)", () => {
     const pr = routesFor("2024-01-01", {}, "2027-01-05").steps.find((s) => s.id === "petition_for_review")!;
     expect(pr.deadline).toBe("2028-01-03");

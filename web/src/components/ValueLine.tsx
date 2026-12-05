@@ -126,6 +126,12 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
         <text x={x(lo) + 6} y={yBracket + 15} fontSize={12} fill="var(--green)" fontWeight={600}>
           {x(hi) - x(lo) > 150 ? "Our likely range" : x(hi) - x(lo) > 70 ? "Likely range" : ""}
         </text>
+        {/* the estimate named on the line itself (the caption that explains it is not printed) */}
+        {!narrow && x(hi) - x(lo) > 330 && (
+          <text x={x(hi) - 6} y={yBracket + 15} textAnchor="end" fontSize={12} fill="var(--green)" fontWeight={600}>
+            Our estimate {$k(model)} &#9670;
+          </text>
+        )}
         {/* model estimate */}
         <path d={`M${x(model)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--green)" />
         {/* scenario */}

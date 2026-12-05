@@ -157,8 +157,10 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
   // 1. Notice appeal (homes reassessed this cycle)
   let ask: RouteResult["ask"] = { fact: null, question: null };
   const nd = facts.notice_date;
-  if (nd != null && nd !== "" && !validDate(nd)) conflicts.push("The notice date isn't a real calendar date. Enter it as it is printed on the notice.");
-  const ndOk = validDate(nd) ? nd : null;
+  // a real calendar date from 2000 on (a year like 0202 is a typing slip, not a notice)
+  const plausible = (d: string | null | undefined): d is string => validDate(d) && Number(d.slice(0, 4)) >= 2000;
+  if (nd != null && nd !== "" && !plausible(nd)) conflicts.push("The notice date isn't a real calendar date. Enter it as it is printed on the notice.");
+  const ndOk = plausible(nd) ? nd : null;
   if (ndOk && ndOk > today) {
     conflicts.push("The notice date is in the future. Check the date printed on the notice.");
   }
@@ -249,7 +251,7 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
   // 3. New owner appeal (transfers between January 1 and June 30)
   const pd = facts.purchase_date;
   if (pd != null && pd !== "") {
-    if (!validDate(pd)) conflicts.push("The purchase date isn't a real calendar date. Use the transfer date on your deed or settlement papers.");
+    if (!plausible(pd)) conflicts.push("The purchase date isn't a real calendar date. Use the transfer date on your deed or settlement papers.");
     else if (pd > today) conflicts.push("The purchase date is in the future.");
     else {
       const m = Number(pd.slice(5, 7));

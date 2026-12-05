@@ -224,7 +224,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             {routes.ask.fact === "notice_date" ? "What date is printed on your assessment notice?" : "Got a new assessment notice? Enter the date printed on it."}
           </label>
           <div className="row">
-            <input id="notice" className="input" type="date" value={noticeDate} max={today} onChange={(e) => setNoticeDate(e.target.value)} />
+            <DateField id="notice" value={noticeDate} max={today} onCommit={setNoticeDate} />
             {noticeDate && (
               <button type="button" className="linkbtn" onClick={() => setNoticeDate("")}>
                 Clear
@@ -235,7 +235,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             Bought this home this year? Enter the transfer (settlement) date.
           </label>
           <div className="row">
-            <input id="purchase" className="input" type="date" value={purchaseDate} max={today} onChange={(e) => setPurchaseDate(e.target.value)} />
+            <DateField id="purchase" value={purchaseDate} max={today} onCommit={setPurchaseDate} />
             {purchaseDate && (
               <button type="button" className="linkbtn" onClick={() => setPurchaseDate("")}>
                 Clear
@@ -576,6 +576,47 @@ function StepBody({ step }: { step: RouteStep }) {
             </a>
           )}
         </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * A date box that only changes the route once the date is complete and plausible (year 2000 or later).
+ * Typing a year digit by digit ("0002", "0020", "0202") never shows a route for a half-typed date.
+ */
+function DateField({ id, value, max, onCommit }: { id: string; value: string; max: string; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    // the committed value changed from outside (Clear): show it
+    setSeen(value);
+    setDraft(value);
+  }
+  // complete, from 2000 on, and not after today (a year being typed passes through values like 2620 and 6202)
+  const ok = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number(v.slice(0, 4)) >= 2000 && v <= max;
+  const partial = draft !== "" && !ok(draft);
+  return (
+    <>
+      <input
+        id={id}
+        className="input"
+        type="date"
+        value={draft}
+        min="2000-01-01"
+        max={max}
+        aria-invalid={partial || undefined}
+        aria-describedby={partial ? `${id}-hint` : undefined}
+        onChange={(e) => {
+          const v = e.target.value;
+          setDraft(v);
+          if (v === "" || ok(v)) onCommit(v);
+        }}
+      />
+      {partial && (
+        <span id={`${id}-hint`} className="def" role="status">
+          {draft > max ? "That date is in the future. Check the date printed on it." : "Finish the date (a year from 2000 on) to update the route."}
+        </span>
       )}
     </>
   );

@@ -157,7 +157,7 @@ export function runScenario(
   const flipped = dv !== 0 && Math.sign(dv) !== Math.sign(livingArea - parcel.sqft);
   const stepNote = flipped
     ? ""
-    : " Second Look's model works in steps: it groups similar homes, so nearby sizes can give the same estimate and a small change can land on either side.";
+    : " The model works in steps: it groups similar homes, so nearby sizes can give the same estimate and a small change can land on either side.";
   const text =
     size !== "material" && overstated
       ? `Second Look's model ${size === "none" ? "doesn't move" : "barely moves"} for this change.${stepNote} That doesn't settle it: SDAT values your home its own way, and a record that overstates your living area by ${Math.round((1 - livingArea / parcel.sqft) * 100)}% is still worth asking SDAT to correct.`
