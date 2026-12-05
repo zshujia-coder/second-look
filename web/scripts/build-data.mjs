@@ -79,6 +79,27 @@ function main() {
     path.join(OUT, "index.json"),
     JSON.stringify({ method: model.index.method, mid_ms: model.index.mid_ms, logq: model.index.logq, model_version: model.version, q_log: model.q_log, ref_date: model.ref_date }),
   );
+  // County dot field for the home page: every 3rd modeled home (~50k), quantized to 5 bytes:
+  // uint16 x, uint16 y across the county bounds, uint8 class of state value / model value.
+  const pj = JSON.parse(fs.readFileSync(path.join(SRC, "points.json"), "utf8"));
+  const buf = fs.readFileSync(path.join(SRC, "points.bin"));
+  const f32 = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
+  const [x0, y0, x1, y1] = pj.bounds;
+  const n = Math.floor(pj.count / 3);
+  const q = Buffer.alloc(n * 5);
+  const cls = { below: 0, inline: 0, look: 0, high: 0 };
+  for (let k = 0; k < n; k++) {
+    const i = k * 3 * 3;
+    const lon = f32[i], lat = f32[i + 1], r = f32[i + 2];
+    q.writeUInt16LE(Math.round(((lon - x0) / (x1 - x0)) * 65535), k * 5);
+    q.writeUInt16LE(Math.round(((lat - y0) / (y1 - y0)) * 65535), k * 5 + 2);
+    // same thresholds as the published flags (meta.backtest.flag): 0.985112 and 1.072508
+    const c = r > 1.072508 ? 3 : r > 0.985112 ? 2 : r >= 0.9 ? 1 : 0;
+    q.writeUInt8(c, k * 5 + 4);
+    cls[["below", "inline", "look", "high"][c]]++;
+  }
+  fs.writeFileSync(path.join(OUT, "field.bin"), q);
+  fs.writeFileSync(path.join(OUT, "field.json"), JSON.stringify({ n, bounds: pj.bounds, sampled_from: pj.count, every: 3, classes: cls, note: "class 3 = state value > 1.0725 x model (flag 2); 2 = > 0.9851 (flag 1); 1 = 0.90 to 0.985; 0 = below 0.90" }));
   console.log(`build-data: ${files.length} zips, ${nRows} parcels -> ${path.relative(ROOT, OUT)}`);
 }
 

@@ -81,7 +81,7 @@ export function compCheck(p: Parcel, comps: Comp[], excluded: Set<string>, tight
   let note: string;
   if (n === 0) note = "No sales left. Add back a sale, or loosen the size match.";
   else if (n < 3) note = `Only ${n} sale${n === 1 ? "" : "s"} left. That is too few to lean on; ask the assessment office for its sales analysis for your area.`;
-  else note = `Median of ${n} nearby sales, each moved to ${p.val_date} with the county price index.`;
+  else note = `Median of ${n} nearby sales, each moved to the valuation date with the county price index.`;
   return {
     used: keep.map((c) => c.letter),
     excluded: comps.filter((c) => !keep.includes(c)).map((c) => c.letter),

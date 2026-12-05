@@ -1,0 +1,154 @@
+import type { Metadata } from "next";
+import fs from "node:fs";
+import path from "node:path";
+import { meta } from "@/lib/server/store";
+
+export const metadata: Metadata = { title: "Prince George's County by ZIP: Second Look" };
+
+type Z = { zip: string; city: string; n_residential: number; median_assessment: number | null; median_ratio: number | null; pct_flag2: number | null; homestead_gap_share: number | null; n_owner_occupied: number };
+type Geo = { features: { properties: { zip: string }; geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] };
+
+function readPublic<T>(f: string): T {
+  return JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", f), "utf8")) as T;
+}
+
+const RAMP = ["#eef4f0", "#cfe2d8", "#a7c9b8", "#e9b48a", "#c9652f", "#9e2a17"];
+function binOf(v: number, cuts: number[]) {
+  let i = 0;
+  while (i < cuts.length && v > cuts[i]) i++;
+  return i;
+}
+
+function ZipMap({ geo, value, cuts, label, fmt, title }: { geo: Geo; value: Map<string, number | null>; cuts: number[]; label: string; fmt: (v: number) => string; title: string }) {
+  const all = geo.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][])));
+  const pts = all.flat(2) as unknown as number[];
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i < pts.length; i += 2) {
+    xs.push(pts[i]);
+    ys.push(pts[i + 1]);
+  }
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
+  const W = 420;
+  const H = Math.round((W * (y1 - y0)) / ((x1 - x0) * k));
+  const px = (lon: number) => ((lon - x0) / (x1 - x0)) * (W - 8) + 4;
+  const py = (lat: number) => H - 4 - ((lat - y0) / (y1 - y0)) * (H - 8);
+  return (
+    <figure style={{ margin: 0 }} className="plate">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. The table below lists every value.`}>
+        {geo.features.map((f) => {
+          const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][]);
+          const v = value.get(f.properties.zip);
+          const d = polys.map((poly) => poly.map((ring) => "M" + ring.map(([lon, lat]) => `${px(lon).toFixed(1)},${py(lat).toFixed(1)}`).join("L") + "Z").join("")).join("");
+          return (
+            <path key={f.properties.zip} d={d} fill={v == null ? "#fff" : RAMP[binOf(v, cuts)]} stroke="#fff" strokeWidth={1}>
+              <title>{`${f.properties.zip}: ${v == null ? "not enough homes" : fmt(v)}`}</title>
+            </path>
+          );
+        })}
+      </svg>
+      <figcaption>
+        <b>{title}</b>
+        <span className="legend" aria-hidden="true">
+          {RAMP.map((c, i) => (
+            <span key={c}>
+              <i style={{ background: c, borderRadius: 0, outline: "1px solid var(--green-hair)" }} />
+              {i === 0 ? `≤ ${fmt(cuts[0])}` : i === RAMP.length - 1 ? `> ${fmt(cuts[cuts.length - 1])}` : `${fmt(cuts[i - 1])} to ${fmt(cuts[i])}`}
+            </span>
+          ))}
+        </span>
+        <span className="def" style={{ display: "block", marginTop: 6 }}>
+          {label}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export default function County() {
+  const zips = readPublic<Z[]>("zips.json").filter((z) => z.n_residential >= 50);
+  const geo = readPublic<Geo>("zips.geojson");
+  const m = meta() as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const hs = m.homestead;
+  const p = (v: number | null) => (v == null ? "n/a" : `${Math.round(v * 1000) / 10}%`);
+  const flagMap = new Map(zips.map((z) => [z.zip, z.pct_flag2]));
+  const hsMap = new Map(zips.map((z) => [z.zip, z.homestead_gap_share]));
+  const sorted = [...zips].sort((a, b) => (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0));
+  return (
+    <div className="wrap">
+      <article className="prose" style={{ maxWidth: "none" }}>
+        <h1>The county, ZIP by ZIP</h1>
+        <p className="lede" style={{ maxWidth: "68ch" }}>
+          Two things that vary across Prince George&rsquo;s County: how often the state&rsquo;s value is above our estimate by enough to flag, and how many
+          owner-occupied homes have no Homestead Tax Credit application on file. Both are totals for a ZIP code, never a single house.
+        </p>
+        <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 32 }}>
+          <ZipMap
+            geo={geo}
+            value={flagMap}
+            cuts={[0.01, 0.02, 0.04, 0.06, 0.1]}
+            fmt={(v) => `${Math.round(v * 100)}%`}
+            title="Share of modeled homes flagged “looks high”"
+            label="Flag = state value more than 7.3% above Second Look's estimate. County-wide: 3.9%."
+          />
+          <ZipMap
+            geo={geo}
+            value={hsMap}
+            cuts={[0.25, 0.32, 0.38, 0.44, 0.5]}
+            fmt={(v) => `${Math.round(v * 100)}%`}
+            title="Owner-occupied homes with no Homestead application on file"
+            label={`County-wide: ${p(hs.share)} (${hs.no_application.toLocaleString()} of ${hs.owner_occupied.toLocaleString()}). Code meanings are inferred, not official.`}
+          />
+        </div>
+
+        <h2>Check your own Homestead credit</h2>
+        <p>
+          The Homestead Tax Credit limits how fast the taxable value of your principal residence can rise (3% a year for the county portion in Prince
+          George&rsquo;s). It needs a one-time application. Second Look does not show any home&rsquo;s status: a public list of homes without the credit would be a
+          ready-made target list for paid &ldquo;we&rsquo;ll file it for you&rdquo; mailers, and applying is free. Check your own status on{" "}
+          <a href="https://sdat.dat.maryland.gov/RealProperty/Pages/default.aspx">SDAT&rsquo;s Real Property search</a> or apply through{" "}
+          <a href="https://dat.maryland.gov/realproperty/Pages/FAQ-Homestead-Tax-Credit.aspx">SDAT&rsquo;s Homestead Tax Credit page</a>.
+        </p>
+        <p className="def">
+          How the Homestead figure was read: SDAT publishes the &ldquo;Homestead Qualification Code&rdquo; field without a list of what its values mean. We read a
+          blank code as &ldquo;no application on file&rdquo; and code A as &ldquo;approved,&rdquo; from patterns in the data. That is an inference; if it is wrong,
+          these shares are wrong. Owner-occupied means SDAT&rsquo;s principal-residence code on a residential parcel.
+        </p>
+
+        <h2>Every ZIP</h2>
+        <div className="table-wrap" style={{ marginTop: 16 }}>
+          <table className="data" style={{ marginTop: 0 }}>
+            <caption className="visually-hidden">Second Look figures by ZIP code, sorted by share flagged</caption>
+            <thead>
+              <tr>
+                <th>ZIP</th>
+                <th>Area</th>
+                <th className="num">Residential parcels</th>
+                <th className="num">Median state value</th>
+                <th className="num">Flagged &ldquo;looks high&rdquo;</th>
+                <th className="num">No Homestead application (owner-occupied)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((z) => (
+                <tr key={z.zip}>
+                  <td className="ink">{z.zip}</td>
+                  <td>{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</td>
+                  <td className="num">{z.n_residential.toLocaleString()}</td>
+                  <td className="num">{z.median_assessment ? "$" + Math.round(z.median_assessment).toLocaleString() : "n/a"}</td>
+                  <td className="num">{p(z.pct_flag2)}</td>
+                  <td className="num">{p(z.homestead_gap_share)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="def" style={{ marginTop: 12 }}>
+          ZIP shapes: Census TIGER/Line ZCTAs (public domain), simplified. ZIPs with fewer than 50 residential parcels are left out. Source data: SDAT open
+          data, pulled December 5, 2026.
+        </p>
+      </article>
+    </div>
+  );
+}

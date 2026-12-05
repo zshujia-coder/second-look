@@ -1,0 +1,72 @@
+"use client";
+// Browser data access: the small static files under /d (built by scripts/build-data.mjs).
+import { bucketOf, matchStreets, parseQuery, pickAddresses, streetOf, type StreetRow } from "./address";
+import type { Shard } from "./types";
+
+let streetsP: Promise<StreetRow[]> | null = null;
+let manifestP: Promise<{ buckets: Record<string, number>; cities: Record<string, string | null> }> | null = null;
+const bucketCache = new Map<string, Promise<Shard>>();
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return (await r.json()) as T;
+}
+export function loadStreets() {
+  streetsP ??= getJson<{ rows: StreetRow[] }>("/data/streets.json").then((d) => d.rows).catch((e) => {
+    streetsP = null;
+    throw e;
+  });
+  return streetsP;
+}
+export function loadManifest() {
+  manifestP ??= getJson<{ buckets: Record<string, number>; cities: Record<string, string | null> }>("/d/manifest.json").catch((e) => {
+    manifestP = null;
+    throw e;
+  });
+  return manifestP;
+}
+function loadBucket(zip: string, b: number) {
+  const k = `${zip}/${b}`;
+  if (!bucketCache.has(k)) {
+    const p = getJson<Shard>(`/d/p/${zip}/${b}.json`);
+    p.catch(() => bucketCache.delete(k));
+    bucketCache.set(k, p);
+  }
+  return bucketCache.get(k)!;
+}
+
+export interface Candidate {
+  acct: string;
+  addr: string;
+  zip: string;
+  city: string | null;
+  use: string | null;
+  modeled: boolean;
+}
+export type SearchResult =
+  | { kind: "homes"; items: Candidate[] }
+  | { kind: "streets"; items: { street: string; zip: string; city: string | null; n: number }[] }
+  | { kind: "none"; reason: "no_street" | "no_number" | "outside" };
+
+export async function searchAddress(q: string): Promise<SearchResult> {
+  const [streets, man] = await Promise.all([loadStreets(), loadManifest()]);
+  const pq = parseQuery(q);
+  if (pq.zip && !man.buckets[pq.zip]) return { kind: "none", reason: "outside" };
+  const hits = matchStreets(streets, pq, 8);
+  if (!hits.length) return { kind: "none", reason: "no_street" };
+  if (!pq.number) return { kind: "streets", items: hits.map((h) => ({ street: h.street, zip: h.zip, city: man.cities[h.zip] ?? null, n: h.n })) };
+  const out: Candidate[] = [];
+  for (const h of hits.slice(0, 5)) {
+    const n = man.buckets[h.zip];
+    if (!n) continue;
+    const sh = await loadBucket(h.zip, bucketOf(h.street, n));
+    const ia = sh.cols.indexOf("acct"), ad = sh.cols.indexOf("addr"), iu = sh.cols.indexOf("use"), im = sh.cols.indexOf("model_value");
+    const rows = sh.rows
+      .filter((r) => streetOf(r[ad] as string) === h.street)
+      .map((r) => ({ acct: r[ia] as string, addr: r[ad] as string, zip: h.zip, use: r[iu] as string | null, modeled: r[im] != null }));
+    for (const c of pickAddresses(rows, h.street, pq, 10)) out.push({ ...(c as (typeof rows)[number]), city: man.cities[h.zip] ?? null });
+  }
+  if (!out.length) return { kind: "none", reason: "no_number" };
+  return { kind: "homes", items: out.slice(0, 12) };
+}

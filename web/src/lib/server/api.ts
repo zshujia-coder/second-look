@@ -33,7 +33,7 @@ export function getScenario(acct: string, livingArea: number): ScenarioResult | 
 let streets: StreetRow[] | null = null;
 export function search(q: string) {
   if (!streets) {
-    streets = (JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "data", "streets.json"), "utf8")) as { rows: StreetRow[] }).rows;
+    streets = (JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", "streets.json"), "utf8")) as { rows: StreetRow[] }).rows;
   }
   const pq = parseQuery(q);
   const hits = matchStreets(streets, pq);

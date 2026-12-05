@@ -18,3 +18,4 @@ web/next-env.d.ts
 .impeccable/review/
 .impeccable/mocks/
 web/public/d/
+.claude/

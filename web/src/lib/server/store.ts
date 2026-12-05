@@ -11,7 +11,7 @@ const cache = new Map<string, unknown>();
 function readJson<T>(rel: string): T {
   const hit = cache.get(rel);
   if (hit) return hit as T;
-  const v = JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8")) as T;
+  const v = JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ ROOT, rel), "utf8")) as T;
   cache.set(rel, v);
   return v;
 }
@@ -22,7 +22,7 @@ export const ACCT_RE = /^\d{11}$/;
 export function shardFor(zip: string): Shard | null {
   if (!ZIP_RE.test(zip)) return null;
   const rel = path.join("public", "data", "parcels", `${zip}.json`);
-  if (!fs.existsSync(path.join(ROOT, rel))) return null;
+  if (!fs.existsSync(path.join(/*turbopackIgnore: true*/ ROOT, rel))) return null;
   return readJson<Shard>(rel);
 }
 
@@ -46,7 +46,7 @@ export function indexSeries(): IndexSeries {
 export function features(zip: string, acct: string): Features | undefined {
   if (!ZIP_RE.test(zip)) return undefined;
   const rel = path.join("scorer", "features", `${zip}.json`);
-  if (!fs.existsSync(path.join(ROOT, rel))) return undefined;
+  if (!fs.existsSync(path.join(/*turbopackIgnore: true*/ ROOT, rel))) return undefined;
   return readJson<Record<string, Features>>(rel)[acct];
 }
 
@@ -66,7 +66,7 @@ export function zipOfAcct(acct: string): string | null {
   let idx = cache.get(k) as Map<string, string> | undefined;
   if (!idx) {
     idx = new Map();
-    const dir = path.join(ROOT, "public", "data", "parcels");
+    const dir = path.join(/*turbopackIgnore: true*/ ROOT, "public", "data", "parcels");
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith(".json")) continue;
       const sh = shardFor(f.slice(0, 5));

@@ -1,0 +1,136 @@
+// The value line: one printed scale. The model's 80% range is the bracket, its estimate the
+// diamond, the state's value the tick. The comparable sales (each at the valuation date) sit on
+// the same scale below, so the evidence and the verdict share one axis. A scenario adds a second,
+// dashed bracket and diamond in the action colour.
+import type { Comp } from "@/lib/types";
+
+const $ = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+const $k = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : `$${Math.round(n / 1000)}k`);
+
+export interface ValueLineProps {
+  state: number;
+  model: number;
+  lo: number;
+  hi: number;
+  valDate: string;
+  level: string;
+  comps?: Comp[];
+  excluded?: Set<string>;
+  scenario?: { value: number; lo: number; hi: number; sqft: number } | null;
+  compact?: boolean;
+}
+
+function niceStep(span: number) {
+  const raw = span / 5;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2.5 : m < 7.5 ? 5 : 10) * p;
+}
+
+export default function ValueLine({ state, model, lo, hi, valDate, level, comps = [], excluded, scenario, compact }: ValueLineProps) {
+  const W = 760;
+  const L = 18;
+  const R = W - 18;
+  const vals = [state, lo, hi, ...comps.map((c) => c.price_at_val_date), ...(scenario ? [scenario.lo, scenario.hi] : [])];
+  let min = Math.min(...vals);
+  let max = Math.max(...vals);
+  const padV = (max - min) * 0.08 || max * 0.1;
+  min -= padV;
+  max += padV;
+  const x = (v: number) => L + ((v - min) / (max - min)) * (R - L);
+  const step = niceStep(max - min);
+  const ticks: number[] = [];
+  for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
+
+  const above = level === "above_range" || state > hi;
+  const stateColor = above ? "var(--high)" : level === "worth_a_look" ? "var(--look)" : "var(--ink)";
+  const yAxis = 92;
+  const yBracket = 70;
+  const hasComps = comps.length > 0 && !compact;
+  const H = hasComps ? 178 : 128;
+  const yComps = 156;
+  // label placement: the state label above, the model label below the axis
+  const anchor = (v: number) => (x(v) < L + 90 ? "start" : x(v) > R - 90 ? "end" : "middle");
+  const date = new Date(valDate + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+  const desc =
+    `On a scale from ${$(min)} to ${$(max)}: the state's value ${$(state)}; Second Look's estimate ${$(model)}, likely range ${$(lo)} to ${$(hi)}, all as of ${date}.` +
+    (scenario ? ` Scenario at ${scenario.sqft.toLocaleString()} sq ft: estimate ${$(scenario.value)}, range ${$(scenario.lo)} to ${$(scenario.hi)}.` : "") +
+    (hasComps ? ` Sales at the valuation date: ${comps.map((c) => `${c.letter} ${$(c.price_at_val_date)}${excluded?.has(c.letter) ? " (excluded)" : ""}`).join(", ")}.` : "");
+
+  return (
+    <div className="vline">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="vl-t vl-d">
+        <title id="vl-t">The state&rsquo;s value against Second Look&rsquo;s range</title>
+        <desc id="vl-d">{desc}</desc>
+        {/* axis */}
+        <line x1={L} x2={R} y1={yAxis} y2={yAxis} stroke="var(--green)" strokeWidth={1.5} />
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={x(t)} x2={x(t)} y1={yAxis} y2={yAxis + 6} stroke="var(--green)" />
+            <text x={x(t)} y={yAxis + 20} textAnchor="middle" fontSize={12} fill="var(--green)">
+              {$k(t)}
+            </text>
+          </g>
+        ))}
+        {/* model range bracket */}
+        <rect x={x(lo)} y={yBracket} width={x(hi) - x(lo)} height={yAxis - yBracket} fill="var(--field)" />
+        <path d={`M${x(lo)} ${yAxis} V${yBracket} H${x(hi)} V${yAxis}`} fill="none" stroke="var(--green)" strokeWidth={2} />
+        <text x={x(lo) + 6} y={yBracket + 15} fontSize={12} fill="var(--green)" fontWeight={600}>
+          {x(hi) - x(lo) > 170 ? "Our likely range (80%)" : "80% range"}
+        </text>
+        {/* model estimate */}
+        <path d={`M${x(model)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--green)" />
+        {/* scenario */}
+        {scenario && (
+          <g className="stamp" key={`${scenario.sqft}-${scenario.value}`}>
+            <path
+              d={`M${x(scenario.lo)} ${yAxis} V${yBracket - 14} H${x(scenario.hi)} V${yAxis}`}
+              fill="none"
+              stroke="var(--press)"
+              strokeWidth={2}
+              strokeDasharray="5 4"
+            />
+            <path d={`M${x(scenario.value)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--press)" />
+            <text x={x(scenario.value)} y={yBracket - 20} textAnchor={anchor(scenario.value)} fontSize={13} fill="var(--press)" fontWeight={700} className="t-ink">
+              Scenario {$(scenario.value)}
+            </text>
+          </g>
+        )}
+        {/* state value tick */}
+        <g className="stamp">
+          <line x1={x(state)} x2={x(state)} y1={scenario ? 18 : 24} y2={yAxis + 8} stroke={stateColor} strokeWidth={3} />
+          <text x={x(state)} y={scenario ? 12 : 16} textAnchor={anchor(state)} fontSize={14} fill={stateColor} fontWeight={700} className="t-ink">
+            State {$(state)}
+          </text>
+        </g>
+        {/* comps */}
+        {hasComps && (
+          <g>
+            <text x={L} y={yComps - 20} fontSize={12} fill="var(--green)" fontWeight={600}>
+              Nearby sales, stated at {date}
+            </text>
+            {comps.map((c) => {
+              const off = excluded?.has(c.letter);
+              return (
+                <g key={c.letter} opacity={off ? 0.35 : 1}>
+                  <circle cx={x(c.price_at_val_date)} cy={yComps} r={10} fill={off ? "#fff" : "var(--ink)"} stroke="var(--ink)" strokeWidth={1.5} />
+                  <text x={x(c.price_at_val_date)} y={yComps + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={off ? "var(--ink)" : "#fff"}>
+                    {c.letter}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        )}
+      </svg>
+      <p className="def" style={{ marginTop: 4 }}>
+        <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}>
+          <path d="M7 0l7 7-7 7-7-7z" fill="var(--green)" />
+        </svg>
+        Second Look estimate {$(model)}. Bracket: the range that held the sale price for 83% of 2026 test sales.
+        Everything on this line is stated at {date}, the date the state valued this home.
+      </p>
+    </div>
+  );
+}

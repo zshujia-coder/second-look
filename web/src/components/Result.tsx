@@ -1,0 +1,572 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { compCheck } from "@/lib/comps";
+import type { Evidence } from "@/lib/evidence";
+import { titleAddr } from "@/lib/parcel";
+import { routesFor, SDAT_SEARCH_URL, todayET, formatDeadline } from "@/lib/routes";
+import type { ScenarioError, ScenarioResult } from "@/lib/scorer";
+import type { RouteStep } from "@/lib/types";
+import CompMap from "./CompMap";
+import ValueLine from "./ValueLine";
+
+const $ = (n: number | null | undefined) => (n == null ? "not recorded" : "$" + Math.round(n).toLocaleString("en-US"));
+const num = (n: number | null | undefined, unit = "") => (n == null ? null : Math.round(n).toLocaleString("en-US") + unit);
+const dShort = (s: string) => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const dLong = (s: string) => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const cityTitle = (c: string | null) => (c ? c.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) : "");
+
+export interface Initial {
+  excl: string[];
+  tight: boolean;
+  sqft: number | null;
+  notice: string | null;
+  purchase: string | null;
+}
+
+function Field({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="fld">
+      <span className="label">{label}</span>
+      <span className={value == null ? "v none" : "v"}>{value ?? "Not in the record"}</span>
+    </div>
+  );
+}
+
+function PartHead({ letter, title, aside, id }: { letter: string; title: string; aside?: React.ReactNode; id: string }) {
+  return (
+    <div className="part-head">
+      <span className="letter" aria-hidden="true">
+        {letter}
+      </span>
+      <h2 id={id}>{title}</h2>
+      {aside && <span className="aside">{aside}</span>}
+    </div>
+  );
+}
+
+export default function Result({ ev, initial }: { ev: Evidence; initial: Initial }) {
+  const p = ev.parcel;
+  const v = ev.valuation;
+  const [excluded, setExcluded] = useState<Set<string>>(new Set(initial.excl));
+  const [tight, setTight] = useState(initial.tight);
+  const [noticeDate, setNoticeDate] = useState(initial.notice ?? "");
+  const [purchaseDate, setPurchaseDate] = useState(initial.purchase ?? "");
+  // Maryland calendar date; identical on server and client, so no hydration mismatch
+  const [today] = useState(() => todayET());
+  const [sqftIn, setSqftIn] = useState(initial.sqft ? String(initial.sqft) : p.sqft ? String(p.sqft) : "");
+  const [scen, setScen] = useState<ScenarioResult | null>(null);
+  const [scenErr, setScenErr] = useState<string | null>(null);
+  const [scenBusy, setScenBusy] = useState(false);
+  const [flashKey, setFlashKey] = useState(0);
+
+
+  const routes = useMemo(
+    () => routesFor(p.val_date, { notice_date: noticeDate || null, purchase_date: purchaseDate || null }, today),
+    [p.val_date, noticeDate, purchaseDate, today],
+  );
+  const check = useMemo(() => compCheck(p, ev.comps, excluded, tight), [p, ev.comps, excluded, tight]);
+  const off = useMemo(() => new Set(check.excluded), [check]);
+
+  // keep the page state in the URL so refresh, back and the printed brief all agree
+  const query = useMemo(() => {
+    const q = new URLSearchParams();
+    if (excluded.size) q.set("excl", [...excluded].sort().join(""));
+    if (tight) q.set("tight", "1");
+    if (scen) q.set("sqft", String(scen.scenario.living_area_sqft));
+    if (noticeDate) q.set("notice", noticeDate);
+    if (purchaseDate) q.set("purchase", purchaseDate);
+    return q.toString();
+  }, [excluded, tight, scen, noticeDate, purchaseDate]);
+  useEffect(() => {
+    const url = `${window.location.pathname}${query ? "?" + query : ""}`;
+    window.history.replaceState(window.history.state, "", url);
+  }, [query]);
+
+  const runScenario = async (sq: number) => {
+    setScenBusy(true);
+    setScenErr(null);
+    try {
+      const r = await fetch("/api/scenario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acct: p.acct, living_area_sqft: sq }),
+      });
+      const j = (await r.json()) as ScenarioResult | ScenarioError;
+      if (j.ok) setScen(j);
+      else {
+        setScen(null);
+        setScenErr(j.message);
+      }
+    } catch {
+      setScenErr("Couldn't reach Second Look's scorer. Check your connection and press Re-run again.");
+    } finally {
+      setScenBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (initial.sqft && v) void Promise.resolve().then(() => runScenario(initial.sqft as number));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = (l: string) => {
+    setExcluded((s) => {
+      const n = new Set(s);
+      if (n.has(l)) n.delete(l);
+      else n.add(l);
+      return n;
+    });
+    setFlashKey((k) => k + 1);
+  };
+
+  const primary = routes.steps.find((s) => s.id === routes.primary) ?? routes.steps[0];
+  const others = routes.steps.filter((s) => s !== primary);
+  const addr = titleAddr(p.addr);
+  const where = `${cityTitle(p.city)}, MD ${p.zip}`;
+
+  return (
+    <div className="wrap">
+      <section className="subject" aria-labelledby="addr">
+        <Link className="back" href="/">
+          Check another home
+        </Link>
+        <h1 id="addr">{addr}</h1>
+        <p className="where">
+          {where}. SDAT account <span className="ink">{p.acct}</span>
+        </p>
+        <div className="fields" style={{ ["--cols" as string]: 5 }}>
+          <Field label="Property type" value={p.use} />
+          <Field label="Built" value={p.year_built ? String(p.year_built) : null} />
+          <Field label="Living area (SDAT record)" value={num(p.sqft, " sq ft")} />
+          <Field label="Land" value={num(p.land_sqft, " sq ft")} />
+          <Field label="Valued as of" value={p.val_date ? dLong(p.val_date) : null} />
+        </div>
+      </section>
+
+      {/* A. the value */}
+      <section className="part" aria-labelledby="pa">
+        <PartHead letter="A" id="pa" title="The state's value, checked" aside={<>Data pulled Dec 5, 2026</>} />
+        {v ? (
+          <>
+            <div className="verdict">
+              <h2 data-level={ev.verdict.level}>{ev.verdict.headline}</h2>
+              <p>{ev.verdict.plain}</p>
+            </div>
+            <ValueLine
+              state={v.state_full_cash_value}
+              model={v.model_value}
+              lo={v.model_lo}
+              hi={v.model_hi}
+              valDate={v.val_date}
+              level={ev.verdict.level}
+              comps={ev.comps}
+              excluded={off}
+              scenario={scen ? { value: scen.scenario.model_value, lo: scen.scenario.model_lo, hi: scen.scenario.model_hi, sqft: scen.scenario.living_area_sqft } : null}
+            />
+            <div className="notes">
+              <p>
+                <b>Which number is this?</b> {$(v.state_full_cash_value)} is the state&rsquo;s full cash value: what SDAT says the home was worth on{" "}
+                {dLong(v.val_date)}. It&rsquo;s the number on the notice and the one an appeal argues about. Your tax bill uses a phased-in assessment
+                {v.prior_phased_in_assessment ? ` (last tax year: ${$(v.prior_phased_in_assessment)})` : ""}, which climbs toward the full value over three
+                years.
+              </p>
+              <p>
+                <b>How sure is the estimate?</b> Second Look&rsquo;s model has never seen the inside of this house or the state&rsquo;s number. It learned
+                from 40,000 Prince George&rsquo;s County sales. On 6,229 sales it had never seen, the range held the price 83% of the time.{" "}
+                <Link href="/method">How it was tested</Link>.
+              </p>
+            </div>
+          </>
+        ) : (
+          <div className="verdict">
+            <h2>No independent estimate for this property</h2>
+            <p>
+              {ev.unsupported} The state&rsquo;s value is {$(p.assess_cur)}
+              {p.val_date ? ` as of ${dLong(p.val_date)}` : ""}. The official routes below still apply.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* B. next step */}
+      <section className="part" aria-labelledby="pb">
+        <PartHead letter="B" id="pb" title="Your next official step" aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined} />
+        {primary && <Deadline step={primary} />}
+        {routes.conflicts.map((c) => (
+          <p key={c} className="conflict" role="status" style={{ marginTop: 12 }}>
+            {c}
+          </p>
+        ))}
+        <div className="ask" style={{ marginTop: 16 }}>
+          <label className="label" htmlFor="notice">
+            {routes.ask.fact === "notice_date" ? "What date is printed on your assessment notice?" : "Got a new assessment notice? Enter the date printed on it."}
+          </label>
+          <div className="row">
+            <input id="notice" className="input" type="date" value={noticeDate} max={today} onChange={(e) => setNoticeDate(e.target.value)} />
+            {noticeDate && (
+              <button type="button" className="linkbtn" onClick={() => setNoticeDate("")}>
+                Clear
+              </button>
+            )}
+          </div>
+          <label className="label" htmlFor="purchase" style={{ marginTop: 8 }}>
+            Bought this home this year? Enter the transfer (settlement) date.
+          </label>
+          <div className="row">
+            <input id="purchase" className="input" type="date" value={purchaseDate} max={today} onChange={(e) => setPurchaseDate(e.target.value)} />
+            {purchaseDate && (
+              <button type="button" className="linkbtn" onClick={() => setPurchaseDate("")}>
+                Clear
+              </button>
+            )}
+          </div>
+          <p className="def">These dates stay in this page. They pick the route; nothing is sent anywhere.</p>
+        </div>
+        <div className="otherroutes">
+          {others.map((s) => (
+            <details key={s.id}>
+              <summary>
+                {s.name}
+                <span className="when">{s.deadline ? dShort(s.deadline) : s.status === "needs_fact" ? "needs your notice date" : "no stated deadline"}</span>
+              </summary>
+              <div className="inner">
+                <StepBody step={s} />
+              </div>
+            </details>
+          ))}
+        </div>
+        <p className="office" style={{ marginTop: 16 }}>
+          <b>{routes.office.name}</b>: {routes.office.address}. Phone <a href="tel:+13019522500">{routes.office.phone}</a>, {routes.office.hours}. To see
+          SDAT&rsquo;s own record, use the{" "}
+          <a href={SDAT_SEARCH_URL} target="_blank" rel="noreferrer">
+            Real Property search
+          </a>{" "}
+          with district <span className="ink">{p.acct.slice(2, 4)}</span> and account <span className="ink">{p.acct.slice(4)}</span>.
+        </p>
+      </section>
+
+      {/* C. sales */}
+      {ev.comps.length > 0 && v && (
+        <section className="part" aria-labelledby="pc">
+          <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
+          <div className="comps-grid">
+            <CompMap lat={p.lat as number} lon={p.lon as number} comps={ev.comps} excluded={off} />
+            <div className="table-wrap">
+              <table className="sales">
+                <caption>
+                  Sold price is what the buyer paid. &ldquo;At {dShort(v.val_date)}&rdquo; moves it to the date the state valued your home, using the county
+                  repeat-sales price index (the same one the model uses). Untick a sale to leave it out.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span className="visually-hidden">Sale</span>
+                    </th>
+                    <th scope="col">Address and why it&rsquo;s similar</th>
+                    <th scope="col">Sold</th>
+                    <th scope="col" className="num">
+                      Sold price
+                    </th>
+                    <th scope="col" className="num">
+                      At {dShort(v.val_date)}
+                    </th>
+                    <th scope="col" className="num">
+                      Living area
+                    </th>
+                    <th scope="col">Use</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ev.comps.map((c) => {
+                    const isOff = off.has(c.letter);
+                    return (
+                      <tr key={c.letter} className={isOff ? "off" : ""}>
+                        <td className="c-pin">
+                          <span className="pin" aria-hidden="true">
+                            {c.letter}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="ink">{titleAddr(c.addr)}</span>
+                          <ul className="why">
+                            {c.reasons.map((r) => (
+                              <li key={r}>{r}</li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td data-label="Sold">{dShort(c.sale_date)}</td>
+                        <td className="num" data-label="Paid">
+                          <span className="ink">{$(c.sale_price)}</span>
+                        </td>
+                        <td className="num" data-label={`At ${dShort(v.val_date)}`}>
+                          <span className="ink">{$(c.price_at_val_date)}</span>
+                        </td>
+                        <td className="num" data-label="Area">
+                          {num(c.sqft, " sq ft") ?? "n/a"}
+                        </td>
+                        <td className="c-use">
+                          <label className="check">
+                            <input type="checkbox" checked={!excluded.has(c.letter)} onChange={() => toggle(c.letter)} aria-label={`Use sale ${c.letter}, ${titleAddr(c.addr)}`} />
+                            <span className="visually-hidden">Use</span>
+                          </label>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="checkbar" key={flashKey} aria-live="polite">
+            <div className={flashKey ? "flash" : ""}>
+              <span className="label">Comparable-sales check: median of the sales you kept, at {dShort(v.val_date)}</span>
+              <div className="big">{check.median_price_at_val_date != null ? $(check.median_price_at_val_date) : "No sales left"}</div>
+              <p className="def">
+                {check.state_minus_median != null && (
+                  <>
+                    The state&rsquo;s value is{" "}
+                    <b>
+                      {$(Math.abs(check.state_minus_median))} {check.state_minus_median >= 0 ? "above" : "below"}
+                    </b>{" "}
+                    it.{" "}
+                  </>
+                )}
+                {check.note}
+              </p>
+            </div>
+            <div className="actions">
+              <label className="check">
+                <input type="checkbox" checked={tight} onChange={(e) => (setTight(e.target.checked), setFlashKey((k) => k + 1))} />
+                Only sales within 15% of this home&rsquo;s size
+              </label>
+              {(excluded.size > 0 || tight) && (
+                <button type="button" className="linkbtn" onClick={() => (setExcluded(new Set()), setTight(false), setFlashKey((k) => k + 1))}>
+                  Use all five
+                </button>
+              )}
+            </div>
+          </div>
+          {check.sparse && (
+            <p className="conflict" style={{ marginTop: 12 }}>
+              Thin evidence. Ask the assessment office for its sales analysis for your area: SDAT&rsquo;s Bill of Rights says you can get one at no charge
+              when you appeal.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* D. test a fact */}
+      {v && (
+        <section className="part" aria-labelledby="pd">
+          <PartHead letter="D" id="pd" title="Test a fact the record may have wrong" aside="Living area" />
+          <div className="scenario">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const n = Number(sqftIn.replace(/,/g, ""));
+                runScenario(n);
+              }}
+            >
+              <p>
+                The state&rsquo;s record says this home has <b className="ink">{num(p.sqft)} sq ft</b> of living area. If your own measurement, appraisal or
+                floor plan says otherwise, enter it to see how Second Look&rsquo;s model responds.
+              </p>
+              <label className="label" htmlFor="sqft">
+                Your living area, in square feet (above-grade finished space)
+              </label>
+              <div className="row">
+                <input
+                  id="sqft"
+                  className="input"
+                  inputMode="numeric"
+                  pattern="[0-9,]*"
+                  value={sqftIn}
+                  onChange={(e) => setSqftIn(e.target.value)}
+                  aria-invalid={!!scenErr}
+                  aria-describedby="sqft-help sqft-err"
+                />
+                <button className="btn" type="submit" disabled={scenBusy}>
+                  {scenBusy ? "Re-running…" : "Re-run the estimate"}
+                </button>
+              </div>
+              <p id="sqft-help" className="def">
+                Count the same thing SDAT counts: finished living space above ground. SDAT lists a finished basement separately; don&rsquo;t add it, or a
+                garage or porch.
+              </p>
+              {scenErr && (
+                <p id="sqft-err" className="err" role="alert">
+                  {scenErr}
+                </p>
+              )}
+            </form>
+            <div aria-live="polite">
+              {scen ? (
+                <div style={{ display: "grid", gap: 12 }}>
+                  <table className="compare">
+                    <thead>
+                      <tr>
+                        <th scope="col">
+                          <span className="visually-hidden">Item</span>
+                        </th>
+                        <th scope="col">SDAT record</th>
+                        <th scope="col">Your scenario</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="changed">
+                        <th scope="row">Living area</th>
+                        <td>{num(scen.record.living_area_sqft, " sq ft")}</td>
+                        <td>{num(scen.scenario.living_area_sqft, " sq ft")}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Second Look estimate</th>
+                        <td>{$(scen.record.model_value)}</td>
+                        <td>{$(scen.scenario.model_value)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Likely range</th>
+                        <td>
+                          {$(scen.record.model_lo)} to {$(scen.record.model_hi)}
+                        </td>
+                        <td>
+                          {$(scen.scenario.model_lo)} to {$(scen.scenario.model_hi)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">State&rsquo;s value</th>
+                        <td>{$(scen.state_value.full_cash_value)}</td>
+                        <td>{$(scen.state_value.full_cash_value)} (unchanged)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p className="verdict" style={{ marginTop: 0 }}>
+                    <b className="ink" style={{ fontSize: "1.25rem" }}>
+                      {scen.change.value === 0 ? "No change" : `${scen.change.value > 0 ? "+" : "−"}${$(Math.abs(scen.change.value))} (${scen.change.pct > 0 ? "+" : ""}${scen.change.pct}%)`}
+                    </b>{" "}
+                    {scen.change.value === 0
+                      ? "The model's estimate doesn't move for this change."
+                      : Math.abs(scen.change.pct) < 2
+                        ? "A small move: on its own, this fact is unlikely to change the picture."
+                        : scen.change.value < 0
+                          ? `A material move. If your measurement is right, the record overstates this home: that belongs in your appeal and in a request to correct the record.${scen.scenario.model_hi < scen.state_value.full_cash_value ? " The state's value would sit above the whole scenario range." : ""}`
+                          : "A material move upward. If the record understates your home, correcting it would raise the estimate, not lower it."}
+                  </p>
+                  {scen.warnings.map((w) => (
+                    <p key={w} className="conflict">
+                      {w}
+                    </p>
+                  ))}
+                  <p className="scen-label">
+                    {scen.label} Model {scen.model_version}; the record&rsquo;s estimate matches the published value exactly.
+                  </p>
+                </div>
+              ) : (
+                <p className="def">
+                  The scenario re-runs Second Look&rsquo;s actual model for this parcel with one input changed. Everything else (location, age, land, type)
+                  stays at the record. The state&rsquo;s value doesn&rsquo;t change; to change the record itself, use &ldquo;Ask the assessor to correct a record
+                  error&rdquo; in part B.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* E. money */}
+      <section className="part" aria-labelledby="pe">
+        <PartHead letter="E" id="pe" title="What it could mean for your bill" aside="Secondary" />
+        {ev.tax ? (
+          <>
+            <p>
+              The gap between the state&rsquo;s value and our estimate is {$(ev.tax.excess_value)}. At this home&rsquo;s FY2027 rate (
+              <span className="ink">${ev.tax.rate_per_100?.toFixed(3)}</span> per $100: county, state and any town), that is about{" "}
+              <b className="ink">{$(ev.tax.est_tax_per_year)} a year</b>.
+            </p>
+            <details className="more">
+              <summary>What this estimate leaves out</summary>
+              <div>
+                <p>{ev.tax.assumptions}</p>
+                <p>
+                  Rates: SDAT 2026-2027 tax rate table. <Link href="/method#tax">Details</Link>.
+                </p>
+              </div>
+            </details>
+          </>
+        ) : (
+          <p>
+            No estimate: the state&rsquo;s value isn&rsquo;t above Second Look&rsquo;s estimate by a margin that has predicted over-assessment, so a dollar
+            figure here would be noise. If a record fact is wrong (part D), that&rsquo;s the stronger case.
+          </p>
+        )}
+      </section>
+
+      {/* F. brief */}
+      <section className="part" aria-labelledby="pf">
+        <PartHead letter="F" id="pf" title="Take it with you" />
+        <p>One page with the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
+        <div className="actions" style={{ marginTop: 16 }}>
+          <Link className="btn" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
+            Open the printable brief
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function StepBody({ step }: { step: RouteStep }) {
+  return (
+    <>
+      <blockquote className="rule">
+        &ldquo;{step.rule_quote}&rdquo;
+        <cite>
+          <a href={step.rule_source} target="_blank" rel="noreferrer">
+            SDAT, {step.rule_source.includes("bill-of-rights") ? "Property Owner's Bill of Rights" : "Assessment Appeal Process"}
+          </a>
+        </cite>
+      </blockquote>
+      <p>{step.how}</p>
+      {step.caution && <p className="conflict">{step.caution}</p>}
+      {(step.form_url || step.file_url) && (
+        <div className="actions">
+          {step.form_url && (
+            <a className="btn secondary" href={step.form_url} target="_blank" rel="noreferrer">
+              Get form 0726-A (PDF)
+            </a>
+          )}
+          {step.file_url && (
+            <a className="btn secondary" href={step.file_url} target="_blank" rel="noreferrer">
+              File an appeal online
+            </a>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Deadline({ step }: { step: RouteStep }) {
+  const urgent = step.days_left != null && step.days_left <= 14 && step.days_left >= 0;
+  return (
+    <div className="deadline">
+      <div className="top">
+        <div>
+          <div className="route">{step.name}</div>
+          {step.deadline ? (
+            <div className="date">{formatDeadline(step.deadline)}</div>
+          ) : (
+            <div className="date pending">{step.deadline_label}</div>
+          )}
+        </div>
+        {step.days_left != null && (
+          <div className={urgent ? "left urgent" : "left"}>
+            {step.days_left > 1 ? `${step.days_left} days left` : step.days_left === 1 ? "1 day left" : step.days_left === 0 ? "Due today" : "Closed"}
+          </div>
+        )}
+      </div>
+      <div className="body">
+        <StepBody step={step} />
+      </div>
+    </div>
+  );
+}
