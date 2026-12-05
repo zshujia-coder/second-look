@@ -979,6 +979,35 @@ input[type="date"].input {
 }
 
 /* ---------- home: below the field ---------- */
+.who {
+  padding: var(--s8) 0 0;
+}
+.who-grid {
+  display: grid;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+@media (min-width: 900px) {
+  .who-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s6);
+  }
+}
+.who-grid > div {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line-2);
+}
+.who-grid > div:last-child {
+  border-top-color: var(--home);
+}
+.who-grid h3 {
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  font-weight: 400;
+}
+.who-grid p {
+  margin-top: var(--s3);
+  color: var(--fg-2);
+}
 .specimen {
   position: relative;
   padding: var(--s8) 0 0;

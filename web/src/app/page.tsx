@@ -45,8 +45,8 @@ export default function Home() {
         <div className="hero-inner">
           <h1 id="h">Is the state&rsquo;s value on your home too high?</h1>
           <p className="lede">
-            Second Look puts Maryland&rsquo;s assessment next to an independent estimate and the real sales around you, then tells you which official
-            appeal applies and the date it&rsquo;s due.
+            For Prince George&rsquo;s County homeowners. Type your address: Second Look checks the state&rsquo;s value against an independent estimate and
+            the real sales around you, then names the official appeal and the date it&rsquo;s due. Free, no account.
           </p>
           <AddressSearch />
           <div className="examples" aria-label="Or open a real Prince George's County home">
@@ -75,17 +75,50 @@ export default function Home() {
           </div>
           <p className="scene-caption ink">Each point is a home. Height and warmth: how far the state&rsquo;s value sits above our estimate. Drag to turn the county.</p>
           <div className="overview ink">
-            <h2>County overview</h2>
+            <h2>Why check</h2>
             <dl>
-              <dt>Homes modeled</dt>
-              <dd>249,132</dd>
-              <dt>Well above our estimate</dt>
+              <dt>Owner-occupied homes</dt>
+              <dd>209,608</dd>
+              <dt>2026 sales: state value above the price</dt>
+              <dd>1 in 3</dd>
+              <dt>Our flags confirmed by 2026 sales</dt>
+              <dd>75%</dd>
+              <dt>Well above our estimate now</dt>
               <dd>{f ? pct(f.classes.high, f.n) : "4.0%"}</dd>
-              <dt>Worth a look</dt>
-              <dd>{f ? pct(f.classes.look, f.n) : "11.3%"}</dd>
-              <dt>SDAT data pulled</dt>
-              <dd>Dec 5, 2026</dd>
+              <dt>Time to appeal a notice</dt>
+              <dd>45 days</dd>
             </dl>
+          </div>
+        </div>
+      </section>
+
+      <section className="who" aria-labelledby="who-h">
+        <div className="wrap">
+          <h2 id="who-h" className="section-title">
+            Who this is for, and where they get stuck
+          </h2>
+          <div className="who-grid">
+            <div>
+              <h3>The homeowner with a notice in hand</h3>
+              <p>
+                Prince George&rsquo;s County homeowners, often first-time buyers, holding a new assessment notice or tax bill, usually on a phone. The
+                state&rsquo;s value on that paper sets the property tax they pay every year.
+              </p>
+            </div>
+            <div>
+              <h3>One number, a short clock</h3>
+              <p>
+                The notice gives one value and 45 days to appeal it. Checking it means finding comparable sales, moving them to the valuation date and
+                reading SDAT&rsquo;s appeal rules. In 2026 sales, about 1 in 3 homes had a state value above what they sold for.
+              </p>
+            </div>
+            <div>
+              <h3>One search, a clear next step</h3>
+              <p>
+                The state&rsquo;s value checked against an independent estimate and five real sales, the official route and its date, a test for a wrong fact
+                on the record, and a printable brief to bring to the assessment office.
+              </p>
+            </div>
           </div>
         </div>
       </section>
