@@ -40,6 +40,11 @@ Last updated: 2026-12-05 15:50 ET
 - Visual world: paper + drop-out green form furniture + black mono ink for data; blue only for things you press; vermilion only for 'above range'. One signature element: the value line (state tick vs model range vs comps vs scenario on one axis).
 - Owner-only skills not installed in this session: UI UX Pro Max, Design Taste (need `/plugin` + reload). Their upstream SKILL.md read as checklists instead (pending).
 
+## Design skills: what each one changed
+- **Impeccable** (loaded, used end to end): PRODUCT.md with the owner; concept seed → owner picked "Drop-out ink form"; surface brief with a direction contract (`.impeccable/surfaces/`); craft floor applied (44px targets, focus ring, reduced motion); detector at finish; DESIGN.md + sidecar. Concrete change: the green/ink/blue split ("if it's structure it's green, a fact is black ink, pressable is blue") and the single value-line signature came from the direction contract, replacing a generic card dashboard.
+- **Frontend Design** (loaded): pushed the hero away from a big-number-plus-stat-tiles default to the live county dot field, banned tracked caps labels and "01/02/03" markers unless a real sequence (the A–F parts are kept because the result page is a sequence).
+- **UI UX Pro Max** and **Design Taste**: not installed in this session (owner-only plugin install). Their upstream SKILL.md checklists were read instead and applied as checks: 44px targets, 4.5:1 text contrast (text colors on paper measured 5.8:1 to 9.7:1: green 6.2, ink-3 5.9, amber 5.8, vermilion 6.2, blue 7.7), no scroll fade-ins, skip link, breakpoints at 360/390/768/1440, no violet, boxes at most two deep. Change they drove: the phone sales table became stacked rows instead of a horizontally scrolling table.
+
 ## Scorecard (internal practice score, not official)
 | Priority | Score | Evidence | Next move |
 |---|---|---|---|
