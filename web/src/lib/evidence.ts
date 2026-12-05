@@ -114,6 +114,21 @@ export const FLAG_MEANING: Record<0 | 1 | 2, string> = {
   0: "In line: the state's value is not above the model by a margin that has predicted over-assessment in past sales.",
 };
 
+/**
+ * The published FY2027 rate (county or in-town county + town, plus state) that this home's tax figure used.
+ * The figure itself was computed in the pipeline with the exact rate; working it back from rounded dollars
+ * drifts, so pick the closest published combination.
+ */
+export type TaxRate = { name: string; rate_per_100: number; county_rate_in_town?: number };
+function officialRate(derived: number, rates: TaxRate[] | undefined): number {
+  if (!rates?.length) return Math.round(derived * 1000) / 1000;
+  const state = rates.find((r) => r.name.startsWith("State"))?.rate_per_100 ?? 0;
+  const county = rates.find((r) => r.name.startsWith("Prince George"))?.rate_per_100 ?? 0;
+  const combos = [county + state, ...rates.filter((r) => r.county_rate_in_town != null).map((r) => (r.county_rate_in_town as number) + r.rate_per_100 + state)];
+  const best = combos.reduce((a, b) => (Math.abs(b - derived) < Math.abs(a - derived) ? b : a));
+  return Math.round(best * 10000) / 10000;
+}
+
 export function buildEvidence(
   sh: Shard,
   row: Shard["rows"][number],
@@ -122,6 +137,7 @@ export function buildEvidence(
   modelVersion: string,
   facts: RouteFacts = {},
   today?: string,
+  taxRates?: TaxRate[],
 ): Evidence {
   const p = toParcel(sh, row, city);
   // one home counts once: when the same address sold twice, keep its latest sale
@@ -172,7 +188,7 @@ export function buildEvidence(
       ? {
           excess_value: p.est_excess_value,
           est_tax_per_year: p.est_excess_tax_yr,
-          rate_per_100: Math.round((p.est_excess_tax_yr / p.est_excess_value) * 100 * 10000) / 10000,
+          rate_per_100: officialRate((p.est_excess_tax_yr / p.est_excess_value) * 100, taxRates),
           assumptions:
             "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal.",
         }

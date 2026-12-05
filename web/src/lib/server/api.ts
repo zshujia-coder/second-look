@@ -4,7 +4,7 @@ import { buildEvidence, DATA_VINTAGE, type Evidence } from "../evidence";
 import { findRow, toParcel } from "../parcel";
 import type { RouteFacts } from "../routes";
 import { runScenario, type ScenarioError, type ScenarioResult } from "../scorer";
-import { features, indexSeries, mismatch, model, shardFor, zipCities, zipOfAcct } from "./store";
+import { features, indexSeries, meta, mismatch, model, shardFor, zipCities, zipOfAcct } from "./store";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,7 +17,7 @@ export function getEvidence(acct: string, zip: string | null, facts: RouteFacts,
   if (!sh) return { ok: false, error: "not_covered", message: `ZIP ${z} is not in Second Look's coverage (Prince George's County only).` };
   const row = findRow(sh, acct);
   if (!row) return { ok: false, error: "not_found", message: `No parcel ${acct} in ZIP ${z}.` };
-  const ev = buildEvidence(sh, row, zipCities()[z] ?? null, indexSeries(), model().version, facts, today);
+  const ev = buildEvidence(sh, row, zipCities()[z] ?? null, indexSeries(), model().version, facts, today, meta().tax.rates);
   return { ok: true, ...ev };
 }
 

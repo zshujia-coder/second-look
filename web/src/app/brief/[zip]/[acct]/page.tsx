@@ -13,7 +13,11 @@ type Props = { params: Promise<{ zip: string; acct: string }>; searchParams: Pro
 const $ = (n: number | null | undefined) => (n == null ? "not recorded" : "$" + Math.round(n).toLocaleString("en-US"));
 const d = (s: string) => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-export const metadata: Metadata = { title: "Your Second Look brief" };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { zip, acct } = await params;
+  const r = /^\d{11}$/.test(acct) ? getEvidence(acct, zip, {}) : null;
+  return { title: r && r.ok ? `Second Look brief, ${titleAddr(r.parcel.addr)}` : "Second Look brief" };
+}
 
 export default async function Brief({ params, searchParams }: Props) {
   const { zip, acct } = await params;
@@ -42,6 +46,15 @@ export default async function Brief({ params, searchParams }: Props) {
         {p.acct.slice(2, 4)}, account {p.acct.slice(4)}).
       </p>
 
+      <p className="brief-next">
+        <span className="label">Next official step</span>
+        <br />
+        <b>{primary.name}</b>:{" "}
+        {primary.status === "closed" ? "closed" : primary.deadline ? <b className="ink">{formatDeadline(primary.deadline)}</b> : primary.deadline_label}
+        {primary.days_left != null && primary.days_left >= 0 ? ` (${primary.days_left} days from ${d(r.routes.as_of)})` : ""}. Details in part{" "}
+        {scen && scen.ok ? "5" : "4"}.
+      </p>
+
       <h2>1. Facts on the SDAT record</h2>
       <p>
         {p.use}; built {p.year_built ?? "n/a"}; living area {p.sqft?.toLocaleString() ?? "n/a"} sq ft; land {p.land_sqft?.toLocaleString() ?? "n/a"} sq ft.
@@ -54,6 +67,9 @@ export default async function Brief({ params, searchParams }: Props) {
           <h2>2. Independent estimate</h2>
           <p>
             Second Look&rsquo;s model estimate is <b className="ink">{$(v.model_value)}</b>, 80% range {$(v.model_lo)} to {$(v.model_hi)}, at the same date. {r.verdict.plain}
+            {(ex.size > 0 || init.tight) && r.comps.length > 0
+              ? ` That paragraph uses all ${r.comps.length} sales; part 3 shows the sales kept for this brief.`
+              : ""}
           </p>
           <ValueLine
             state={v.state_full_cash_value}
@@ -72,7 +88,17 @@ export default async function Brief({ params, searchParams }: Props) {
 
       {r.comps.length > 0 && v && (
         <>
-          <h2>3. Comparable sales{off.size ? ` (${off.size} left out by you)` : ""}</h2>
+          <h2>3. Comparable sales</h2>
+          {off.size > 0 && (
+            <p>
+              {[
+                [...off].filter((l) => ex.has(l)).length ? `Left out by you: ${[...off].filter((l) => ex.has(l)).join(", ")}.` : "",
+                [...off].filter((l) => !ex.has(l)).length ? `Outside the 15% size match: ${[...off].filter((l) => !ex.has(l)).join(", ")}.` : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </p>
+          )}
           <table className="data">
             <thead>
               <tr>
@@ -88,19 +114,22 @@ export default async function Brief({ params, searchParams }: Props) {
             <tbody>
               {r.comps.map((c) => (
                 <tr key={c.letter} style={off.has(c.letter) ? { color: "var(--ink-3)", textDecoration: "line-through" } : undefined}>
-                  <td>{c.letter}</td>
+                  <td>
+                    {c.letter}
+                    {off.has(c.letter) && <span className="visually-hidden"> (left out)</span>}
+                  </td>
                   <td className="ink">{titleAddr(c.addr)}</td>
                   <td>{d(c.sale_date)}</td>
                   <td className="num">{$(c.sale_price)}</td>
                   <td className="num">{$(c.price_at_val_date)}</td>
                   <td className="num">{c.sqft?.toLocaleString() ?? "n/a"}</td>
-                  <td className="num">{c.distance_km} km</td>
+                  <td className="num">{(c.distance_km / 1.609344).toFixed(1)} mi</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p style={{ marginTop: 8 }}>
-            Comparable-sales check: median of the {check.n} sales kept{init.tight ? " (within 15% of this home's size)" : ""} ={" "}
+            Comparable-sales check: median of the {check.n} sale{check.n === 1 ? "" : "s"} kept{init.tight ? " (within 15% of this home's size)" : ""} ={" "}
             <b className="ink">{check.median_price_at_val_date != null ? $(check.median_price_at_val_date) : "none left"}</b>
             {check.state_minus_median != null && (
               <>
@@ -148,7 +177,7 @@ export default async function Brief({ params, searchParams }: Props) {
                 : s.deadline
                   ? `${formatDeadline(s.deadline)}${s.status === "possible" ? " (if it applies)" : ""}.`
                   : `${s.deadline_label}.`}{" "}
-            {s.caution}
+            <span className={s.status === "applies" ? undefined : "print-hide"}>{s.caution}</span>
           </p>
         ))}
       {r.routes.conflicts.map((c) => (

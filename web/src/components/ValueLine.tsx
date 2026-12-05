@@ -78,7 +78,7 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
   const date = new Date(valDate + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
   const desc =
-    `On a scale from ${$(min)} to ${$(max)}: the state's value ${$(state)}; Second Look's estimate ${$(model)}, likely range ${$(lo)} to ${$(hi)}, all as of ${date}.` +
+    `On a scale from ${$k(min)} to ${$k(max)}: the state's value ${$(state)}; Second Look's estimate ${$(model)}, likely range ${$(lo)} to ${$(hi)}, all as of ${date}.` +
     (scenario ? ` Scenario at ${scenario.sqft.toLocaleString()} sq ft: estimate ${$(scenario.value)}, range ${$(scenario.lo)} to ${$(scenario.hi)}.` : "") +
     (hasComps ? ` Sales at the valuation date: ${comps.map((c) => `${c.letter} ${$(c.price_at_val_date)}${excluded?.has(c.letter) ? " (excluded)" : ""}`).join(", ")}.` : "");
 

@@ -76,7 +76,11 @@ export default function County() {
   const p = (v: number | null) => (v == null ? "n/a" : `${Math.round(v * 1000) / 10}%`);
   const flagMap = new Map(zips.map((z) => [z.zip, z.pct_flag2]));
   const hsMap = new Map(zips.map((z) => [z.zip, z.homestead_gap_share]));
-  const sorted = [...zips].sort((a, b) => (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0));
+  // ZIPs with few Prince George's homes have unstable shares: rank them after the rest
+  const SMALL = 200;
+  const sorted = [...zips].sort(
+    (a, b) => Number(a.n_residential < SMALL) - Number(b.n_residential < SMALL) || (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0),
+  );
   return (
     <div className="wrap">
       <article className="prose" style={{ maxWidth: "none" }}>
@@ -119,13 +123,18 @@ export default function County() {
         </p>
 
         <h2>Every ZIP</h2>
+        <p>
+          Sorted by the share flagged &ldquo;looks high&rdquo;. ZIP codes that cross the county line (Waldorf, Silver Spring, Laurel and others) count only
+          their Prince George&rsquo;s County homes, and ZIPs with fewer than {SMALL} such homes are listed last because their shares swing on a handful of
+          homes.
+        </p>
         <div className="table-wrap" style={{ marginTop: 16 }}>
           <table className="data" style={{ marginTop: 0 }}>
-            <caption className="visually-hidden">Second Look figures by ZIP code, sorted by share flagged</caption>
+            <caption className="visually-hidden">Second Look figures by ZIP code, sorted by share flagged; small ZIPs last</caption>
             <thead>
               <tr>
                 <th>ZIP</th>
-                <th>Area</th>
+                <th>Place</th>
                 <th className="num">Residential parcels</th>
                 <th className="num">Median state value</th>
                 <th className="num">Flagged &ldquo;looks high&rdquo;</th>

@@ -5,10 +5,11 @@
  *
  * evidence: the JSON from GET /api/parcel (contract "second-look/evidence@1")
  * scenario: optional JSON from GET|POST /api/scenario (an ok result or an error object)
+ * search:   instead of evidence, the JSON from GET /api/search: renders the candidate homes
  * siteUrl:  optional origin for the "Open the full check" link (default: the deployed site)
  *
  * Inside a ChatGPT app widget, call SecondLookCard.fromOpenAI(container): it reads
- * window.openai.toolOutput ({ evidence, scenario }) and re-renders on "openai:set_globals".
+ * window.openai.toolOutput ({ evidence, scenario } or { search }) and re-renders on "openai:set_globals".
  * Wiring the tool and the widget is Codex's part; this file only draws.
  *
  * Every number is taken from the inputs as given. The card computes nothing about value.
@@ -109,6 +110,23 @@
     var sc = input && input.scenario;
     var site = (input && input.siteUrl) || SITE;
     container.innerHTML = "";
+    var srch = input && input.search;
+    if (srch && !ev) {
+      // a /api/search result: list the candidates so the person can say which home is theirs
+      var sh = '<div class="slc" role="group" aria-label="Matching addresses"><span class="lab">Second Look \u00b7 which home?</span>';
+      if (srch.ok === false || !srch.candidates || !srch.candidates.length) {
+        sh += '<p class="err">' + esc((srch && (srch.note || srch.message)) || "No matching home.") + "</p>";
+      } else {
+        srch.candidates.forEach(function (c) {
+          sh += '<div class="row"><span>' + esc(titleCase(c.addr)) + "<br><small>" + esc((c.city ? titleCase(c.city) + ", " : "") + "MD " + c.zip) + "</small></span>" +
+            '<a href="' + esc(site + "/home/" + c.zip + "/" + c.acct) + '">Open</a></div>';
+        });
+        if (srch.note) sh += '<p class="q">' + esc(srch.note) + "</p>";
+      }
+      container.appendChild(el(sh + "</div>").firstChild);
+      wireLinks(container);
+      return;
+    }
     if (!ev || ev.ok === false) {
       container.appendChild(el('<div class="slc"><p class="err">' + esc((ev && ev.message) || "No result to show.") + "</p></div>"));
       return;
@@ -151,6 +169,19 @@
     h += '<p class="synth">Not an appraisal, not legal or tax advice. Model ' + esc(ev.model_version) + ". " + esc(ev.data_vintage) + ".</p>";
     h += "</div>";
     container.appendChild(el(h).firstChild);
+    wireLinks(container);
+  }
+
+  // inside a ChatGPT widget, plain links may not navigate: hand them to the host
+  function wireLinks(container) {
+    if (root.openai && typeof root.openai.openExternal === "function") {
+      container.querySelectorAll("a[href]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          root.openai.openExternal({ href: a.href });
+        });
+      });
+    }
   }
 
   function fromOpenAI(container) {

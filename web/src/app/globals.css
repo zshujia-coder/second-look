@@ -584,6 +584,53 @@ p {
   color: var(--ink-2);
 }
 
+.form-index {
+  margin-top: var(--s7);
+  border-top: 2px solid var(--green);
+  padding-top: var(--s3);
+}
+.form-index h2 {
+  color: var(--green);
+  font-size: 1rem;
+  margin-bottom: var(--s2);
+}
+.form-index ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0 var(--s6);
+}
+@media (min-width: 900px) {
+  .form-index ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.form-index li {
+  display: flex;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--green-hair);
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+.form-index b {
+  color: var(--ink);
+}
+.form-index .letter {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--green);
+  color: var(--green);
+  font-weight: 800;
+  font-size: 0.8125rem;
+  border-radius: var(--r);
+}
+
 /* ---------- result ---------- */
 .subject {
   padding-top: var(--s5);
@@ -908,7 +955,9 @@ table.sales tr.off .ink {
   font-size: 0.8125rem;
 }
 tr.off .pin {
-  background: #b7c2be;
+  background: #fff;
+  color: var(--ink-2);
+  border: 1.5px solid var(--ink-3);
 }
 .why {
   white-space: normal;
@@ -1199,6 +1248,24 @@ table.data td.num {
 .brief p,
 .brief li {
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.brief .brief-next {
+  margin-top: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 2px solid var(--green);
+  border-radius: var(--r-lg);
+  background: #fff;
+}
+.brief table.data {
+  width: 100%;
+  font-size: 0.875rem;
+}
+@media (max-width: 639px) {
+  .brief table.data {
+    display: block;
+    overflow-x: auto;
+  }
 }
 .brief .noprint {
   margin-bottom: var(--s4);
@@ -1223,8 +1290,47 @@ table.data td.num {
     max-width: none;
   }
   .brief h2 {
-    margin-top: 12pt;
+    margin-top: 8pt;
+    padding-bottom: 2pt;
     break-after: avoid;
+  }
+  .brief p,
+  .brief li {
+    font-size: 9.5pt;
+    line-height: 1.35;
+    margin-top: 3pt;
+  }
+  .brief h1 {
+    font-size: 16pt;
+  }
+  .brief table.data {
+    font-size: 8.5pt;
+  }
+  .brief table.data th,
+  .brief table.data td {
+    padding: 1.5pt 4pt;
+  }
+  .brief .vline .def,
+  .print-hide {
+    display: none;
+  }
+  .brief .vline svg {
+    max-width: 70%;
+  }
+  .brief .brief-next {
+    padding: 4pt 8pt;
+  }
+  /* the result page: print the record, not the controls */
+  .part form,
+  .part button,
+  .dates,
+  .actions,
+  .search,
+  details > summary::marker {
+    display: none !important;
+  }
+  details {
+    display: block;
   }
   a {
     color: var(--ink);

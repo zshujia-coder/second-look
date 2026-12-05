@@ -8,7 +8,7 @@ export const RIGHTS_URL = "https://dat.maryland.gov/realproperty/pages/bill-of-r
 export const AREAS_URL = "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx";
 export const PETITION_FORM_URL =
   "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf";
-export const ONLINE_APPEAL_URL = "http://assessmentappeals.dat.maryland.gov/start.aspx";
+export const ONLINE_APPEAL_URL = "https://assessmentappeals.dat.maryland.gov/start.aspx";
 export const SDAT_SEARCH_URL = "https://sdat.dat.maryland.gov/RealProperty/Pages/default.aspx";
 
 export const Q = {

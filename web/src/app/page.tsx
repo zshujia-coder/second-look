@@ -33,23 +33,40 @@ export default function Home() {
         <CountyField />
       </section>
 
-      <section className="parts-list" aria-label="What you get">
-        <div>
-          <h3>The state&rsquo;s value, checked</h3>
-          <p>Next to our estimate and its 80% range, at the same valuation date.</p>
-        </div>
-        <div>
-          <h3>Five real sales</h3>
-          <p>Nearby, similar homes. Drop one or tighten the size match and see what&rsquo;s left.</p>
-        </div>
-        <div>
-          <h3>Your route and date</h3>
-          <p>Petition for Review, notice appeal, new-owner appeal or a record correction, quoted from SDAT.</p>
-        </div>
-        <div>
-          <h3>A one-page brief</h3>
-          <p>Print it or save it as a PDF to bring to the assessment office.</p>
-        </div>
+      <section className="form-index" aria-labelledby="fi-h">
+        <h2 id="fi-h">What a result page holds</h2>
+        <ol>
+          <li>
+            <span className="letter" aria-hidden="true">A</span>
+            <span>
+              <b>The state&rsquo;s value, checked</b> against our estimate and its 80% range, both stated at the date the state valued the home.
+            </span>
+          </li>
+          <li>
+            <span className="letter" aria-hidden="true">B</span>
+            <span>
+              <b>Your official route and its date</b>: notice appeal, Petition for Review, new-owner appeal or a record correction, in SDAT&rsquo;s own words.
+            </span>
+          </li>
+          <li>
+            <span className="letter" aria-hidden="true">C</span>
+            <span>
+              <b>Up to five real nearby sales</b>, moved to the same date. Leave one out or tighten the size match and the median updates.
+            </span>
+          </li>
+          <li>
+            <span className="letter" aria-hidden="true">D</span>
+            <span>
+              <b>Test a fact</b>: re-run the model with your own living-area figure. The state&rsquo;s value never changes in a test.
+            </span>
+          </li>
+          <li>
+            <span className="letter" aria-hidden="true">F</span>
+            <span>
+              <b>A printable brief</b> with your deadline at the top, to bring to the assessment office.
+            </span>
+          </li>
+        </ol>
       </section>
     </div>
   );

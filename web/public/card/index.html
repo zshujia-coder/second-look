@@ -21,6 +21,7 @@
   <section><h2>Material-change scenario (7113 Sunrise Dr, 1,364 → 1,100 sq ft)</h2><div id="c1"></div></section>
   <section><h2>Little-change scenario (5010 Edgewood Rd, 816 → 760 sq ft)</h2><div id="c2"></div></section>
   <section><h2>Above range, no scenario (12404 Whitehall Dr)</h2><div id="c3"></div></section>
+  <section><h2>Search result (find_home: "6100 westchester park dr 507")</h2><div id="c6"></div></section>
   <section><h2>Error states</h2><div id="c4"></div><div id="c5" style="margin-top:12px"></div></section>
 </div>
 <script src="second-look-card.js"></script>
@@ -39,6 +40,7 @@
     var sc = c[2] ? await get(c[2][0], c[2][1]) : null;
     SecondLookCard.render(document.getElementById(c[0]), { evidence: ev, scenario: sc, siteUrl: location.origin });
   }
+  SecondLookCard.render(document.getElementById("c6"), { search: await get("search-westchester-507.json", "/api/search?q=6100%20westchester%20park%20dr%20507"), siteUrl: location.origin });
   SecondLookCard.render(document.getElementById("c4"), { evidence: await get("error-not-covered.json", "/api/parcel?acct=17010004275&zip=99999") });
   var ok = await get("edgewood-evidence.json", "/api/parcel?acct=17010004275&zip=20740");
   SecondLookCard.render(document.getElementById("c5"), { evidence: ok, scenario: await get("error-invalid-sqft.json", "/api/scenario?acct=17010004275&living_area_sqft=99"), siteUrl: location.origin });

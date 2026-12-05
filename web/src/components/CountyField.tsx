@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 const INK: [string, string][] = [
   ["#5f9c84", "State value under 90% of our estimate"],
   ["#a9b8b2", "90% to 98.5%"],
-  ["#c47f0a", "Worth a look: 98.5% to 107%"],
+  ["#e0b04a", "Worth a look: 98.5% to 107%"],
   ["#b42a1b", "Likely over-assessed: above 107%"],
 ];
 
@@ -51,7 +51,9 @@ export default function CountyField() {
             if (dv.getUint8(i * 5 + 4) !== cls) continue;
             const x = pad + dv.getUint16(i * 5, true) * sx;
             const y = h - pad - dv.getUint16(i * 5 + 2, true) * sy;
-            ctx.fillRect(x - r / 2, y - r / 2, r, r);
+            // the "likely over-assessed" class is drawn larger and darker so it reads without relying on hue
+            const rr = cls === 3 ? r * 1.8 : r;
+            ctx.fillRect(x - rr / 2, y - rr / 2, rr, rr);
           }
         };
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

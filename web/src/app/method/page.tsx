@@ -24,7 +24,7 @@ export default function Method() {
         <p>
           SDAT&rsquo;s Real Property file for Prince George&rsquo;s County (Maryland Open Data <span className="ink">w3eb-4mzd</span>, public domain): 316,039
           parcels with land use, structure, the current assessment and its valuation date, coordinates and the last recorded sales. {m.vintage}. The pull never
-          requests owner or grantor names. Before modeling anything we rebuilt a total the state published: our Group 2 residential value is within 0.5% of
+          requests owner or grantor names. Before modeling anything we rebuilt a total the state published: our total for this year&rsquo;s reassessed residential group (SDAT&rsquo;s &ldquo;Group 2&rdquo;, the homes reassessed for January 1, 2026) is within 0.5% of
           SDAT&rsquo;s 2026 reassessment report.
         </p>
 
@@ -162,7 +162,7 @@ export default function Method() {
         <h2 id="limits">Limits</h2>
         <ul>
           {(m.limitations as string[]).map((l) => (
-            <li key={l}>{l}</li>
+            <li key={l}>{l.replace("; see codes_verified.", ". The meanings used are inferred and stated on the County page.")}</li>
           ))}
         </ul>
 

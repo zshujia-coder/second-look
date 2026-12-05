@@ -278,7 +278,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
         <section className="part" aria-labelledby="pc">
           <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
           <div className="comps-grid">
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Nearby sales table (scrolls sideways on narrow screens)">
               <table className="sales">
                 <caption>
                   Sold price is what the buyer paid. &ldquo;At {dShort(v.val_date)}&rdquo; moves it to the date the state valued your home, using the county
@@ -526,7 +526,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {/* F. brief */}
       <section className="part" aria-labelledby="pf">
         <PartHead letter={v ? "F" : "D"} id="pf" title="Take it with you" />
-        <p>One page with the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
+        <p>A short printout with your deadline at the top, then the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
         <div className="actions" style={{ marginTop: 16 }}>
           <Link className="btn" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
             Open the printable brief
