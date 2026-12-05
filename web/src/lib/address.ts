@@ -1,0 +1,126 @@
+// Address matching against SDAT's premise addresses. Shared by the browser search and /api/search.
+
+// Must match web/scripts/build-data.mjs
+export function fnv1a(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+export function streetOf(addr: string): string {
+  let s = (addr || "").toUpperCase().replace(/\s+/g, " ").trim();
+  s = s.replace(/ UNIT .*$/, "");
+  s = s.replace(/^\d+[A-Z0-9/-]*\s+/, "");
+  return s.trim();
+}
+export function bucketOf(street: string, nBuckets: number): number {
+  return fnv1a(street) % nBuckets;
+}
+
+const SUFFIX: Record<string, string> = {
+  ROAD: "RD", STREET: "ST", AVENUE: "AVE", AV: "AVE", DRIVE: "DR", COURT: "CT", LANE: "LN", PLACE: "PL",
+  TERRACE: "TER", TERR: "TER", BOULEVARD: "BLVD", PARKWAY: "PKWY", CIRCLE: "CIR", HIGHWAY: "HWY", TRAIL: "TRL",
+  SQUARE: "SQ", LOOP: "LOOP", WAY: "WAY", PIKE: "PIKE", NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W",
+  FIRST: "1ST", SECOND: "2ND", THIRD: "3RD", FOURTH: "4TH", FIFTH: "5TH",
+};
+const NOISE = new Set(["MD", "MARYLAND", "USA", "APT", "UNIT", "#"]);
+
+export interface ParsedQuery {
+  number: string | null;
+  unit: string | null;
+  tokens: string[];
+  zip: string | null;
+}
+
+export function parseQuery(q: string): ParsedQuery {
+  let s = q.toUpperCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+  let zip: string | null = null;
+  const zm = s.match(/\b(2\d{4})(-\d{4})?$/);
+  if (zm) {
+    zip = zm[1];
+    s = s.slice(0, zm.index).trim();
+  }
+  let unit: string | null = null;
+  const um = s.match(/\b(?:UNIT|APT|#)\s*([A-Z0-9-]+)\b/);
+  if (um) {
+    unit = um[1];
+    s = (s.slice(0, um.index) + s.slice((um.index ?? 0) + um[0].length)).trim();
+  }
+  let number: string | null = null;
+  const nm = s.match(/^(\d+[A-Z]?)\s+/);
+  if (nm) {
+    number = nm[1];
+    s = s.slice(nm[0].length);
+  }
+  const tokens = s
+    .split(" ")
+    .filter((t) => t && !NOISE.has(t))
+    .map((t) => SUFFIX[t] ?? t);
+  return { number, unit, tokens, zip };
+}
+
+export type StreetRow = [string, string, number];
+
+export interface StreetHit {
+  street: string;
+  zip: string;
+  n: number;
+  score: number;
+}
+
+/** Streets whose words start with every typed word. City names typed after the street are tolerated. */
+export function matchStreets(rows: StreetRow[], pq: ParsedQuery, limit = 8): StreetHit[] {
+  if (!pq.tokens.length) return [];
+  const hits: StreetHit[] = [];
+  for (const [street, zip, n] of rows) {
+    if (pq.zip && zip !== pq.zip) continue;
+    const words = street.split(" ");
+    let matched = 0;
+    let firstMiss = -1;
+    pq.tokens.forEach((t, i) => {
+      if (words.some((w) => w.startsWith(t))) matched++;
+      else if (firstMiss < 0) firstMiss = i;
+    });
+    // all tokens must match, except trailing ones (a city name after the street)
+    const leading = firstMiss < 0 ? pq.tokens.length : firstMiss;
+    if (leading === 0 || matched < leading) continue;
+    const exact = words.join(" ") === pq.tokens.slice(0, leading).join(" ");
+    const score = leading * 10 + (exact ? 5 : 0) + (words[0].startsWith(pq.tokens[0]) ? 3 : 0) - words.length * 0.1;
+    hits.push({ street, zip, n, score });
+  }
+  hits.sort((a, b) => b.score - a.score || b.n - a.n);
+  const top = hits.length ? hits[0].score : 0;
+  return hits.filter((h) => h.score >= top - 3).slice(0, limit);
+}
+
+export interface AddrCandidate {
+  acct: string;
+  addr: string;
+  zip: string;
+  use: string | null;
+}
+
+/** Rows on `street` with the house number (and unit, if given). Without a number, the street's first homes. */
+export function pickAddresses(
+  rows: { acct: string; addr: string; zip: string; use: string | null }[],
+  street: string,
+  pq: ParsedQuery,
+  limit = 12,
+): AddrCandidate[] {
+  const onStreet = rows.filter((r) => streetOf(r.addr) === street);
+  if (!pq.number) return onStreet.slice(0, limit);
+  const num = pq.number;
+  let m = onStreet.filter((r) => r.addr.toUpperCase().startsWith(num + " ") || r.addr.toUpperCase().startsWith(num));
+  m = m.filter((r) => {
+    const lead = r.addr.split(" ")[0].toUpperCase();
+    return lead === num || lead.replace(/[A-Z]$/, "") === num;
+  });
+  if (pq.unit) {
+    const u = pq.unit.replace(/-/g, "");
+    const mu = m.filter((r) => r.addr.toUpperCase().replace(/-/g, "").endsWith("UNIT " + u));
+    if (mu.length) m = mu;
+  }
+  return m.slice(0, limit);
+}
