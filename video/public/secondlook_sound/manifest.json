@@ -1,0 +1,239 @@
+{
+ "episode": "secondlook",
+ "mood": "curious",
+ "why": "a 2-minute hackathon demo film: checks whether the state values a home too high, shows the tool working, then proves it on unseen sales (Second Look, 2026-12-05; not a channel reel)",
+ "track": "investigations",
+ "title": "Investigations",
+ "artist": "Kevin MacLeod",
+ "licence": "CC BY 4.0",
+ "credit": "\"Investigations\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/",
+ "bed": "secondlook_sound/bed.wav",
+ "offset": 4.512,
+ "tempo_nudge": 0.98,
+ "dur": 108.983,
+ "rms_db": -21.6,
+ "bpm": 92.6,
+ "key": "C major",
+ "cuts": [
+  {
+   "cut": 6.383,
+   "bar_ms": 1279,
+   "beat_ms": 38
+  },
+  {
+   "cut": 13.183,
+   "bar_ms": 329,
+   "beat_ms": 226
+  },
+  {
+   "cut": 20.167,
+   "bar_ms": 427,
+   "beat_ms": 216
+  },
+  {
+   "cut": 23.067,
+   "bar_ms": 95,
+   "beat_ms": 95
+  },
+  {
+   "cut": 29.567,
+   "bar_ms": 1235,
+   "beat_ms": 61
+  },
+  {
+   "cut": 35.567,
+   "bar_ms": 504,
+   "beat_ms": 138
+  },
+  {
+   "cut": 40.567,
+   "bar_ms": 620,
+   "beat_ms": 44
+  },
+  {
+   "cut": 46.95,
+   "bar_ms": 615,
+   "beat_ms": 5
+  },
+  {
+   "cut": 52.75,
+   "bar_ms": 1245,
+   "beat_ms": 4
+  },
+  {
+   "cut": 63.167,
+   "bar_ms": 1247,
+   "beat_ms": 5
+  },
+  {
+   "cut": 70.333,
+   "bar_ms": 761,
+   "beat_ms": 140
+  },
+  {
+   "cut": 78.55,
+   "bar_ms": 1238,
+   "beat_ms": 2
+  },
+  {
+   "cut": 83.25,
+   "bar_ms": 801,
+   "beat_ms": 191
+  },
+  {
+   "cut": 93.483,
+   "bar_ms": 705,
+   "beat_ms": 74
+  },
+  {
+   "cut": 97.983,
+   "bar_ms": 35,
+   "beat_ms": 35
+  },
+  {
+   "cut": 103.083,
+   "bar_ms": 9,
+   "beat_ms": 9
+  }
+ ],
+ "palette": {
+  "draw": "es_sweep",
+  "scene": "es_air",
+  "focus": "es_glide",
+  "appear": "es_bubble",
+  "tap": "es_select",
+  "point": "es_select",
+  "reveal": "es_round",
+  "weight": "es_thump",
+  "data": "es_swell",
+  "cta": "es_select"
+ },
+ "levels": {
+  "scene": 13,
+  "enter": 11,
+  "appear": 17,
+  "data": 14,
+  "point": 12,
+  "emph": 15,
+  "reveal": 11,
+  "impact": 10,
+  "sneak": 14,
+  "cta": 12,
+  "hook": 12,
+  "rise": 14,
+  "count": 18,
+  "type": 17,
+  "win": 13,
+  "weight": 12
+ },
+ "sfx": {
+  "es_air": {
+   "file": "secondlook_sound/sfx/es_air.wav",
+   "lufs_m": -16.88,
+   "dur": 0.55,
+   "peak": 0.197,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Swooshes, Whoosh, Softs - Epidemic Sound.mp3",
+   "why": "the SECOND, smaller of the two soft whooshes (1.56-2.07 s, -5 dB, < 0.1 kHz): a car / a title / a label gliding in"
+  },
+  "es_bubble": {
+   "file": "secondlook_sound/sfx/es_bubble.wav",
+   "lufs_m": -21.51,
+   "dur": 0.32,
+   "peak": 0.028,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Bubble Effect 03 - Epidemic Sound.mp3",
+   "why": "one round bubble pop, 0.5 kHz: a subject or logo entering"
+  },
+  "es_glide": {
+   "file": "secondlook_sound/sfx/es_glide.wav",
+   "lufs_m": -15.79,
+   "dur": 0.95,
+   "peak": 0.0,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Swooshes, Whoosh, Organic, Wind, Muffled, Fast - Epidemic Sound.mp3",
+   "why": "muffled whoosh, 0.83 s, peak at 34 %: a fast attack that decays like a cubic ease-OUT (the truck driving in, 1.0 s)"
+  },
+  "es_round": {
+   "file": "secondlook_sound/sfx/es_round.wav",
+   "lufs_m": -12.33,
+   "dur": 1.05,
+   "peak": 0.178,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Text Message, Notification, Confirm, Round, Soft - Epidemic Sound.mp3",
+   "why": "a soft round confirm tone: the big number lands"
+  },
+  "es_select": {
+   "file": "secondlook_sound/sfx/es_select.wav",
+   "lufs_m": -13.95,
+   "dur": 0.14,
+   "peak": 0.073,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_User Interface, Click, Select, Smartphone, Short 03 - Epidemic Sound.mp3",
+   "why": "the soft phone select (0.3 kHz, 0 % harsh): a label or number appearing"
+  },
+  "es_sweep": {
+   "file": "secondlook_sound/sfx/es_sweep.wav",
+   "lufs_m": -17.98,
+   "dur": 1.25,
+   "peak": 0.683,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Swooshes, Whoosh, Wind Gusts - Epidemic Sound.mp3",
+   "why": "a 1.18 s gust peaking at 53 %: an ease-IN-OUT move (the needle's 1.0 s sweep), peak on its fastest frame"
+  },
+  "es_swell": {
+   "file": "secondlook_sound/sfx/es_swell.wav",
+   "lufs_m": -15.16,
+   "dur": 1.8,
+   "peak": 0.831,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Swooshes, Whoosh, Generic Long Whooshes, Fast Attack, Release - Epidemic Sound.mp3",
+   "why": "a 1.72 s long whoosh peaking at 46 %: swells through the old scene's 1 s exit and peaks as the new scene lands"
+  },
+  "es_thump": {
+   "file": "secondlook_sound/sfx/es_thump.wav",
+   "lufs_m": -18.38,
+   "dur": 0.44,
+   "peak": 0.02,
+   "shift": 0.0,
+   "source": "data/sound/media/epidemic/ES_Thump, Hit, Hollow 02 - Epidemic Sound.mp3",
+   "why": "a soft hollow thump, 0.1 kHz: a lighter weight"
+  }
+ },
+ "vo_lufs": -21.2,
+ "bed_lufs": -19.09,
+ "mix": {
+  "music_speech_lu": 12,
+  "music_gap_lu": 7,
+  "master_lufs": -14,
+  "true_peak_db": -1,
+  "sfx_lu": {
+   "impact": 12,
+   "reveal": 13,
+   "win": 13,
+   "hook": 13,
+   "rise": 13,
+   "cta": 13,
+   "enter": 14,
+   "weight": 14,
+   "data": 15,
+   "appear": 16,
+   "point": 15,
+   "emph": 15,
+   "scene": 16,
+   "sneak": 15,
+   "count": 17,
+   "type": 18,
+   "glide": 14,
+   "sweep": 17,
+   "draw": 17,
+   "focus": 15,
+   "grow": 19,
+   "outro": 16,
+   "tick": 18,
+   "tap": 15,
+   "roll": 20
+  },
+  "_music": "11-13 owner: 'why can't I hear the music in this post at all': 18/10 LU under the voice put the bed at ~-32 LUFS on a -14 master (the voice talks almost non-stop, so the gap level was rarely reached) and Investigations lives 78 % under 500 Hz, the voice's own band, so it was masked. Raised to 12 LU under speech, 7 in gaps."
+ }
+}

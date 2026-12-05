@@ -1,0 +1,18 @@
+{
+ "_": "Film settings the owner may change. Read at build time by tools/build.sh \u2192 codepop/src/secondlook/data/film.json.",
+ "earth": {
+  "_": "Google Earth Studio render (EARTH_STUDIO.md). frames = raw/earth/*.jpeg, numbered from 000. cut_at = the second of the Earth clip where the match cut to the parcel field happens (the VO's word 'every' lands here). end_view = what the LAST Earth frame shows: its centre and the ground width across the frame, in metres; the parcel field starts at exactly that view.",
+  "fps": 30,
+  "seconds": 9.0,
+  "cut_at": 8.6,
+  "end_view": {
+   "lat": 39.003,
+   "lon": -76.922,
+   "ground_width_m": 1400,
+   "heading": 0
+  }
+ },
+ "site_url": null,
+ "team": null,
+ "music_credit_on_end_card": true
+}

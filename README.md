@@ -51,12 +51,13 @@ All figures are from the 2026-12-05 build. They are recomputed by `pipeline/run.
 | Claim | Number | How it was checked |
 |---|---|---|
 | Our pipeline reads the state's data faithfully | PG Group 2 residential value **$51.53B vs SDAT's published $51.76B (−0.43%)**; base year −0.27%; count of increased properties +0.10% | Parsed straight from SDAT's 2026 reassessment report, Tables R-1/R-2. A test fails if the gap goes over 0.5% |
-| A simple, transparent model prices PG homes better than the state's value | On **6,229 unseen 2026 sales**: median absolute log error **0.067 vs 0.087**; within ±10% of the sale price **66.6% vs 55.1%** | A strict temporal split: trained ≤ Jun 2025, calibrated Jul–Dec 2025, tested Jan–Nov 2026 |
+| A simple, transparent model prices PG homes better than the state's value | On **6,229 unseen 2026 sales**: median absolute log error **0.067 vs 0.087**; within ±10% of the sale price **66.6% vs 55.0%** | A strict temporal split: trained ≤ Jun 2025, calibrated Jul–Dec 2025, tested Jan–Nov 2026 |
 | Our ranges are honest | The 80% conformal interval covers **82.9%** of test sales | Split-conformal, calibrated only on the calibration window |
 | "Likely over-assessed" means something | When we flag a home, the state's value is above its time-adjusted sale price **75.1%** of the time, against a **32.3%** base rate | Thresholds chosen on calibration and reported on test. Recall is 17%: it is a careful screen, not a dragnet |
 | The state's accuracy looks best on the sales it already saw | IAAO coefficient of dispersion **3.9** on 2025 sales vs **8.9** on 2026 sales | IAAO treats a COD below 5.0 as suspect and a possible sign of "sales chasing" (*Standard on Ratio Studies*, p. 32) |
 | A claim we tested and **dropped** | We expected cheap homes to be over-assessed (regressivity). **They are not** in Group 2: PRB +0.013 [0.004, 0.022], within IAAO limits | Using IAAO's value proxy instead of sale price removes a known measurement-error artefact |
 | A claim we tested and **could not support** | Assessment ratio by tract share of Black residents: +0.020 [−0.004, 0.045], **not significant** | Cluster bootstrap over 209 tracts. Descriptive, not causal |
+| Gaps that *are* there (descriptive) | Top vs bottom tract quintile: by income **+0.030 [0.002, 0.066]**; by Hispanic share **−0.041 [−0.068, −0.016]** | Same bootstrap. These are significant, but we make no causal claim and the product doesn't act on them |
 
 We report the claims that failed as prominently as the ones that held. A homeowner tool that overclaims is worse than
 none.

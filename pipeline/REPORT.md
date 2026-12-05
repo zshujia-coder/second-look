@@ -120,7 +120,7 @@ The configuration was the best of 8 tried, chosen on calibration only.
 
 | Model | median abs log error | mean | within 10% | within 20% |
 |---|---|---|---|---|
-| Baseline: SDAT × market factor | 0.087 | 0.140 | 55.1% | 81.7% |
+| Baseline: SDAT × market factor | 0.087 | 0.140 | 55.0% | 81.7% |
 | **A: no SDAT value (shipped)** | **0.067** | 0.129 | **66.6%** | 85.0% |
 | B: + SDAT value | 0.072 | 0.131 | 63.3% | 85.7% |
 

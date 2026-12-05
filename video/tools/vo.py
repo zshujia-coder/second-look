@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""VO → per-beat wavs + word timings + the film's timeline.
+
+    PY=~/Desktop/untitled\ folder/.venv/bin/python
+    $PY video/tools/vo.py            # voice: raw/vo_final.wav if present, else raw/vo/<beat>.wav per beat if present, else Kokoro draft
+    $PY video/tools/vo.py --kokoro   # force the Kokoro draft (am_puck @1.22) even if the owner's take exists
+
+Writes
+  video/public/secondlook/vo/<beat>.wav                     the voice the film plays (24 kHz mono, -16 LUFS)
+  codepop/src/secondlook/data/timeline.json                 beat starts, word times, total length (seconds)
+  codepop/public/secondlook_vo/{<beat>.wav, manifest.json}  what codepop/scripts/soundtrack.py reads (60 fps frames)
+
+The timeline is rebuilt from whatever voice is used, so swapping in the owner's recording re-times every scene. The open beat is
+padded so that the word "every" lands exactly on the Earth → parcel-field match cut (script/film.json earth.cut_at).
+"""
+import json, os, re, shutil, sys, warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import soundfile as sf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VIDEO = os.path.dirname(HERE)
+CODEPOP = os.path.expanduser("~/Desktop/untitled folder/codepop")
+BEATS = json.load(open(os.path.join(VIDEO, "script", "beats.json")))
+FILM = json.load(open(os.path.join(VIDEO, "script", "film.json")))
+OUT = os.path.join(VIDEO, "public", "secondlook", "vo")
+SOUND_VO = os.path.join(CODEPOP, "public", "secondlook_vo")
+TIMELINE = os.path.join(CODEPOP, "src", "secondlook", "data", "timeline.json")
+SR = 24000
+MAX_S = 120.0
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def load(path):
+    import librosa
+    y, _ = librosa.load(path, sr=SR, mono=True)
+    return y.astype(np.float64)
+
+
+def trim(x, thresh=0.008, lead=0.06, tail=0.08):
+    idx = np.flatnonzero(np.abs(x) > thresh)
+    if idx.size == 0:
+        return x
+    return x[max(0, idx[0] - int(lead * SR)): min(len(x), idx[-1] + int(tail * SR))]
+
+
+def master(x):
+    """80 Hz high-pass, -16 LUFS, peak ≤ -1 dBFS. Nothing else: the draft is for timing, the owner's take is his."""
+    import pyloudnorm as pyln
+    a = np.exp(-2 * np.pi * 80 / SR)
+    for _ in range(2):
+        y = np.empty_like(x); run = 0.0
+        for i, v in enumerate(x):
+            run = a * run + (1 - a) * v; y[i] = run
+        x = x - y
+    x = trim(x)
+    lufs = pyln.Meter(SR).integrated_loudness(x)
+    x = x * 10 ** ((-16 - lufs) / 20)
+    pk = np.abs(x).max()
+    if pk > 0.89:
+        x *= 0.89 / pk
+    return x
+
+
+def kokoro(beats):
+    from kokoro import KPipeline
+    v = BEATS["voice"]
+    pipe = KPipeline(lang_code="a")
+    out = {}
+    for b in beats:
+        chunks = [a for _, _, a in pipe(b["text"], voice=v["voice"], speed=v["speed"])]
+        out[b["id"]] = np.concatenate(chunks).astype(np.float64)
+        print(f"  kokoro {b['id']:10} {len(out[b['id']]) / SR:5.2f} s")
+    return out
+
+
+_model = None
+
+
+def whisper(x):
+    global _model
+    from faster_whisper import WhisperModel
+    if _model is None:
+        _model = WhisperModel("small.en", device="cpu", compute_type="int8")
+    path = os.path.join(OUT, "_tmp.wav")
+    sf.write(path, x.astype(np.float32), SR)
+    segs, _ = _model.transcribe(path, word_timestamps=True, language="en", beam_size=5)
+    words = [{"w": w.word.strip(), "t0": round(w.start, 3), "t1": round(w.end, 3)} for s in segs for w in s.words]
+    os.remove(path)
+    return words
+
+
+def split_final(path, beats):
+    """cut the owner's single take at each beat's first words (fuzzy match, in order)"""
+    import difflib
+    x = load(path)
+    words = whisper(x)
+    toks = [norm(w["w"]) for w in words]
+    starts, i0 = [], 0
+    for b in beats:
+        head = "".join(norm(t) for t in b["text"].split()[:3])
+        best, bi = 0.0, None
+        for i in range(i0, len(toks)):
+            r = difflib.SequenceMatcher(None, head, "".join(toks[i:i + 3])).ratio()
+            if r > best:
+                best, bi = r, i
+            if best > 0.92:
+                break
+        if bi is None or best < 0.55:
+            sys.exit(f"✗ vo_final.wav: could not find the start of beat '{b['id']}' (\"{b['text'][:40]}…\", best match {best:.2f}). "
+                     "Read the script as written, or drop per-beat files in raw/vo/<beat>.wav instead.")
+        starts.append(bi); i0 = bi + 1
+    out = {}
+    for k, b in enumerate(beats):
+        w0 = words[starts[k]]
+        a = w0["t0"] - 0.08 if k == 0 else (words[starts[k] - 1]["t1"] + w0["t0"]) / 2
+        e = len(x) / SR if k == len(beats) - 1 else (words[starts[k + 1] - 1]["t1"] + words[starts[k + 1]]["t0"]) / 2
+        out[b["id"]] = x[int(max(0, a) * SR): int(e * SR)]
+        print(f"  final  {b['id']:10} {a:7.2f} → {e:7.2f} s  (match {difflib.SequenceMatcher(None, ''.join(norm(t) for t in b['text'].split()[:3]), ''.join(toks[starts[k]:starts[k] + 3])).ratio():.2f})")
+    return out
+
+
+def main():
+    beats = BEATS["beats"]
+    os.makedirs(OUT, exist_ok=True)
+    final = os.path.join(VIDEO, "raw", "vo_final.wav")
+    force = "--kokoro" in sys.argv
+    if os.path.exists(final) and not force:
+        src, raw = "owner: raw/vo_final.wav", split_final(final, beats)
+    else:
+        per = {b["id"]: os.path.join(VIDEO, "raw", "vo", f"{b['id']}.wav") for b in beats}
+        have = {k: p for k, p in per.items() if os.path.exists(p)} if not force else {}
+        need = [b for b in beats if b["id"] not in have]
+        raw = {k: load(p) for k, p in have.items()}
+        if need:
+            raw.update(kokoro(need))
+        src = "kokoro am_puck @%s" % BEATS["voice"]["speed"] if not have else f"owner per-beat ({len(have)}) + kokoro ({len(need)})"
+
+    cut = FILM["earth"]["cut_at"]
+    tl, cursor = [], 0.0
+    os.makedirs(SOUND_VO, exist_ok=True)
+    for b in beats:
+        x = master(raw[b["id"]])
+        sf.write(os.path.join(OUT, f"{b['id']}.wav"), x.astype(np.float32), SR, subtype="PCM_16")
+        shutil.copy(os.path.join(OUT, f"{b['id']}.wav"), os.path.join(SOUND_VO, f"{b['id']}.wav"))
+        words = whisper(x)
+        dur = len(x) / SR
+        pre = b["pre"]
+        if b["id"] == "open":
+            ev = next((w for w in words if norm(w["w"]) == "every"), None)
+            if ev:
+                pre = max(pre, cut - ev["t0"])
+        vo = cursor + pre
+        end = max(vo + dur + b["post"], cursor + b["min"])
+        tl.append({"id": b["id"], "start": round(cursor, 3), "vo": round(vo, 3), "dur": round(dur, 3), "end": round(end, 3),
+                   "text": b["text"], "words": words})
+        print(f"  {b['id']:10} {cursor:6.2f} → {end:6.2f}  voice {dur:5.2f} s  {len(b['text'].split()):3} w")
+        cursor = end
+    total = round(cursor, 3)
+    json.dump({"source": src, "total": total, "beats": tl}, open(TIMELINE, "w"), indent=1)
+    man = {"fps": 60, "voice": src, "totalFrames": int(round(total * 60)),
+           "beats": [{"beat": t["id"], "file": f"secondlook_vo/{t['id']}.wav", "startFrame": int(round(t["vo"] * 60)),
+                      "durFrames": int(round((t["end"] - t["vo"]) * 60)), "seconds": t["dur"], "text": t["text"],
+                      "words": [{"w": w["w"], "t0": w["t0"]} for w in t["words"]]} for t in tl]}
+    json.dump(man, open(os.path.join(SOUND_VO, "manifest.json"), "w"), indent=1)
+    words = sum(len(b["text"].split()) for b in beats)
+    print(f"\n  voice: {src}\n  {words} words · film {total:.1f} s" + ("" if total <= MAX_S else f"   ✗ OVER THE {MAX_S:.0f} s HARD MAX"))
+    print(f"  → {os.path.relpath(TIMELINE, CODEPOP)}")
+    if total > MAX_S:
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
