@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Second Look card renderer: fixtures</title>
+<style>
+  body { margin: 0; padding: 24px; background: #eef2ef; font: 15px/1.5 system-ui, sans-serif; color: #141414; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lede { margin: 0 0 20px; max-width: 70ch; color: #4a524e; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start; }
+  h2 { font-size: 13px; color: #1e6b50; margin: 0 0 6px; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Second Look card renderer</h1>
+<p class="lede">Standalone file <code>/card/second-look-card.js</code>, no dependencies. Each card below is drawn from a real API response saved in <code>/card/fixtures/</code>. Live mode: add <code>?live=1</code> to fetch the same results from this site's API.</p>
+<div class="grid">
+  <section><h2>Material-change scenario (7113 Sunrise Dr, 1,364 → 1,100 sq ft)</h2><div id="c1"></div></section>
+  <section><h2>Little-change scenario (5010 Edgewood Rd, 816 → 760 sq ft)</h2><div id="c2"></div></section>
+  <section><h2>Above range, no scenario (17439 Mill Branch Pl)</h2><div id="c3"></div></section>
+  <section><h2>Error states</h2><div id="c4"></div><div id="c5" style="margin-top:12px"></div></section>
+</div>
+<script src="second-look-card.js"></script>
+<script>
+(async function () {
+  var live = new URLSearchParams(location.search).has("live");
+  var get = function (fixture, api) { return fetch(live ? api : "fixtures/" + fixture).then(function (r) { return r.json(); }); };
+  var cases = [
+    ["c1", ["sunrise-evidence.json", "/api/parcel?acct=17020093997&zip=20706"], ["sunrise-scenario-1100.json", "/api/scenario?acct=17020093997&living_area_sqft=1100"]],
+    ["c2", ["edgewood-evidence.json", "/api/parcel?acct=17010004275&zip=20740"], ["edgewood-scenario-760.json", "/api/scenario?acct=17010004275&living_area_sqft=760"]],
+    ["c3", ["millbranch-evidence.json", "/api/parcel?acct=17070725689&zip=20716"], null],
+  ];
+  for (var i = 0; i < cases.length; i++) {
+    var c = cases[i];
+    var ev = await get(c[1][0], c[1][1]);
+    var sc = c[2] ? await get(c[2][0], c[2][1]) : null;
+    SecondLookCard.render(document.getElementById(c[0]), { evidence: ev, scenario: sc, siteUrl: location.origin });
+  }
+  SecondLookCard.render(document.getElementById("c4"), { evidence: await get("error-not-covered.json", "/api/parcel?acct=17010004275&zip=99999") });
+  var ok = await get("edgewood-evidence.json", "/api/parcel?acct=17010004275&zip=20740");
+  SecondLookCard.render(document.getElementById("c5"), { evidence: ok, scenario: await get("error-invalid-sqft.json", "/api/scenario?acct=17010004275&living_area_sqft=99"), siteUrl: location.origin });
+})();
+</script>
+</body>
+</html>

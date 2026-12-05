@@ -441,7 +441,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                   </table>
                   <p className="verdict" style={{ marginTop: 0 }}>
                     <b className="ink" style={{ fontSize: "1.25rem" }}>
-                      {scen.change.value === 0 ? "No change" : `${scen.change.value > 0 ? "+" : "−"}${$(Math.abs(scen.change.value))} (${scen.change.pct > 0 ? "+" : ""}${scen.change.pct}%)`}
+                      {scen.change.value === 0 ? "No change" : `${scen.change.value > 0 ? "+" : "−"}${$(Math.abs(scen.change.value))} (${scen.change.pct > 0 ? "+" : scen.change.pct < 0 ? "−" : ""}${Math.abs(scen.change.pct)}%)`}
                     </b>{" "}
                     {scen.change.value === 0
                       ? "The model's estimate doesn't move for this change."

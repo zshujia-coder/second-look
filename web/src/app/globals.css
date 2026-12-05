@@ -1209,3 +1209,16 @@ table.data td.num {
     break-inside: avoid;
   }
 }
+
+table.compare .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.example-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--s2);
+  color: var(--press);
+  font-size: 0.9375rem;
+}

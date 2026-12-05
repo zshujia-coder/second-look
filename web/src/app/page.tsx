@@ -27,6 +27,7 @@ export default function Home() {
                 <span>{e.what}</span>
               </Link>
             ))}
+            <Link href="/demo" className="example-more">Two living-area demo cases, with synthetic worksheets</Link>
           </div>
         </div>
         <CountyField />

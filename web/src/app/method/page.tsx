@@ -148,7 +148,8 @@ export default function Method() {
         <p>
           The living-area scenario re-runs the production model on our server with one input changed. The scorer walks the same
           trees the Python pipeline trained; it reproduces 249,113 of 249,145 published estimates to the dollar. The 32 it can&rsquo;t (records that changed
-          after publication) don&rsquo;t get a scenario.
+          after publication) don&rsquo;t get a scenario. <Link href="/demo">Two demo cases</Link> show one correction that moves the estimate and one that
+          doesn&rsquo;t, with synthetic worksheets labeled as such.
         </p>
 
         <h2 id="privacy">Privacy</h2>

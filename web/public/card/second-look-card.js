@@ -1,0 +1,166 @@
+/*
+ * Second Look result card: a standalone renderer with no dependencies.
+ *
+ *   SecondLookCard.render(container, { evidence, scenario, siteUrl })
+ *
+ * evidence: the JSON from GET /api/parcel (contract "second-look/evidence@1")
+ * scenario: optional JSON from GET|POST /api/scenario (an ok result or an error object)
+ * siteUrl:  optional origin for the "Open the full check" link (default: the deployed site)
+ *
+ * Inside a ChatGPT app widget, call SecondLookCard.fromOpenAI(container): it reads
+ * window.openai.toolOutput ({ evidence, scenario }) and re-renders on "openai:set_globals".
+ * Wiring the tool and the widget is Codex's part; this file only draws.
+ *
+ * Every number is taken from the inputs as given. The card computes nothing about value.
+ */
+(function (root) {
+  "use strict";
+
+  var SITE = "https://second-look-flax.vercel.app";
+  var CSS =
+    ".slc{--paper:#fbfcfa;--ink:#141414;--green:#1e6b50;--rule:#a9c2b5;--hair:#dbe6df;--press:#2340c8;--high:#b42a1b;--look:#8a5a00;--muted:#4a524e;" +
+    "font:15px/1.45 'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px;max-width:560px;box-sizing:border-box}" +
+    ".slc *{box-sizing:border-box}.slc h3{margin:0;font-size:17px;line-height:1.25}" +
+    ".slc .k{font-family:'Red Hat Mono',ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;font-weight:500}" +
+    ".slc .lab{color:var(--green);font-size:12px;font-weight:600}" +
+    ".slc .sub{color:var(--muted);font-size:13px;margin:2px 0 10px}" +
+    ".slc .verdict{margin:10px 0 4px;font-weight:700}.slc .verdict[data-l=above_range]{color:var(--high)}.slc .verdict[data-l=worth_a_look]{color:var(--look)}" +
+    ".slc .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--hair)}" +
+    ".slc .row:last-child{border-bottom:0}.slc .row span:first-child{color:var(--muted)}.slc .row b{white-space:nowrap;text-align:right}.slc .row small{font-family:ui-monospace,Menlo,monospace;font-size:12px}" +
+    ".slc svg{display:block;width:100%;height:auto;margin:6px 0 2px}" +
+    ".slc .box{border-top:2px solid var(--green);margin-top:12px;padding-top:8px}" +
+    ".slc .dl{font-size:17px;margin:2px 0}.slc .q{font-size:13px;color:var(--muted);margin:4px 0 0}" +
+    ".slc a{color:var(--press);text-underline-offset:2px}.slc .open{display:inline-block;margin-top:12px;min-height:44px;line-height:44px}" +
+    ".slc .err{color:var(--high)}.slc .synth{font-size:12px;color:var(--muted);margin-top:8px}";
+
+  function money(n) {
+    return "$" + Math.round(n).toLocaleString("en-US");
+  }
+  function signed(n, fmt) {
+    return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+  }
+  function day(iso) {
+    return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+  function titleCase(s) {
+    return String(s).toLowerCase().replace(/\b[a-z]/g, function (c) {
+      return c.toUpperCase();
+    });
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function el(html) {
+    var d = document.createElement("div");
+    d.innerHTML = html;
+    return d;
+  }
+  function ensureCss() {
+    if (document.getElementById("slc-css")) return;
+    var s = document.createElement("style");
+    s.id = "slc-css";
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  /* The value line: state tick vs model range, plus the sales median and an optional scenario range. */
+  function valueLine(v, median, scen) {
+    var vals = [v.model_lo, v.model_hi, v.state_full_cash_value];
+    if (median != null) vals.push(median);
+    if (scen) vals.push(scen.model_lo, scen.model_hi);
+    var lo = Math.min.apply(null, vals),
+      hi = Math.max.apply(null, vals),
+      pad = (hi - lo) * 0.08;
+    lo -= pad;
+    hi += pad;
+    var W = 520,
+      x = function (n) {
+        return 12 + ((n - lo) / (hi - lo)) * (W - 24);
+      };
+    var above = v.state_full_cash_value > v.model_hi;
+    var stateCol = above ? "var(--high)" : "var(--ink)";
+    var s = '<svg viewBox="0 0 ' + W + ' 96" role="img" aria-label="' +
+      esc("State value " + money(v.state_full_cash_value) + "; Second Look range " + money(v.model_lo) + " to " + money(v.model_hi) +
+        (median != null ? "; nearby sales median " + money(median) : "") + (scen ? "; scenario range " + money(scen.model_lo) + " to " + money(scen.model_hi) : "")) +
+      '">';
+    s += '<line x1="12" x2="' + (W - 12) + '" y1="46" y2="46" stroke="var(--rule)"/>';
+    s += '<path d="M' + x(v.model_lo) + ' 38V46H' + x(v.model_hi) + 'V38" fill="none" stroke="var(--green)" stroke-width="3"/>';
+    s += '<text x="' + x(v.model_lo) + '" y="30" font-size="12" fill="var(--green)">Our range</text>';
+    if (scen) {
+      s += '<path d="M' + x(scen.model_lo) + ' 62V54H' + x(scen.model_hi) + 'V62" fill="none" stroke="var(--press)" stroke-width="2" stroke-dasharray="5 4"/>';
+      s += '<text x="' + x(scen.model_lo) + '" y="78" font-size="12" fill="var(--press)">Scenario</text>';
+    }
+    if (median != null) {
+      s += '<path d="M' + x(median) + ' 41l5 5-5 5-5-5z" fill="var(--muted)"/>';
+      s += '<text x="' + x(median) + '" y="90" font-size="11" text-anchor="middle" fill="var(--muted)">sales median</text>';
+    }
+    s += '<line x1="' + x(v.state_full_cash_value) + '" x2="' + x(v.state_full_cash_value) + '" y1="20" y2="72" stroke="' + stateCol + '" stroke-width="3"/>';
+    var sx = x(v.state_full_cash_value), anchor = sx > W * 0.7 ? "end" : "start", dx = anchor === "end" ? -6 : 6;
+    s += '<text x="' + (sx + dx) + '" y="16" font-size="12" font-weight="700" text-anchor="' + anchor + '" fill="' + stateCol + '">State ' + money(v.state_full_cash_value) + "</text>";
+    s += "</svg>";
+    return s;
+  }
+
+  function render(container, input) {
+    ensureCss();
+    var ev = input && input.evidence;
+    var sc = input && input.scenario;
+    var site = (input && input.siteUrl) || SITE;
+    container.innerHTML = "";
+    if (!ev || ev.ok === false) {
+      container.appendChild(el('<div class="slc"><p class="err">' + esc((ev && ev.message) || "No result to show.") + "</p></div>"));
+      return;
+    }
+    var p = ev.parcel, v = ev.valuation, cc = ev.comp_check, r = ev.routes;
+    var h = '<div class="slc" role="group" aria-label="' + esc("Second Look result for " + p.display_addr) + '">';
+    h += '<span class="lab">Second Look · Prince George’s County</span>';
+    h += "<h3>" + esc(p.display_addr) + "</h3>";
+    h += '<p class="sub">' + esc((p.city ? titleCase(p.city) + ", " : "") + "MD " + p.zip) + (p.val_date ? " · valued as of " + day(p.val_date) : "") + "</p>";
+
+    if (ev.unsupported) h += '<p class="err">' + esc(ev.unsupported) + "</p>";
+    if (v) {
+      h += '<p class="verdict" data-l="' + esc(ev.verdict.level) + '">' + esc(ev.verdict.headline) + "</p>";
+      var scen = sc && sc.ok ? sc.scenario : null;
+      h += valueLine(v, cc && cc.median_price_at_val_date, scen);
+      h += '<div class="row"><span>State’s full cash value</span><b class="k">' + money(v.state_full_cash_value) + "</b></div>";
+      h += '<div class="row"><span>Second Look estimate<br><small>likely range (80%) ' + money(v.model_lo) + "–" + money(v.model_hi) + '</small></span><b class="k">' + money(v.model_value) + "</b></div>";
+      if (cc && cc.median_price_at_val_date != null)
+        h += '<div class="row"><span>Median of ' + cc.n + " nearby sales, at the valuation date</span><b class=\"k\">" + money(cc.median_price_at_val_date) + "</b></div>";
+    }
+
+    if (sc && sc.ok) {
+      h += '<div class="box"><span class="lab">Scenario: living area ' + sc.record.living_area_sqft.toLocaleString("en-US") + " → " + sc.scenario.living_area_sqft.toLocaleString("en-US") + " sq ft</span>";
+      h += '<div class="row"><span>Estimate</span><b class="k">' + money(sc.record.model_value) + " → " + money(sc.scenario.model_value) + " (" + signed(sc.change.value, money) + ", " + signed(sc.change.pct, function (n) { return n + "%"; }) + ")</b></div>";
+      h += '<p class="q">' + esc(sc.label) + "</p></div>";
+    } else if (sc && sc.ok === false) {
+      h += '<div class="box"><p class="err">Scenario not available: ' + esc(sc.message) + "</p></div>";
+    }
+
+    if (r && r.steps && r.steps.length) {
+      var st = r.steps.filter(function (s) { return s.id === r.primary; })[0] || r.steps[0];
+      h += '<div class="box"><span class="lab">Next official step</span><p style="margin:2px 0"><b>' + esc(st.name) + "</b></p>";
+      h += st.deadline
+        ? '<p class="dl k">' + esc(day(st.deadline)) + (st.days_left != null ? '<span class="q"> (' + st.days_left + " days left)</span>" : "") + "</p>"
+        : '<p style="margin:2px 0">' + esc(st.deadline_label) + "</p>";
+      if (r.ask && r.ask.question) h += "<p class=\"q\">To date this step, the card needs one fact: " + esc(r.ask.question) + "</p>";
+      h += '<p class="q">“' + esc(st.rule_quote) + '” <a href="' + esc(st.rule_source) + '">SDAT</a></p></div>';
+    }
+    h += '<a class="open" href="' + esc(site + "/home/" + p.zip + "/" + p.acct + (sc && sc.ok ? "?sqft=" + sc.scenario.living_area_sqft : "")) + '">Open the full check</a>';
+    h += '<p class="synth">Not an appraisal, not legal or tax advice. Model ' + esc(ev.model_version) + ". " + esc(ev.data_vintage) + ".</p>";
+    h += "</div>";
+    container.appendChild(el(h).firstChild);
+  }
+
+  function fromOpenAI(container) {
+    var draw = function () {
+      var o = root.openai && root.openai.toolOutput;
+      if (o) render(container, o);
+    };
+    draw();
+    root.addEventListener("openai:set_globals", draw);
+  }
+
+  root.SecondLookCard = { render: render, fromOpenAI: fromOpenAI, version: "card@1" };
+})(typeof window !== "undefined" ? window : this);
