@@ -80,6 +80,11 @@ export async function searchAddress(q: string): Promise<SearchResult> {
   if (pq.unit) {
     const exact = out.filter((c) => unitMatches(c.addr, pq.unit as string));
     if (exact.length) return { kind: "homes", items: exact.slice(0, 12) };
+    // a mailing ZIP that SDAT files the unit under differently: try again without the ZIP
+    if (pq.zip) {
+      const again = await searchAddress(q.replace(new RegExp(`\\b${pq.zip}(-\\d{4})?\\b`), " "));
+      if (again.kind === "homes" && again.items.some((c) => unitMatches(c.addr, pq.unit as string))) return again;
+    }
   }
   return { kind: "homes", items: out.slice(0, 12), askUnit: needsUnit(pq, out.map((c) => c.addr)) };
 }

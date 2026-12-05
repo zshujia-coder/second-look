@@ -53,11 +53,13 @@ GET /api/search?q=5010%20edgewood
 - Street matching tolerates one typo per word of four letters or more ("sunrse" → SUNRISE DR). A trailing number after the street, `#507`, `apt 507` or `unit 507` is read as a unit, and an exact unit match wins across ZIPs.
 - **Several units, no unit given** (a condo building): `note` asks for the unit number; numbered homes are listed before parking/storage units; `more: true` when there were more matches than shown.
 - **An 11-digit SDAT account number** as `q` returns that home as the one candidate.
+- **Unit + a mailing ZIP SDAT files differently** ("6100 westchester park dr #507 20740"): the unit is found under its SDAT ZIP (20770) and `note` says so.
+- `more: true` whenever there were more matches than the 10 shown.
 - Errors: `400 too_short`.
 
 ### 2. `GET /api/parcel?acct=<acct>[&zip=][&notice_date=][&purchase_date=][&today=]`
 
-The full evidence result. `notice_date` (date printed on an assessment notice) and `purchase_date` (settlement date) pick and date the appeal route. `today` pins the clock for tests and demos; leave it out in production. An invalid `today` is ignored (`routes.as_of` shows the date used). A malformed or future `notice_date`/`purchase_date` is not used, and `routes.conflicts[]` says why: show it, so the person knows why you ask again.
+The full evidence result. `notice_date` (date printed on an assessment notice) and `purchase_date` (settlement date) pick and date the appeal route. `today` pins the clock for tests and demos; leave it out in production. An invalid `today` is ignored (`routes.as_of` shows the date used). A malformed, future, or more-than-a-year-old `notice_date` (or a malformed or future `purchase_date`) is not used, and `routes.conflicts[]` says why: show it, so the person knows why you ask again.
 
 Top-level fields (full example: `web/public/card/fixtures/sunrise-evidence.json`):
 
@@ -70,7 +72,7 @@ Top-level fields (full example: `web/public/card/fixtures/sunrise-evidence.json`
 | `verdict` | `level` (`above_range` \| `worth_a_look` \| `in_line` \| `below` \| `none`), `headline`, `plain` (one paragraph you may quote), `position`, `sales_say` (`lower` \| `higher` \| `agree` \| `sparse` \| `none`: what the nearby sales median says about the state's value), `caveats[]` (very large lot; sales of a different property type), already included in `plain` |
 | `comps[]` | up to 5 sales, one per address (a home that sold twice counts once, latest sale): `letter` A–E, `addr, lat, lon, sale_price, sale_date, price_at_val_date` (moved to `val_date` with the county repeat-sales index), `index_factor, sqft, year_built, distance_km, sqft_diff_pct, year_diff, months_from_val_date, use` (the sold home's land use, if found), `reasons[]` (distances in miles; "Different type: …" when the use differs) |
 | `comp_check` | `used[], excluded[], n, median_price_at_val_date, state_minus_median, sparse` (n < 3), `note` |
-| `routes` | `as_of, cycle {reassessed_for` (this home's own reassessment January 1, this season or next), `season_reassessment` (the January 1 this season's notices are for), `area, area_quote}`, `primary` (route id), `steps[]`, `ask {fact, question}`, `conflicts[]`, `office {name, address, phone, hours, source}` |
+| `routes` | `as_of, cycle {reassessed_for` (this home's own reassessment January 1, this season or next), `season_reassessment` (the January 1 this season's notices are for), `area, area_quote` (SDAT's sentence verbatim), `area_quote_note` (set when SDAT's sentence is out of date, as for Area 2: then quote `reassessed_for`, not the sentence's dates)`}`, `primary` (route id), `steps[]`, `ask {fact, question}`, `conflicts[]`, `office {name, address, phone, hours, source}` |
 | `routes.steps[]` | `id` (`notice_appeal` \| `petition_for_review` \| `new_owner_appeal` \| `error_review`), `name`, `status` (`applies` \| `possible` \| `needs_fact` \| `closed` \| `not_applicable`), `deadline` (ISO or null), `deadline_label`, `days_left`, `rule_quote` (SDAT's words, verbatim), `rule_source`, `how`, `form_url`, `file_url`, `caution` |
 | `tax` | `null` unless flagged; else `excess_value, est_tax_per_year, rate_per_100` (the published FY2027 county or in-town rate + state), `assumptions`. `est_tax_per_year` = `excess_value` × `rate_per_100` ÷ 100, rounded to the dollar. Never call it a saving or a lower bound. |
 | `sources[]` | `{label, url}` |

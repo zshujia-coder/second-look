@@ -79,9 +79,20 @@ describe("decision tree", () => {
     expect(routesFor("2024-01-01", {}, today).cycle).toMatchObject({ reassessed_for: "2027-01-01", season_reassessment: "2027-01-01", area: "Area 3" });
     expect(routesFor("2025-01-01", {}, today).cycle).toMatchObject({ reassessed_for: "2028-01-01", area: "Area 1" });
   });
-  it("a notice more than a year old is flagged as from an earlier reassessment", () => {
+  it("a notice more than a year old is flagged and doesn't take over the route (round 3)", () => {
     const r = routesFor("2024-01-01", { notice_date: "2025-10-01" }, today);
     expect(r.conflicts.join(" ")).toMatch(/more than a year old/);
+    expect(r.primary).toBe("notice_appeal");
+    expect(r.ask.fact).toBe("notice_date");
+  });
+  it("Area 3 in January 2027 is told 'Not for 2027', not that a 2027 window closed (round 3)", () => {
+    const pr = routesFor("2024-01-01", {}, "2027-01-05").steps.find((s) => s.id === "petition_for_review")!;
+    expect(pr.deadline).toBe("2028-01-03");
+    expect(pr.caution).toMatch(/^Not for 2027/);
+  });
+  it("a stale SDAT area sentence carries a note (Area 2 says 2026)", () => {
+    expect(routesFor("2026-01-01", {}, today).cycle.area_quote_note).toMatch(/previous cycle/);
+    expect(routesFor("2024-01-01", {}, today).cycle.area_quote_note).toBe(null);
   });
   it("contradiction: a notice on a home not reassessed this cycle is surfaced", () => {
     const r = routesFor("2025-01-01", { notice_date: "2026-12-01" }, today);

@@ -162,7 +162,11 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
   if (ndOk && ndOk > today) {
     conflicts.push("The notice date is in the future. Check the date printed on the notice.");
   }
-  const noticeUsable = ndOk && ndOk <= today ? ndOk : null;
+  // a notice over a year old belongs to an earlier reassessment: flag it, and don't let it date (or close) this season's step
+  const noticeStale = ndOk != null && ndOk <= today && daysBetween(ndOk, today) > 365;
+  if (noticeStale)
+    conflicts.push("That notice date is more than a year old, so it is likely from an earlier reassessment. Its 45-day window has passed; check for a newer notice.");
+  const noticeUsable = ndOk && ndOk <= today && !noticeStale ? ndOk : null;
   if (reassessedThisCycle || noticeUsable) {
     const step: RouteStep = {
       id: "notice_appeal",
@@ -197,8 +201,6 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       ask = { fact: "notice_date", question: "What date is printed on your assessment notice?" };
       step.caution = `Homes in Area ${area} are reassessed for January 1, ${nextJan1Year}. The new values are not public yet, so this page compares your current (January 1, ${valYear}) value.`;
     }
-    if (noticeUsable && daysBetween(noticeUsable, today) > 365)
-      conflicts.push("That notice date is more than a year old, so it is likely from an earlier reassessment. Its 45-day window has passed; check for a newer notice.");
     steps.push(step);
   } else if (prSkipped != null && prSkipped > nextJan1Year) {
     // e.g. an Area 1 home in January 2027: its next chance is the notice for January 1, 2028
@@ -235,10 +237,12 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       how: "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
       form_url: PETITION_FORM_URL,
       file_url: null,
-      caution: prRolled && prSkipped == null ? `This season's window closed on ${fmtLong(firstWorkingDayAfterJan1(nextJan1Year))}. The next one is shown.` : null,
+      caution: prRolled && prSkipped == null && !reassessedIn(nextJan1Year) ? `This season's window closed on ${fmtLong(firstWorkingDayAfterJan1(nextJan1Year))}. The next one is shown.` : null,
     };
-    if (prSkipped != null)
-      step.caution = `Not for ${prSkipped}: this home is reassessed for January 1, ${prSkipped}, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: "${Q.missed}"`;
+    // the year this home can't petition for: a skipped year, or this season's when the home is reassessed for it
+    const notFor = prSkipped ?? (reassessedIn(nextJan1Year) ? nextJan1Year : null);
+    if (notFor != null)
+      step.caution = `Not for ${notFor}: this home is reassessed for January 1, ${notFor}, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: "${Q.missed}"`;
     steps.push(step);
   }
 
@@ -305,6 +309,10 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       season_reassessment: `${nextJan1Year}-01-01`,
       area: area ? `Area ${area}` : null,
       area_quote: areaQuote,
+      area_quote_note:
+        areaQuote && Number((areaQuote.match(/reassessed again January 1, (\d{4})/) ?? [])[1]) < nextJan1Year
+          ? "Quoted as SDAT's page states it today; the page has not been updated since that reassessment, so its dates are from the previous cycle. Use reassessed_for for this home's next reassessment."
+          : null,
     },
     primary,
     steps,

@@ -34,7 +34,20 @@ export function getScenario(acct: string, livingArea: number): ScenarioResponse 
 }
 
 let streets: StreetRow[] | null = null;
-export function search(q: string) {
+export function search(q: string): ReturnType<typeof searchOnce> {
+  const r = searchOnce(q);
+  // a unit with a mailing ZIP that SDAT files elsewhere (6100 Westchester Park Dr #507 is under 20770, not 20740):
+  // look again without the ZIP and say where it is filed
+  if (r.ok && r.parsed.unit && r.parsed.zip && !r.candidates.some((c) => unitMatches(c.addr, r.parsed.unit as string))) {
+    const again = searchOnce(q.replace(new RegExp(`\\b${r.parsed.zip}(-\\d{4})?\\b`), " "));
+    const hit = again.candidates.filter((c) => unitMatches(c.addr, r.parsed.unit as string));
+    if (hit.length)
+      return { ...again, query: q, candidates: hit, more: false, note: `Unit ${r.parsed.unit} is filed under ZIP ${hit[0].zip} in SDAT's records, not ${r.parsed.zip}.` };
+  }
+  return r;
+}
+
+function searchOnce(q: string) {
   if (!streets) {
     streets = (JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", "streets.json"), "utf8")) as { rows: StreetRow[] }).rows;
   }
@@ -67,8 +80,7 @@ export function search(q: string) {
     const rows = sh.rows
       .filter((r) => streetOf(r[ad] as string) === h.street)
       .map((r) => ({ acct: r[ia] as string, addr: r[ad] as string, zip: sh.zip, use: r[iu] as string | null }));
-    for (const c of pickAddresses(rows, h.street, pq, 10)) out.push({ ...c, city: cities[h.zip] ?? null });
-    if (out.length >= 10 && !pq.unit) break;
+    for (const c of pickAddresses(rows, h.street, pq, 1000)) out.push({ ...c, city: cities[h.zip] ?? null });
   }
   const exactUnit = pq.unit ? out.filter((c) => unitMatches(c.addr, pq.unit as string)) : [];
   const candidates = (exactUnit.length ? exactUnit : out).slice(0, 10);
@@ -80,7 +92,7 @@ export function search(q: string) {
     streets: hits.map((h) => ({ street: h.street, zip: h.zip, city: cities[h.zip] ?? null, parcels: h.n })),
     candidates,
     outside: false,
-    more: !exactUnit.length && out.length > candidates.length || (askUnit && candidates.length >= 10),
+    more: (exactUnit.length ? exactUnit : out).length > candidates.length,
     note: askUnit
       ? `This address has several units. Add your unit number (for example "${pq.number} ${pq.tokens.join(" ").toLowerCase()} 507").`
       : !hits.length
