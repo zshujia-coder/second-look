@@ -1,0 +1,1844 @@
+{
+  "surface": "MCP Streamable HTTP client, not ChatGPT",
+  "captured_at": "2026-12-05T22:21:00.860Z",
+  "endpoint": "https://second-look-chatgpt.vercel.app/mcp",
+  "site": {
+    "ok": true,
+    "commit": "17ef90b",
+    "branch": "claude/second-look-v1",
+    "contracts": {
+      "evidence": "second-look/evidence@1",
+      "scenario": "second-look/scenario@1",
+      "card": "card@1"
+    },
+    "model_version": "avm-a-2026-12-05",
+    "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)"
+  },
+  "fixture_date": "2026-12-05",
+  "calls": [
+    {
+      "name": "find_home",
+      "arguments": {
+        "q": "7113 Sunrise Dr"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "search": {
+          "ok": true,
+          "query": "7113 Sunrise Dr",
+          "parsed": {
+            "number": "7113",
+            "unit": null,
+            "tokens": [
+              "SUNRISE",
+              "DR"
+            ],
+            "zip": null
+          },
+          "streets": [
+            {
+              "street": "SUNRISE DR",
+              "zip": "20706",
+              "city": "LANHAM",
+              "parcels": 48
+            }
+          ],
+          "candidates": [
+            {
+              "acct": "17020093997",
+              "addr": "7113 SUNRISE DR",
+              "zip": "20706",
+              "use": "Residential (R)",
+              "city": "LANHAM"
+            }
+          ],
+          "outside": false,
+          "more": false,
+          "note": null
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Ask the user to confirm this home."
+        }
+      ]
+    },
+    {
+      "name": "test_living_area",
+      "arguments": {
+        "acct": "17020093997",
+        "living_area_sqft": 1100
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "evidence": null,
+        "scenario": {
+          "ok": false,
+          "error": "confirmation_required",
+          "message": "Confirm an alternative living area in the Second Look card before running a scenario."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Confirm an alternative living area in the Second Look card before running a scenario."
+        }
+      ]
+    },
+    {
+      "name": "check_home",
+      "arguments": {
+        "acct": "17020093997",
+        "zip": "20706"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "evidence": {
+          "ok": true,
+          "contract": "second-look/evidence@1",
+          "model_version": "avm-a-2026-12-05",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "parcel": {
+            "acct": "17020093997",
+            "addr": "7113 SUNRISE DR",
+            "lat": 38.95937,
+            "lon": -76.89141,
+            "use": "Residential (R)",
+            "year_built": 1974,
+            "sqft": 1364,
+            "land_sqft": 11710,
+            "assess_cur": 446900,
+            "assess_prior": 446900,
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900,
+            "ratio": 1.0078,
+            "flag": 1,
+            "sdat_url": "https://sdat.dat.maryland.gov/RealProperty/Pages/viewdetails.aspx?County=17&SearchType=ACCT&District=02&AccountNumber=0093997",
+            "val_date": "2024-01-01",
+            "zip": "20706",
+            "city": "LANHAM",
+            "display_addr": "7113 Sunrise Dr"
+          },
+          "unsupported": null,
+          "valuation": {
+            "state_full_cash_value": 446900,
+            "val_date": "2024-01-01",
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900,
+            "interval": "80% split-conformal interval; covered 82.9% of 2026 test sales",
+            "ratio": 1.0078,
+            "flag": 1,
+            "flag_meaning": "Worth a look: state value above 98.5% of the model. In 2026 test sales, 59% of homes flagged at this level or higher had a state value above their sale price (base rate 32%).",
+            "prior_phased_in_assessment": 446900
+          },
+          "verdict": {
+            "level": "worth_a_look",
+            "headline": "A close call, and the sales lean the state's way",
+            "plain": "The state's value, $446,900, is 1% above Second Look's estimate of $443,500, inside the likely range ($379,700 to $517,900). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes. But the 5 nearby sales point the other way: their median is $459,000, $12,100 above the state's value. On value alone an appeal would be hard to argue; a wrong fact on the record (test it with your own living area, and ask the assessor to correct it) is a stronger reason.",
+            "position": 1.0076662908680947,
+            "sales_say": "higher",
+            "caveats": []
+          },
+          "comps": [
+            {
+              "letter": "A",
+              "addr": "6304 MARTINS TER",
+              "lat": 38.96507,
+              "lon": -76.89217,
+              "sale_price": 469000,
+              "sale_date": "2026-08-14",
+              "price_at_val_date": 465200,
+              "index_factor": 0.9919436410435789,
+              "sqft": 1303,
+              "year_built": 1964,
+              "distance_km": 0.64,
+              "sqft_diff_pct": -4,
+              "year_diff": -10,
+              "months_from_val_date": 31.4,
+              "reasons": [
+                "0.4 mi away",
+                "About the same size",
+                "Built 10 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "B",
+              "addr": "7308 FINNS LN",
+              "lat": 38.96032,
+              "lon": -76.88684,
+              "sale_price": 381000,
+              "sale_date": "2026-10-27",
+              "price_at_val_date": 374100,
+              "index_factor": 0.9818365342144465,
+              "sqft": 1124,
+              "year_built": 1953,
+              "distance_km": 0.41,
+              "sqft_diff_pct": -18,
+              "year_diff": -21,
+              "months_from_val_date": 33.8,
+              "reasons": [
+                "0.3 mi away",
+                "18% smaller",
+                "Built 21 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "C",
+              "addr": "7402 LOIS LN",
+              "lat": 38.96278,
+              "lon": -76.88416,
+              "sale_price": 460000,
+              "sale_date": "2026-01-09",
+              "price_at_val_date": 446900,
+              "index_factor": 0.9716046735760063,
+              "sqft": 1452,
+              "year_built": 1961,
+              "distance_km": 0.73,
+              "sqft_diff_pct": 6,
+              "year_diff": -13,
+              "months_from_val_date": 24.3,
+              "reasons": [
+                "0.5 mi away",
+                "6% larger",
+                "Built 13 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "D",
+              "addr": "7106 PATTERSON ST",
+              "lat": 38.95893,
+              "lon": -76.89061,
+              "sale_price": 469900,
+              "sale_date": "2026-06-22",
+              "price_at_val_date": 459000,
+              "index_factor": 0.9768438793508276,
+              "sqft": 950,
+              "year_built": 1961,
+              "distance_km": 0.08,
+              "sqft_diff_pct": -30,
+              "year_diff": -13,
+              "months_from_val_date": 29.7,
+              "reasons": [
+                "On or next to your street",
+                "30% smaller",
+                "Built 13 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "E",
+              "addr": "7115 LOIS LN",
+              "lat": 38.96641,
+              "lon": -76.88819,
+              "sale_price": 489000,
+              "sale_date": "2025-09-25",
+              "price_at_val_date": 476200,
+              "index_factor": 0.9737923954634908,
+              "sqft": 1432,
+              "year_built": 1965,
+              "distance_km": 0.83,
+              "sqft_diff_pct": 5,
+              "year_diff": -9,
+              "months_from_val_date": 20.8,
+              "reasons": [
+                "0.5 mi away",
+                "About the same size",
+                "Built 9 years earlier"
+              ],
+              "use": "Residential (R)"
+            }
+          ],
+          "comp_check": {
+            "used": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "excluded": [],
+            "n": 5,
+            "median_price_at_val_date": 459000,
+            "state_minus_median": -12100,
+            "sparse": false,
+            "note": "Median of 5 nearby sales, each moved to the valuation date with the county price index."
+          },
+          "routes": {
+            "as_of": "2026-12-05",
+            "cycle": {
+              "reassessed_for": "2027-01-01",
+              "season_reassessment": "2027-01-01",
+              "area": "Area 3",
+              "area_quote": "Area 3 Assessment effective January 1, 2024, and is reassessed again January 1, 2027",
+              "area_quote_note": null
+            },
+            "primary": "notice_appeal",
+            "steps": [
+              {
+                "id": "notice_appeal",
+                "name": "Appeal your reassessment notice",
+                "status": "needs_fact",
+                "deadline": null,
+                "deadline_label": "45 days from the date printed on your notice",
+                "days_left": null,
+                "rule_quote": "Appeals must be filed within 45 days of the notice date.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "File online with the control number on your notice, or mail the appeal form that came with it to the assessment office.",
+                "form_url": null,
+                "file_url": "https://assessmentappeals.dat.maryland.gov/start.aspx",
+                "caution": "Homes in Area 3 are reassessed for January 1, 2027. The new values are not public yet, so this page compares your current (January 1, 2024) value."
+              },
+              {
+                "id": "petition_for_review",
+                "name": "File a Petition for Review",
+                "status": "possible",
+                "deadline": "2028-01-03",
+                "deadline_label": "Monday, January 3, 2028",
+                "days_left": 394,
+                "rule_quote": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
+                "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf",
+                "file_url": null,
+                "caution": "Not for 2027: this home is reassessed for January 1, 2027, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: \"If you fail to respond to a Notice of Assessment within the required time frame, you may file a petition for the following year.\""
+              },
+              {
+                "id": "error_review",
+                "name": "Ask the assessor to correct a record error",
+                "status": "possible",
+                "deadline": null,
+                "deadline_label": "SDAT's page states no deadline for this. Raise it now, alongside any appeal.",
+                "days_left": null,
+                "rule_quote": "To require the Department to review and correct any measurement, mathematical, clerical, or other technical error used in the valuation of the property.",
+                "rule_source": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx",
+                "how": "If the record has a fact wrong (living area, bathrooms, a finished basement that isn't), write to or call the assessment office with your evidence and your account number. If you are also appealing, put the same evidence in the appeal.",
+                "form_url": null,
+                "file_url": null,
+                "caution": null
+              }
+            ],
+            "ask": {
+              "fact": "notice_date",
+              "question": "What date is printed on your assessment notice?"
+            },
+            "conflicts": [],
+            "office": {
+              "name": "Prince George's County assessment office (SDAT)",
+              "address": "14735 Main Street, Suite 356B, Upper Marlboro, MD 20772",
+              "phone": "(301) 952-2500",
+              "hours": "8:30 to 4:30",
+              "source": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          },
+          "tax": {
+            "excess_value": 3400,
+            "est_tax_per_year": 38,
+            "rate_per_100": 1.112,
+            "assumptions": "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal."
+          },
+          "sources": [
+            {
+              "label": "SDAT Real Property data, Maryland Open Data w3eb-4mzd",
+              "url": "https://opendata.maryland.gov/resource/w3eb-4mzd.csv"
+            },
+            {
+              "label": "SDAT Assessment Appeal Process",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx"
+            },
+            {
+              "label": "SDAT Property Owner's Bill of Rights",
+              "url": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx"
+            },
+            {
+              "label": "SDAT Prince George's County reassessment areas",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          ]
+        },
+        "scenario": null
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Show the card. Use the API’s question and conflicts as given. Independent estimate, not an appraisal or legal or tax advice."
+        },
+        {
+          "type": "text",
+          "text": "Synthetic living-area worksheet, measurement table (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-measurement.html)\nMain level | Above grade | 44 × 25 ft | 1,100 | Yes\nFamily room | Below grade, finished | 22 × 12 ft | 264 | No: SDAT lists finished basement separately"
+        },
+        {
+          "type": "text",
+          "text": "Synthetic appraisal excerpt, page 2 (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-appraisal-excerpt.html)\nGross living area (above grade) | 1,100 sq ft\nBasement | Partial, 264 sq ft finished (family room); not included in gross living area"
+        }
+      ]
+    },
+    {
+      "name": "test_living_area",
+      "arguments": {
+        "acct": "17020093997",
+        "living_area_sqft": 1364
+      },
+      "widget_confirmation_receipt": "present, omitted from evidence",
+      "structuredContent": {
+        "evidence": null,
+        "scenario": {
+          "ok": false,
+          "error": "confirmation_required",
+          "message": "Confirm an alternative living area in the Second Look card before running a scenario."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Confirm an alternative living area in the Second Look card before running a scenario."
+        }
+      ]
+    },
+    {
+      "name": "test_living_area",
+      "arguments": {
+        "acct": "17020093997",
+        "living_area_sqft": 1100
+      },
+      "widget_confirmation_receipt": "present, omitted from evidence",
+      "structuredContent": {
+        "evidence": {
+          "ok": true,
+          "contract": "second-look/evidence@1",
+          "model_version": "avm-a-2026-12-05",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "parcel": {
+            "acct": "17020093997",
+            "addr": "7113 SUNRISE DR",
+            "lat": 38.95937,
+            "lon": -76.89141,
+            "use": "Residential (R)",
+            "year_built": 1974,
+            "sqft": 1364,
+            "land_sqft": 11710,
+            "assess_cur": 446900,
+            "assess_prior": 446900,
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900,
+            "ratio": 1.0078,
+            "flag": 1,
+            "sdat_url": "https://sdat.dat.maryland.gov/RealProperty/Pages/viewdetails.aspx?County=17&SearchType=ACCT&District=02&AccountNumber=0093997",
+            "val_date": "2024-01-01",
+            "zip": "20706",
+            "city": "LANHAM",
+            "display_addr": "7113 Sunrise Dr"
+          },
+          "unsupported": null,
+          "valuation": {
+            "state_full_cash_value": 446900,
+            "val_date": "2024-01-01",
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900,
+            "interval": "80% split-conformal interval; covered 82.9% of 2026 test sales",
+            "ratio": 1.0078,
+            "flag": 1,
+            "flag_meaning": "Worth a look: state value above 98.5% of the model. In 2026 test sales, 59% of homes flagged at this level or higher had a state value above their sale price (base rate 32%).",
+            "prior_phased_in_assessment": 446900
+          },
+          "verdict": {
+            "level": "worth_a_look",
+            "headline": "A close call, and the sales lean the state's way",
+            "plain": "The state's value, $446,900, is 1% above Second Look's estimate of $443,500, inside the likely range ($379,700 to $517,900). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes. But the 5 nearby sales point the other way: their median is $459,000, $12,100 above the state's value. On value alone an appeal would be hard to argue; a wrong fact on the record (test it with your own living area, and ask the assessor to correct it) is a stronger reason.",
+            "position": 1.0076662908680947,
+            "sales_say": "higher",
+            "caveats": []
+          },
+          "comps": [
+            {
+              "letter": "A",
+              "addr": "6304 MARTINS TER",
+              "lat": 38.96507,
+              "lon": -76.89217,
+              "sale_price": 469000,
+              "sale_date": "2026-08-14",
+              "price_at_val_date": 465200,
+              "index_factor": 0.9919436410435789,
+              "sqft": 1303,
+              "year_built": 1964,
+              "distance_km": 0.64,
+              "sqft_diff_pct": -4,
+              "year_diff": -10,
+              "months_from_val_date": 31.4,
+              "reasons": [
+                "0.4 mi away",
+                "About the same size",
+                "Built 10 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "B",
+              "addr": "7308 FINNS LN",
+              "lat": 38.96032,
+              "lon": -76.88684,
+              "sale_price": 381000,
+              "sale_date": "2026-10-27",
+              "price_at_val_date": 374100,
+              "index_factor": 0.9818365342144465,
+              "sqft": 1124,
+              "year_built": 1953,
+              "distance_km": 0.41,
+              "sqft_diff_pct": -18,
+              "year_diff": -21,
+              "months_from_val_date": 33.8,
+              "reasons": [
+                "0.3 mi away",
+                "18% smaller",
+                "Built 21 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "C",
+              "addr": "7402 LOIS LN",
+              "lat": 38.96278,
+              "lon": -76.88416,
+              "sale_price": 460000,
+              "sale_date": "2026-01-09",
+              "price_at_val_date": 446900,
+              "index_factor": 0.9716046735760063,
+              "sqft": 1452,
+              "year_built": 1961,
+              "distance_km": 0.73,
+              "sqft_diff_pct": 6,
+              "year_diff": -13,
+              "months_from_val_date": 24.3,
+              "reasons": [
+                "0.5 mi away",
+                "6% larger",
+                "Built 13 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "D",
+              "addr": "7106 PATTERSON ST",
+              "lat": 38.95893,
+              "lon": -76.89061,
+              "sale_price": 469900,
+              "sale_date": "2026-06-22",
+              "price_at_val_date": 459000,
+              "index_factor": 0.9768438793508276,
+              "sqft": 950,
+              "year_built": 1961,
+              "distance_km": 0.08,
+              "sqft_diff_pct": -30,
+              "year_diff": -13,
+              "months_from_val_date": 29.7,
+              "reasons": [
+                "On or next to your street",
+                "30% smaller",
+                "Built 13 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "E",
+              "addr": "7115 LOIS LN",
+              "lat": 38.96641,
+              "lon": -76.88819,
+              "sale_price": 489000,
+              "sale_date": "2025-09-25",
+              "price_at_val_date": 476200,
+              "index_factor": 0.9737923954634908,
+              "sqft": 1432,
+              "year_built": 1965,
+              "distance_km": 0.83,
+              "sqft_diff_pct": 5,
+              "year_diff": -9,
+              "months_from_val_date": 20.8,
+              "reasons": [
+                "0.5 mi away",
+                "About the same size",
+                "Built 9 years earlier"
+              ],
+              "use": "Residential (R)"
+            }
+          ],
+          "comp_check": {
+            "used": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "excluded": [],
+            "n": 5,
+            "median_price_at_val_date": 459000,
+            "state_minus_median": -12100,
+            "sparse": false,
+            "note": "Median of 5 nearby sales, each moved to the valuation date with the county price index."
+          },
+          "routes": {
+            "as_of": "2026-12-05",
+            "cycle": {
+              "reassessed_for": "2027-01-01",
+              "season_reassessment": "2027-01-01",
+              "area": "Area 3",
+              "area_quote": "Area 3 Assessment effective January 1, 2024, and is reassessed again January 1, 2027",
+              "area_quote_note": null
+            },
+            "primary": "notice_appeal",
+            "steps": [
+              {
+                "id": "notice_appeal",
+                "name": "Appeal your reassessment notice",
+                "status": "needs_fact",
+                "deadline": null,
+                "deadline_label": "45 days from the date printed on your notice",
+                "days_left": null,
+                "rule_quote": "Appeals must be filed within 45 days of the notice date.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "File online with the control number on your notice, or mail the appeal form that came with it to the assessment office.",
+                "form_url": null,
+                "file_url": "https://assessmentappeals.dat.maryland.gov/start.aspx",
+                "caution": "Homes in Area 3 are reassessed for January 1, 2027. The new values are not public yet, so this page compares your current (January 1, 2024) value."
+              },
+              {
+                "id": "petition_for_review",
+                "name": "File a Petition for Review",
+                "status": "possible",
+                "deadline": "2028-01-03",
+                "deadline_label": "Monday, January 3, 2028",
+                "days_left": 394,
+                "rule_quote": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
+                "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf",
+                "file_url": null,
+                "caution": "Not for 2027: this home is reassessed for January 1, 2027, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: \"If you fail to respond to a Notice of Assessment within the required time frame, you may file a petition for the following year.\""
+              },
+              {
+                "id": "error_review",
+                "name": "Ask the assessor to correct a record error",
+                "status": "possible",
+                "deadline": null,
+                "deadline_label": "SDAT's page states no deadline for this. Raise it now, alongside any appeal.",
+                "days_left": null,
+                "rule_quote": "To require the Department to review and correct any measurement, mathematical, clerical, or other technical error used in the valuation of the property.",
+                "rule_source": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx",
+                "how": "If the record has a fact wrong (living area, bathrooms, a finished basement that isn't), write to or call the assessment office with your evidence and your account number. If you are also appealing, put the same evidence in the appeal.",
+                "form_url": null,
+                "file_url": null,
+                "caution": null
+              }
+            ],
+            "ask": {
+              "fact": "notice_date",
+              "question": "What date is printed on your assessment notice?"
+            },
+            "conflicts": [],
+            "office": {
+              "name": "Prince George's County assessment office (SDAT)",
+              "address": "14735 Main Street, Suite 356B, Upper Marlboro, MD 20772",
+              "phone": "(301) 952-2500",
+              "hours": "8:30 to 4:30",
+              "source": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          },
+          "tax": {
+            "excess_value": 3400,
+            "est_tax_per_year": 38,
+            "rate_per_100": 1.112,
+            "assumptions": "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal."
+          },
+          "sources": [
+            {
+              "label": "SDAT Real Property data, Maryland Open Data w3eb-4mzd",
+              "url": "https://opendata.maryland.gov/resource/w3eb-4mzd.csv"
+            },
+            {
+              "label": "SDAT Assessment Appeal Process",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx"
+            },
+            {
+              "label": "SDAT Property Owner's Bill of Rights",
+              "url": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx"
+            },
+            {
+              "label": "SDAT Prince George's County reassessment areas",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          ]
+        },
+        "scenario": {
+          "contract": "second-look/scenario@1",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "ok": true,
+          "model_version": "avm-a-2026-12-05",
+          "acct": "17020093997",
+          "addr": "7113 SUNRISE DR",
+          "val_date": "2024-01-01",
+          "changed_field": "living_area_sqft",
+          "record": {
+            "living_area_sqft": 1364,
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900
+          },
+          "scenario": {
+            "living_area_sqft": 1100,
+            "model_value": 417300,
+            "model_lo": 357300,
+            "model_hi": 487300
+          },
+          "change": {
+            "value": -26200,
+            "pct": -5.9
+          },
+          "baseline_matches_published": true,
+          "state_value": {
+            "full_cash_value": 446900,
+            "val_date": "2024-01-01",
+            "note": "The state's assessment does not change in a scenario. Only Second Look's estimate is recomputed."
+          },
+          "gap": {
+            "state_minus_record": 3400,
+            "state_minus_scenario": 29600,
+            "state_above_record_range": false,
+            "state_above_scenario_range": false
+          },
+          "reading": {
+            "size": "material",
+            "text": "A material move. If your measurement is right, the record overstates this home: that belongs in your appeal and in a request to correct the record.",
+            "route_hint": "error_review"
+          },
+          "warnings": [],
+          "label": "Scenario: Second Look's model re-run with one input changed. Not an appraisal and not a new assessment."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Show the scenario card and quote its label, reading and warnings as given."
+        }
+      ]
+    },
+    {
+      "name": "find_home",
+      "arguments": {
+        "q": "5010 Edgewood Rd"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "search": {
+          "ok": true,
+          "query": "5010 Edgewood Rd",
+          "parsed": {
+            "number": "5010",
+            "unit": null,
+            "tokens": [
+              "EDGEWOOD",
+              "RD"
+            ],
+            "zip": null
+          },
+          "streets": [
+            {
+              "street": "EDGEWOOD RD",
+              "zip": "20740",
+              "city": "COLLEGE PARK",
+              "parcels": 93
+            }
+          ],
+          "candidates": [
+            {
+              "acct": "17010004275",
+              "addr": "5010 EDGEWOOD RD",
+              "zip": "20740",
+              "use": "Residential (R)",
+              "city": "COLLEGE PARK"
+            }
+          ],
+          "outside": false,
+          "more": false,
+          "note": null
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Ask the user to confirm this home."
+        }
+      ]
+    },
+    {
+      "name": "test_living_area",
+      "arguments": {
+        "acct": "17010004275",
+        "living_area_sqft": 760
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "evidence": null,
+        "scenario": {
+          "ok": false,
+          "error": "confirmation_required",
+          "message": "Confirm an alternative living area in the Second Look card before running a scenario."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Confirm an alternative living area in the Second Look card before running a scenario."
+        }
+      ]
+    },
+    {
+      "name": "check_home",
+      "arguments": {
+        "acct": "17010004275",
+        "zip": "20740"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "evidence": {
+          "ok": true,
+          "contract": "second-look/evidence@1",
+          "model_version": "avm-a-2026-12-05",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "parcel": {
+            "acct": "17010004275",
+            "addr": "5010 EDGEWOOD RD",
+            "lat": 39.01629,
+            "lon": -76.91929,
+            "use": "Residential (R)",
+            "year_built": 1948,
+            "sqft": 816,
+            "land_sqft": 5500,
+            "assess_cur": 430900,
+            "assess_prior": 391967,
+            "model_value": 422100,
+            "model_lo": 361500,
+            "model_hi": 493000,
+            "ratio": 1.0208,
+            "flag": 1,
+            "sdat_url": "https://sdat.dat.maryland.gov/RealProperty/Pages/viewdetails.aspx?County=17&SearchType=ACCT&District=01&AccountNumber=0004275",
+            "val_date": "2026-01-01",
+            "zip": "20740",
+            "city": "COLLEGE PARK",
+            "display_addr": "5010 Edgewood Rd"
+          },
+          "unsupported": null,
+          "valuation": {
+            "state_full_cash_value": 430900,
+            "val_date": "2026-01-01",
+            "model_value": 422100,
+            "model_lo": 361500,
+            "model_hi": 493000,
+            "interval": "80% split-conformal interval; covered 82.9% of 2026 test sales",
+            "ratio": 1.0208,
+            "flag": 1,
+            "flag_meaning": "Worth a look: state value above 98.5% of the model. In 2026 test sales, 59% of homes flagged at this level or higher had a state value above their sale price (base rate 32%).",
+            "prior_phased_in_assessment": 391967
+          },
+          "verdict": {
+            "level": "worth_a_look",
+            "headline": "Worth a closer look",
+            "plain": "The state's value, $430,900, is 2% above Second Look's estimate of $422,100, inside the likely range ($361,500 to $493,000). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes. The 5 nearby sales also come in lower: their median is $418,300, $12,600 under the state's value.",
+            "position": 1.0208481402511254,
+            "sales_say": "lower",
+            "caveats": []
+          },
+          "comps": [
+            {
+              "letter": "A",
+              "addr": "5013 MINEOLA RD",
+              "lat": 39.01514,
+              "lon": -76.9188,
+              "sale_price": 475000,
+              "sale_date": "2026-06-16",
+              "price_at_val_date": 477000,
+              "index_factor": 1.004121376181932,
+              "sqft": 816,
+              "year_built": 1950,
+              "distance_km": 0.13,
+              "sqft_diff_pct": 0,
+              "year_diff": 2,
+              "months_from_val_date": 5.5,
+              "reasons": [
+                "On or next to your street",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "B",
+              "addr": "5015 MUSKOGEE ST",
+              "lat": 39.01293,
+              "lon": -76.91995,
+              "sale_price": 460000,
+              "sale_date": "2026-10-22",
+              "price_at_val_date": 465400,
+              "index_factor": 1.0117370756264976,
+              "sqft": 816,
+              "year_built": 1950,
+              "distance_km": 0.38,
+              "sqft_diff_pct": 0,
+              "year_diff": 2,
+              "months_from_val_date": 9.7,
+              "reasons": [
+                "0.2 mi away",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "C",
+              "addr": "5021 NANTUCKET RD",
+              "lat": 39.01657,
+              "lon": -76.91832,
+              "sale_price": 420000,
+              "sale_date": "2026-05-19",
+              "price_at_val_date": 418300,
+              "index_factor": 0.9960170000536275,
+              "sqft": 852,
+              "year_built": 1948,
+              "distance_km": 0.09,
+              "sqft_diff_pct": 4,
+              "year_diff": 0,
+              "months_from_val_date": 4.5,
+              "reasons": [
+                "On or next to your street",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "D",
+              "addr": "5006 EDGEWOOD RD",
+              "lat": 39.01629,
+              "lon": -76.91969,
+              "sale_price": 395000,
+              "sale_date": "2025-10-29",
+              "price_at_val_date": 394600,
+              "index_factor": 0.9990602081840384,
+              "sqft": 816,
+              "year_built": 1948,
+              "distance_km": 0.03,
+              "sqft_diff_pct": 0,
+              "year_diff": 0,
+              "months_from_val_date": -2.1,
+              "reasons": [
+                "On or next to your street",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "E",
+              "addr": "9748 52ND AVE",
+              "lat": 39.01431,
+              "lon": -76.91456,
+              "sale_price": 285000,
+              "sale_date": "2026-07-08",
+              "price_at_val_date": 288000,
+              "index_factor": 1.0105353348918071,
+              "sqft": 816,
+              "year_built": 1950,
+              "distance_km": 0.46,
+              "sqft_diff_pct": 0,
+              "year_diff": 2,
+              "months_from_val_date": 6.2,
+              "reasons": [
+                "0.3 mi away",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            }
+          ],
+          "comp_check": {
+            "used": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "excluded": [],
+            "n": 5,
+            "median_price_at_val_date": 418300,
+            "state_minus_median": 12600,
+            "sparse": false,
+            "note": "Median of 5 nearby sales, each moved to the valuation date with the county price index."
+          },
+          "routes": {
+            "as_of": "2026-12-05",
+            "cycle": {
+              "reassessed_for": "2029-01-01",
+              "season_reassessment": "2027-01-01",
+              "area": "Area 2",
+              "area_quote": "Area 2 Assessment effective January 1, 2023, and is reassessed again January 1, 2026",
+              "area_quote_note": "Quoted as SDAT's page states it today; the page has not been updated since that reassessment, so its dates are from the previous cycle. Use reassessed_for for this home's next reassessment."
+            },
+            "primary": "petition_for_review",
+            "steps": [
+              {
+                "id": "petition_for_review",
+                "name": "File a Petition for Review",
+                "status": "applies",
+                "deadline": "2027-01-04",
+                "deadline_label": "Monday, January 4, 2027",
+                "days_left": 30,
+                "rule_quote": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
+                "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf",
+                "file_url": null,
+                "caution": null
+              },
+              {
+                "id": "error_review",
+                "name": "Ask the assessor to correct a record error",
+                "status": "possible",
+                "deadline": null,
+                "deadline_label": "SDAT's page states no deadline for this. Raise it now, alongside any appeal.",
+                "days_left": null,
+                "rule_quote": "To require the Department to review and correct any measurement, mathematical, clerical, or other technical error used in the valuation of the property.",
+                "rule_source": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx",
+                "how": "If the record has a fact wrong (living area, bathrooms, a finished basement that isn't), write to or call the assessment office with your evidence and your account number. If you are also appealing, put the same evidence in the appeal.",
+                "form_url": null,
+                "file_url": null,
+                "caution": null
+              }
+            ],
+            "ask": {
+              "fact": null,
+              "question": null
+            },
+            "conflicts": [],
+            "office": {
+              "name": "Prince George's County assessment office (SDAT)",
+              "address": "14735 Main Street, Suite 356B, Upper Marlboro, MD 20772",
+              "phone": "(301) 952-2500",
+              "hours": "8:30 to 4:30",
+              "source": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          },
+          "tax": {
+            "excess_value": 8800,
+            "est_tax_per_year": 125,
+            "rate_per_100": 1.415,
+            "assumptions": "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal."
+          },
+          "sources": [
+            {
+              "label": "SDAT Real Property data, Maryland Open Data w3eb-4mzd",
+              "url": "https://opendata.maryland.gov/resource/w3eb-4mzd.csv"
+            },
+            {
+              "label": "SDAT Assessment Appeal Process",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx"
+            },
+            {
+              "label": "SDAT Property Owner's Bill of Rights",
+              "url": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx"
+            },
+            {
+              "label": "SDAT Prince George's County reassessment areas",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          ]
+        },
+        "scenario": null
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Show the card. Use the API’s question and conflicts as given. Independent estimate, not an appraisal or legal or tax advice."
+        }
+      ]
+    },
+    {
+      "name": "test_living_area",
+      "arguments": {
+        "acct": "17010004275",
+        "living_area_sqft": 760
+      },
+      "widget_confirmation_receipt": "present, omitted from evidence",
+      "structuredContent": {
+        "evidence": {
+          "ok": true,
+          "contract": "second-look/evidence@1",
+          "model_version": "avm-a-2026-12-05",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "parcel": {
+            "acct": "17010004275",
+            "addr": "5010 EDGEWOOD RD",
+            "lat": 39.01629,
+            "lon": -76.91929,
+            "use": "Residential (R)",
+            "year_built": 1948,
+            "sqft": 816,
+            "land_sqft": 5500,
+            "assess_cur": 430900,
+            "assess_prior": 391967,
+            "model_value": 422100,
+            "model_lo": 361500,
+            "model_hi": 493000,
+            "ratio": 1.0208,
+            "flag": 1,
+            "sdat_url": "https://sdat.dat.maryland.gov/RealProperty/Pages/viewdetails.aspx?County=17&SearchType=ACCT&District=01&AccountNumber=0004275",
+            "val_date": "2026-01-01",
+            "zip": "20740",
+            "city": "COLLEGE PARK",
+            "display_addr": "5010 Edgewood Rd"
+          },
+          "unsupported": null,
+          "valuation": {
+            "state_full_cash_value": 430900,
+            "val_date": "2026-01-01",
+            "model_value": 422100,
+            "model_lo": 361500,
+            "model_hi": 493000,
+            "interval": "80% split-conformal interval; covered 82.9% of 2026 test sales",
+            "ratio": 1.0208,
+            "flag": 1,
+            "flag_meaning": "Worth a look: state value above 98.5% of the model. In 2026 test sales, 59% of homes flagged at this level or higher had a state value above their sale price (base rate 32%).",
+            "prior_phased_in_assessment": 391967
+          },
+          "verdict": {
+            "level": "worth_a_look",
+            "headline": "Worth a closer look",
+            "plain": "The state's value, $430,900, is 2% above Second Look's estimate of $422,100, inside the likely range ($361,500 to $493,000). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes. The 5 nearby sales also come in lower: their median is $418,300, $12,600 under the state's value.",
+            "position": 1.0208481402511254,
+            "sales_say": "lower",
+            "caveats": []
+          },
+          "comps": [
+            {
+              "letter": "A",
+              "addr": "5013 MINEOLA RD",
+              "lat": 39.01514,
+              "lon": -76.9188,
+              "sale_price": 475000,
+              "sale_date": "2026-06-16",
+              "price_at_val_date": 477000,
+              "index_factor": 1.004121376181932,
+              "sqft": 816,
+              "year_built": 1950,
+              "distance_km": 0.13,
+              "sqft_diff_pct": 0,
+              "year_diff": 2,
+              "months_from_val_date": 5.5,
+              "reasons": [
+                "On or next to your street",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "B",
+              "addr": "5015 MUSKOGEE ST",
+              "lat": 39.01293,
+              "lon": -76.91995,
+              "sale_price": 460000,
+              "sale_date": "2026-10-22",
+              "price_at_val_date": 465400,
+              "index_factor": 1.0117370756264976,
+              "sqft": 816,
+              "year_built": 1950,
+              "distance_km": 0.38,
+              "sqft_diff_pct": 0,
+              "year_diff": 2,
+              "months_from_val_date": 9.7,
+              "reasons": [
+                "0.2 mi away",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "C",
+              "addr": "5021 NANTUCKET RD",
+              "lat": 39.01657,
+              "lon": -76.91832,
+              "sale_price": 420000,
+              "sale_date": "2026-05-19",
+              "price_at_val_date": 418300,
+              "index_factor": 0.9960170000536275,
+              "sqft": 852,
+              "year_built": 1948,
+              "distance_km": 0.09,
+              "sqft_diff_pct": 4,
+              "year_diff": 0,
+              "months_from_val_date": 4.5,
+              "reasons": [
+                "On or next to your street",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "D",
+              "addr": "5006 EDGEWOOD RD",
+              "lat": 39.01629,
+              "lon": -76.91969,
+              "sale_price": 395000,
+              "sale_date": "2025-10-29",
+              "price_at_val_date": 394600,
+              "index_factor": 0.9990602081840384,
+              "sqft": 816,
+              "year_built": 1948,
+              "distance_km": 0.03,
+              "sqft_diff_pct": 0,
+              "year_diff": 0,
+              "months_from_val_date": -2.1,
+              "reasons": [
+                "On or next to your street",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "E",
+              "addr": "9748 52ND AVE",
+              "lat": 39.01431,
+              "lon": -76.91456,
+              "sale_price": 285000,
+              "sale_date": "2026-07-08",
+              "price_at_val_date": 288000,
+              "index_factor": 1.0105353348918071,
+              "sqft": 816,
+              "year_built": 1950,
+              "distance_km": 0.46,
+              "sqft_diff_pct": 0,
+              "year_diff": 2,
+              "months_from_val_date": 6.2,
+              "reasons": [
+                "0.3 mi away",
+                "About the same size",
+                "Built the same era"
+              ],
+              "use": "Residential (R)"
+            }
+          ],
+          "comp_check": {
+            "used": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "excluded": [],
+            "n": 5,
+            "median_price_at_val_date": 418300,
+            "state_minus_median": 12600,
+            "sparse": false,
+            "note": "Median of 5 nearby sales, each moved to the valuation date with the county price index."
+          },
+          "routes": {
+            "as_of": "2026-12-05",
+            "cycle": {
+              "reassessed_for": "2029-01-01",
+              "season_reassessment": "2027-01-01",
+              "area": "Area 2",
+              "area_quote": "Area 2 Assessment effective January 1, 2023, and is reassessed again January 1, 2026",
+              "area_quote_note": "Quoted as SDAT's page states it today; the page has not been updated since that reassessment, so its dates are from the previous cycle. Use reassessed_for for this home's next reassessment."
+            },
+            "primary": "petition_for_review",
+            "steps": [
+              {
+                "id": "petition_for_review",
+                "name": "File a Petition for Review",
+                "status": "applies",
+                "deadline": "2027-01-04",
+                "deadline_label": "Monday, January 4, 2027",
+                "days_left": 30,
+                "rule_quote": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
+                "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf",
+                "file_url": null,
+                "caution": null
+              },
+              {
+                "id": "error_review",
+                "name": "Ask the assessor to correct a record error",
+                "status": "possible",
+                "deadline": null,
+                "deadline_label": "SDAT's page states no deadline for this. Raise it now, alongside any appeal.",
+                "days_left": null,
+                "rule_quote": "To require the Department to review and correct any measurement, mathematical, clerical, or other technical error used in the valuation of the property.",
+                "rule_source": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx",
+                "how": "If the record has a fact wrong (living area, bathrooms, a finished basement that isn't), write to or call the assessment office with your evidence and your account number. If you are also appealing, put the same evidence in the appeal.",
+                "form_url": null,
+                "file_url": null,
+                "caution": null
+              }
+            ],
+            "ask": {
+              "fact": null,
+              "question": null
+            },
+            "conflicts": [],
+            "office": {
+              "name": "Prince George's County assessment office (SDAT)",
+              "address": "14735 Main Street, Suite 356B, Upper Marlboro, MD 20772",
+              "phone": "(301) 952-2500",
+              "hours": "8:30 to 4:30",
+              "source": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          },
+          "tax": {
+            "excess_value": 8800,
+            "est_tax_per_year": 125,
+            "rate_per_100": 1.415,
+            "assumptions": "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal."
+          },
+          "sources": [
+            {
+              "label": "SDAT Real Property data, Maryland Open Data w3eb-4mzd",
+              "url": "https://opendata.maryland.gov/resource/w3eb-4mzd.csv"
+            },
+            {
+              "label": "SDAT Assessment Appeal Process",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx"
+            },
+            {
+              "label": "SDAT Property Owner's Bill of Rights",
+              "url": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx"
+            },
+            {
+              "label": "SDAT Prince George's County reassessment areas",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          ]
+        },
+        "scenario": {
+          "contract": "second-look/scenario@1",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "ok": true,
+          "model_version": "avm-a-2026-12-05",
+          "acct": "17010004275",
+          "addr": "5010 EDGEWOOD RD",
+          "val_date": "2026-01-01",
+          "changed_field": "living_area_sqft",
+          "record": {
+            "living_area_sqft": 816,
+            "model_value": 422100,
+            "model_lo": 361500,
+            "model_hi": 493000
+          },
+          "scenario": {
+            "living_area_sqft": 760,
+            "model_value": 422900,
+            "model_lo": 362100,
+            "model_hi": 493900
+          },
+          "change": {
+            "value": 800,
+            "pct": 0.2
+          },
+          "baseline_matches_published": true,
+          "state_value": {
+            "full_cash_value": 430900,
+            "val_date": "2026-01-01",
+            "note": "The state's assessment does not change in a scenario. Only Second Look's estimate is recomputed."
+          },
+          "gap": {
+            "state_minus_record": 8800,
+            "state_minus_scenario": 8000,
+            "state_above_record_range": false,
+            "state_above_scenario_range": false
+          },
+          "reading": {
+            "size": "small",
+            "text": "A small move: on its own, this fact is unlikely to change the picture.",
+            "route_hint": null
+          },
+          "warnings": [
+            "The estimate moved the other way from the size change (smaller home, higher estimate). The model is built from many homes at once, so a change this size can land on either side; don't read the direction as evidence."
+          ],
+          "label": "Scenario: Second Look's model re-run with one input changed. Not an appraisal and not a new assessment."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Show the scenario card and quote its label, reading and warnings as given."
+        }
+      ]
+    },
+    {
+      "name": "find_home",
+      "arguments": {
+        "q": "6100 Westchester Park Dr"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "search": {
+          "ok": true,
+          "query": "6100 Westchester Park Dr",
+          "parsed": {
+            "number": "6100",
+            "unit": null,
+            "tokens": [
+              "WESTCHESTER",
+              "PARK",
+              "DR"
+            ],
+            "zip": null
+          },
+          "streets": [
+            {
+              "street": "WESTCHESTER PARK DR",
+              "zip": "20740",
+              "city": "COLLEGE PARK",
+              "parcels": 624
+            },
+            {
+              "street": "WESTCHESTER PARK DR",
+              "zip": "20770",
+              "city": "GREENBELT",
+              "parcels": 2
+            },
+            {
+              "street": "WESTCHESTER PARK DR",
+              "zip": "20743",
+              "city": "CAPITOL HEIGHTS",
+              "parcels": 1
+            }
+          ],
+          "candidates": [
+            {
+              "acct": "17212390136",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 804",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212390151",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 1004",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212390557",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 1706",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212390672",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 1407",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212390763",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 708",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212390797",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 1008",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212390920",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 809",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212391035",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 410",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212391571",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 1613",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            },
+            {
+              "acct": "17212392140",
+              "addr": "6100 WESTCHESTER PARK DR UNIT 1717",
+              "zip": "20740",
+              "use": "Residential Condominium (U)",
+              "city": "COLLEGE PARK"
+            }
+          ],
+          "outside": false,
+          "more": true,
+          "note": "This address has several units. Add your unit number (for example \"6100 westchester park dr 507\")."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Ask which home the user means."
+        }
+      ]
+    },
+    {
+      "name": "find_home",
+      "arguments": {
+        "q": "1600 Pennsylvania Ave NW, Washington DC 20500"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "search": {
+          "ok": true,
+          "query": "1600 Pennsylvania Ave NW, Washington DC 20500",
+          "parsed": {
+            "number": "1600",
+            "unit": null,
+            "tokens": [
+              "PENNSYLVANIA",
+              "AVE",
+              "NW",
+              "WASHINGTON",
+              "DC"
+            ],
+            "zip": "20500"
+          },
+          "streets": [],
+          "candidates": [],
+          "outside": true,
+          "more": false,
+          "note": "That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only."
+        }
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only."
+        }
+      ]
+    },
+    {
+      "name": "check_home",
+      "arguments": {
+        "acct": "17020093997",
+        "zip": "20706",
+        "notice_date": "bad-date"
+      },
+      "widget_confirmation_receipt": "absent",
+      "structuredContent": {
+        "evidence": {
+          "ok": true,
+          "contract": "second-look/evidence@1",
+          "model_version": "avm-a-2026-12-05",
+          "data_vintage": "SDAT open data pulled 2026-12-05 (rows updated 2026-12-04)",
+          "parcel": {
+            "acct": "17020093997",
+            "addr": "7113 SUNRISE DR",
+            "lat": 38.95937,
+            "lon": -76.89141,
+            "use": "Residential (R)",
+            "year_built": 1974,
+            "sqft": 1364,
+            "land_sqft": 11710,
+            "assess_cur": 446900,
+            "assess_prior": 446900,
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900,
+            "ratio": 1.0078,
+            "flag": 1,
+            "sdat_url": "https://sdat.dat.maryland.gov/RealProperty/Pages/viewdetails.aspx?County=17&SearchType=ACCT&District=02&AccountNumber=0093997",
+            "val_date": "2024-01-01",
+            "zip": "20706",
+            "city": "LANHAM",
+            "display_addr": "7113 Sunrise Dr"
+          },
+          "unsupported": null,
+          "valuation": {
+            "state_full_cash_value": 446900,
+            "val_date": "2024-01-01",
+            "model_value": 443500,
+            "model_lo": 379700,
+            "model_hi": 517900,
+            "interval": "80% split-conformal interval; covered 82.9% of 2026 test sales",
+            "ratio": 1.0078,
+            "flag": 1,
+            "flag_meaning": "Worth a look: state value above 98.5% of the model. In 2026 test sales, 59% of homes flagged at this level or higher had a state value above their sale price (base rate 32%).",
+            "prior_phased_in_assessment": 446900
+          },
+          "verdict": {
+            "level": "worth_a_look",
+            "headline": "A close call, and the sales lean the state's way",
+            "plain": "The state's value, $446,900, is 1% above Second Look's estimate of $443,500, inside the likely range ($379,700 to $517,900). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes. But the 5 nearby sales point the other way: their median is $459,000, $12,100 above the state's value. On value alone an appeal would be hard to argue; a wrong fact on the record (test it with your own living area, and ask the assessor to correct it) is a stronger reason.",
+            "position": 1.0076662908680947,
+            "sales_say": "higher",
+            "caveats": []
+          },
+          "comps": [
+            {
+              "letter": "A",
+              "addr": "6304 MARTINS TER",
+              "lat": 38.96507,
+              "lon": -76.89217,
+              "sale_price": 469000,
+              "sale_date": "2026-08-14",
+              "price_at_val_date": 465200,
+              "index_factor": 0.9919436410435789,
+              "sqft": 1303,
+              "year_built": 1964,
+              "distance_km": 0.64,
+              "sqft_diff_pct": -4,
+              "year_diff": -10,
+              "months_from_val_date": 31.4,
+              "reasons": [
+                "0.4 mi away",
+                "About the same size",
+                "Built 10 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "B",
+              "addr": "7308 FINNS LN",
+              "lat": 38.96032,
+              "lon": -76.88684,
+              "sale_price": 381000,
+              "sale_date": "2026-10-27",
+              "price_at_val_date": 374100,
+              "index_factor": 0.9818365342144465,
+              "sqft": 1124,
+              "year_built": 1953,
+              "distance_km": 0.41,
+              "sqft_diff_pct": -18,
+              "year_diff": -21,
+              "months_from_val_date": 33.8,
+              "reasons": [
+                "0.3 mi away",
+                "18% smaller",
+                "Built 21 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "C",
+              "addr": "7402 LOIS LN",
+              "lat": 38.96278,
+              "lon": -76.88416,
+              "sale_price": 460000,
+              "sale_date": "2026-01-09",
+              "price_at_val_date": 446900,
+              "index_factor": 0.9716046735760063,
+              "sqft": 1452,
+              "year_built": 1961,
+              "distance_km": 0.73,
+              "sqft_diff_pct": 6,
+              "year_diff": -13,
+              "months_from_val_date": 24.3,
+              "reasons": [
+                "0.5 mi away",
+                "6% larger",
+                "Built 13 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "D",
+              "addr": "7106 PATTERSON ST",
+              "lat": 38.95893,
+              "lon": -76.89061,
+              "sale_price": 469900,
+              "sale_date": "2026-06-22",
+              "price_at_val_date": 459000,
+              "index_factor": 0.9768438793508276,
+              "sqft": 950,
+              "year_built": 1961,
+              "distance_km": 0.08,
+              "sqft_diff_pct": -30,
+              "year_diff": -13,
+              "months_from_val_date": 29.7,
+              "reasons": [
+                "On or next to your street",
+                "30% smaller",
+                "Built 13 years earlier"
+              ],
+              "use": "Residential (R)"
+            },
+            {
+              "letter": "E",
+              "addr": "7115 LOIS LN",
+              "lat": 38.96641,
+              "lon": -76.88819,
+              "sale_price": 489000,
+              "sale_date": "2025-09-25",
+              "price_at_val_date": 476200,
+              "index_factor": 0.9737923954634908,
+              "sqft": 1432,
+              "year_built": 1965,
+              "distance_km": 0.83,
+              "sqft_diff_pct": 5,
+              "year_diff": -9,
+              "months_from_val_date": 20.8,
+              "reasons": [
+                "0.5 mi away",
+                "About the same size",
+                "Built 9 years earlier"
+              ],
+              "use": "Residential (R)"
+            }
+          ],
+          "comp_check": {
+            "used": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "excluded": [],
+            "n": 5,
+            "median_price_at_val_date": 459000,
+            "state_minus_median": -12100,
+            "sparse": false,
+            "note": "Median of 5 nearby sales, each moved to the valuation date with the county price index."
+          },
+          "routes": {
+            "as_of": "2026-12-05",
+            "cycle": {
+              "reassessed_for": "2027-01-01",
+              "season_reassessment": "2027-01-01",
+              "area": "Area 3",
+              "area_quote": "Area 3 Assessment effective January 1, 2024, and is reassessed again January 1, 2027",
+              "area_quote_note": null
+            },
+            "primary": "notice_appeal",
+            "steps": [
+              {
+                "id": "notice_appeal",
+                "name": "Appeal your reassessment notice",
+                "status": "needs_fact",
+                "deadline": null,
+                "deadline_label": "45 days from the date printed on your notice",
+                "days_left": null,
+                "rule_quote": "Appeals must be filed within 45 days of the notice date.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "File online with the control number on your notice, or mail the appeal form that came with it to the assessment office.",
+                "form_url": null,
+                "file_url": "https://assessmentappeals.dat.maryland.gov/start.aspx",
+                "caution": "Homes in Area 3 are reassessed for January 1, 2027. The new values are not public yet, so this page compares your current (January 1, 2024) value."
+              },
+              {
+                "id": "petition_for_review",
+                "name": "File a Petition for Review",
+                "status": "possible",
+                "deadline": "2028-01-03",
+                "deadline_label": "Monday, January 3, 2028",
+                "days_left": 394,
+                "rule_quote": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+                "rule_source": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+                "how": "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
+                "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf",
+                "file_url": null,
+                "caution": "Not for 2027: this home is reassessed for January 1, 2027, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: \"If you fail to respond to a Notice of Assessment within the required time frame, you may file a petition for the following year.\""
+              },
+              {
+                "id": "error_review",
+                "name": "Ask the assessor to correct a record error",
+                "status": "possible",
+                "deadline": null,
+                "deadline_label": "SDAT's page states no deadline for this. Raise it now, alongside any appeal.",
+                "days_left": null,
+                "rule_quote": "To require the Department to review and correct any measurement, mathematical, clerical, or other technical error used in the valuation of the property.",
+                "rule_source": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx",
+                "how": "If the record has a fact wrong (living area, bathrooms, a finished basement that isn't), write to or call the assessment office with your evidence and your account number. If you are also appealing, put the same evidence in the appeal.",
+                "form_url": null,
+                "file_url": null,
+                "caution": null
+              }
+            ],
+            "ask": {
+              "fact": "notice_date",
+              "question": "What date is printed on your assessment notice?"
+            },
+            "conflicts": [
+              "The notice date isn't a real calendar date. Enter it as it is printed on the notice."
+            ],
+            "office": {
+              "name": "Prince George's County assessment office (SDAT)",
+              "address": "14735 Main Street, Suite 356B, Upper Marlboro, MD 20772",
+              "phone": "(301) 952-2500",
+              "hours": "8:30 to 4:30",
+              "source": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          },
+          "tax": {
+            "excess_value": 3400,
+            "est_tax_per_year": 38,
+            "rate_per_100": 1.112,
+            "assumptions": "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal."
+          },
+          "sources": [
+            {
+              "label": "SDAT Real Property data, Maryland Open Data w3eb-4mzd",
+              "url": "https://opendata.maryland.gov/resource/w3eb-4mzd.csv"
+            },
+            {
+              "label": "SDAT Assessment Appeal Process",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx"
+            },
+            {
+              "label": "SDAT Property Owner's Bill of Rights",
+              "url": "https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx"
+            },
+            {
+              "label": "SDAT Prince George's County reassessment areas",
+              "url": "https://dat.maryland.gov/realproperty/Pages/Prince-Georges-County-Reassessment-Areas.aspx"
+            }
+          ]
+        },
+        "scenario": null
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Show the card. Use the API’s question and conflicts as given. Independent estimate, not an appraisal or legal or tax advice."
+        },
+        {
+          "type": "text",
+          "text": "Synthetic living-area worksheet, measurement table (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-measurement.html)\nMain level | Above grade | 44 × 25 ft | 1,100 | Yes\nFamily room | Below grade, finished | 22 × 12 ft | 264 | No: SDAT lists finished basement separately"
+        },
+        {
+          "type": "text",
+          "text": "Synthetic appraisal excerpt, page 2 (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-appraisal-excerpt.html)\nGross living area (above grade) | 1,100 sq ft\nBasement | Partial, 264 sq ft finished (family room); not included in gross living area"
+        }
+      ]
+    }
+  ],
+  "outcome": "pass"
+}

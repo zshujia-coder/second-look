@@ -16,11 +16,11 @@
 
 # 4. Parity results
 
-Fixture-based MCP tests pass, including both scenarios, exact structured output, two source excerpts, and denial before a valid confirmation receipt. Live HTTPS evidence and the full expected-versus-observed table will be added after deployment.
+Fixture-based MCP tests pass, including both scenarios, exact structured output, two source excerpts, and denial before a valid confirmation receipt. The first deployed HTTPS test also passed and captured twelve calls. The evidence will be regenerated after the native widget fix. [HTTPS parity trace](../chatgpt-app/evidence/mcp-http-parity.json)
 
 # 5. Live ChatGPT run evidence
 
-The in-app browser now shows signed-in ChatGPT Plugins and the custom MCP registration form. Native recording awaits the deployed endpoint. [Exact evaluation prompts](../chatgpt-app/evidence/PROMPTS.md)
+Signed-in ChatGPT Work installed the personal plugin. Sunrise search and address confirmation, the two document citations, missing date, and an explicit widget click were observed. The scenario action succeeded, but a host globals refresh restored the baseline card. The integration retains the returned scenario on host updates and is being redeployed for native retest. The first prompt response also described an arithmetic relationship between document fields, so the model instructions now disallow such reasoning explicitly and the extracted rows omit room dimensions. [Exact evaluation prompts](../chatgpt-app/evidence/PROMPTS.md)
 
 # 6. Judge passes
 

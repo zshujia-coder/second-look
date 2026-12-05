@@ -11,6 +11,14 @@ const app = new App({ name: "Second Look card", version: "1.0.0" });
 let account;
 let receipt;
 let pending = false;
+let lastScenario = window.openai?.widgetState?.secondLookScenario;
+
+function isCurrent(scenario, evidence) {
+  return scenario?.ok === true && scenario.acct === evidence?.parcel?.acct &&
+    scenario.model_version === evidence.model_version && scenario.data_vintage === evidence.data_vintage &&
+    scenario.state_value.full_cash_value === evidence.valuation?.state_full_cash_value &&
+    scenario.val_date === evidence.valuation?.val_date;
+}
 
 function show(result) {
   const data = result?.structuredContent;
@@ -19,7 +27,8 @@ function show(result) {
     container.textContent = "The Second Look card could not load. Try opening the result again.";
     return;
   }
-  card.render(container, data);
+  const scenario = data.scenario ?? (isCurrent(lastScenario, data.evidence) ? lastScenario : null);
+  card.render(container, data.evidence && scenario ? { evidence: data.evidence, scenario } : data);
   const nextReceipt = result._meta?.[receiptKey];
   if (data.search || (data.evidence?.parcel?.acct && data.evidence.parcel.acct !== account)) {
     account = undefined;
@@ -32,7 +41,7 @@ function show(result) {
     receipt = nextReceipt;
     form.hidden = false;
   }
-  if (data.scenario?.ok) form.hidden = true;
+  if (scenario?.ok) form.hidden = true;
 }
 
 function showLegacy() {
@@ -69,10 +78,12 @@ form.addEventListener("submit", async (event) => {
       _meta: { [receiptKey]: receipt },
     });
     if (!result.structuredContent) throw new Error("The tool returned no result.");
-    show(result);
     const { evidence, scenario } = result.structuredContent;
+    if (scenario?.ok) lastScenario = scenario;
+    show(result);
     status.textContent = scenario?.ok ? "Scenario complete." : scenario?.message ?? "The scenario could not run.";
     if (scenario?.ok) {
+      window.openai?.setWidgetState?.({ secondLookScenario: scenario });
       await app.updateModelContext({ structuredContent: { evidence, scenario } }).catch(() => {});
     }
   } catch {

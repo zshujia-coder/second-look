@@ -18,6 +18,7 @@ test("MCP preserves values and requires a widget receipt before sending any scen
   const docs = {
     "/demo-docs/sunrise-dr-measurement.html": await source("sunrise-dr-measurement"),
     "/demo-docs/sunrise-dr-appraisal-excerpt.html": await source("sunrise-dr-appraisal-excerpt"),
+    "/demo-docs/edgewood-rd-measurement.html": await source("edgewood-rd-measurement"),
   };
   const urls = [];
   const fetcher = async (url) => {
@@ -58,7 +59,7 @@ test("MCP preserves values and requires a widget receipt before sending any scen
   assert.deepEqual(home.structuredContent, { evidence: cases["17020093997"].evidence, scenario: null });
   assert.match(home.content[1].text, /worksheet[\s\S]*1,100[\s\S]*264/);
   assert.match(home.content[2].text, /appraisal[\s\S]*1,100[\s\S]*264/);
-  assert.doesNotMatch(home.content.slice(1).map((c) => c.text).join(""), /\?sqft=|Why this document/);
+  assert.doesNotMatch(home.content.slice(1).map((c) => c.text).join(""), /\?sqft=|Why this document|44 × 25/);
   const receipt = home._meta[receiptKey];
   assert.ok(receipt);
   assert.doesNotMatch(JSON.stringify(home.structuredContent), /confirmation-receipt/);
@@ -76,6 +77,7 @@ test("MCP preserves values and requires a widget receipt before sending any scen
   assert.equal(parcelCall.searchParams.get("notice_date"), "2026-12-01");
 
   const edge = await call("check_home", { acct: "17010004275", zip: "20740" });
+  assert.match(edge.content[1].text, /interior[\s\S]*760/);
   const comparison = await call("test_living_area", { acct: "17010004275", living_area_sqft: 760 }, edge._meta[receiptKey]);
   assert.deepEqual(comparison.structuredContent, cases["17010004275"]);
   assert.match(comparison.structuredContent.scenario.warnings.join(" "), /moved the other way/);
