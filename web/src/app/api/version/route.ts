@@ -15,3 +15,8 @@ export function GET() {
     { headers: { "Cache-Control": "no-store" } },
   );
 }
+
+// any other method: a JSON error, like every other error from this API
+const methodNotAllowed = () =>
+  Response.json({ ok: false, error: "method_not_allowed", message: "Use GET." }, { status: 405, headers: { Allow: "GET" } });
+export { methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE };

@@ -150,11 +150,21 @@ export function runScenario(
       `The estimate moved the other way from the size change (${livingArea < parcel.sqft ? "smaller home, higher estimate" : "larger home, lower estimate"}). The model is built from many homes at once, so a change this size can land on either side; don't read the direction as evidence.`,
     );
   const size: "none" | "small" | "material" = dv === 0 ? "none" : Math.abs(pct) < 2 ? "small" : "material";
+  // a record that overstates the area by 10% or more is worth correcting whatever this model does: SDAT values
+  // the home with its own method, which may weigh living area differently. Below 10% the gap is often just
+  // interior versus exterior measuring (SDAT measures outside walls), so it isn't treated as an error.
+  const overstated = livingArea <= parcel.sqft * 0.9;
+  const flipped = dv !== 0 && Math.sign(dv) !== Math.sign(livingArea - parcel.sqft);
+  const stepNote = flipped
+    ? ""
+    : " Second Look's model works in steps: it groups similar homes, so nearby sizes can give the same estimate and a small change can land on either side.";
   const text =
-    size === "none"
-      ? "The model's estimate doesn't move for this change."
+    size !== "material" && overstated
+      ? `Second Look's model ${size === "none" ? "doesn't move" : "barely moves"} for this change.${stepNote} That doesn't settle it: SDAT values your home its own way, and a record that overstates your living area by ${Math.round((1 - livingArea / parcel.sqft) * 100)}% is still worth asking SDAT to correct.`
+      : size === "none"
+      ? `The model's estimate doesn't move for this change.${stepNote}`
       : size === "small"
-        ? "A small move: on its own, this fact is unlikely to change the picture."
+        ? `A small move: on its own, this fact is unlikely to change the picture.${stepNote}`
         : dv < 0
           ? `A material move. If your measurement is right, the record overstates this home: that belongs in your appeal and in a request to correct the record.${alt.hi < state ? " The state's value would sit above the whole scenario range." : ""}`
           : "A material move upward. If the record understates your home, correcting it would raise the estimate, not lower it.";
@@ -180,7 +190,7 @@ export function runScenario(
       state_above_record_range: state > base.hi,
       state_above_scenario_range: state > alt.hi,
     },
-    reading: { size, text, route_hint: size === "material" && dv < 0 ? "error_review" : null },
+    reading: { size, text, route_hint: (size === "material" && dv < 0) || overstated ? "error_review" : null },
     warnings,
     label: "Scenario: Second Look's model re-run with one input changed. Not an appraisal and not a new assessment.",
   };

@@ -42,4 +42,9 @@ describe("round-1 search fixes", () => {
     expect(looksOutside(parseQuery("1600 pennsylvania ave nw washington dc"))).toBe(true);
     expect(looksOutside(parseQuery("5010 edgewood rd college park"))).toBe(false);
   });
+  it("'#507' and '# 507' are read as units (judge 1 round 2)", () => {
+    expect(parseQuery("6100 westchester park dr #507").unit).toBe("507");
+    expect(parseQuery("6100 Westchester Park Dr # 507").unit).toBe("507");
+    expect(parseQuery("6100 Westchester Park Dr #507").tokens).toEqual(["WESTCHESTER", "PARK", "DR"]);
+  });
 });

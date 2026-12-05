@@ -40,6 +40,23 @@ describe("living-area scenario", () => {
       expect(r.warnings[0]).toMatch(/nothing changed/);
     }
   });
+  it("a record 10%+ too large points to a correction whatever the model does (judge 1 round 2)", () => {
+    const r = runScenario(M, p, F[p.acct], 700, MM);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.reading.route_hint).toBe("error_review");
+      expect(r.reading.text).toMatch(/correct/);
+    }
+  });
+  it("a 7% interior-vs-exterior gap is not called an error; the opposite move is warned about", () => {
+    const r = runScenario(M, p, F[p.acct], 760, MM);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.reading.route_hint).toBe(null);
+      expect(r.reading.size).toBe("small");
+      expect(r.warnings.join(" ")).toMatch(/other way/);
+    }
+  });
   it("only living area changes; state value fixed", () => {
     const r = runScenario(M, p, F[p.acct], 1200, MM);
     expect(r.ok && r.changed_field).toBe("living_area_sqft");

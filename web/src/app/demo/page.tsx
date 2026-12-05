@@ -17,6 +17,7 @@ const CASES = [
     zip: "20706",
     sqft: 1100,
     doc: "/demo-docs/sunrise-dr-measurement.html",
+    doc2: "/demo-docs/sunrise-dr-appraisal-excerpt.html",
     story:
       "The record says 1,364 sq ft. A made-up worksheet finds 1,100 sq ft above grade and a 264 sq ft finished room below grade, which SDAT lists separately.",
   },
@@ -92,7 +93,12 @@ export default function Demo() {
               ))}
               <p>
                 <Link href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>Open this scenario on the result page</Link> ·{" "}
-                <a href={c.doc}>Synthetic worksheet</a> · <a href={`/api/scenario?acct=${c.acct}&living_area_sqft=${c.sqft}`}>Raw API result</a>
+                <a href={c.doc}>Synthetic worksheet</a> ·{" "}
+                {"doc2" in c && (
+                  <>
+                    <a href={c.doc2}>Synthetic appraisal excerpt (second source)</a> ·{" "}
+                  </>
+                )} <a href={`/api/scenario?acct=${c.acct}&living_area_sqft=${c.sqft}`}>Raw API result</a>
               </p>
               <p className="muted">Baseline check: the model run on the unchanged record gives {$(r.record.model_value)}, the value published in the data ({r.baseline_matches_published ? "matches" : "does not match"}). Model {r.model_version}.</p>
             </section>

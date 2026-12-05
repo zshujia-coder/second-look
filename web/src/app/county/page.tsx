@@ -12,14 +12,20 @@ function readPublic<T>(f: string): T {
   return JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", f), "utf8")) as T;
 }
 
-const RAMP = ["#eef4f0", "#cfe2d8", "#a7c9b8", "#e9b48a", "#c9652f", "#9e2a17"];
+// sequential ramps, each one hue ordered light to dark: vermilion for "looks high", green for Homestead
+const RAMP_HIGH = ["#f8efe9", "#f0d6c6", "#e3b097", "#cf8160", "#b4532f", "#8a2a14"];
+const RAMP_HS = ["#eef4f0", "#d3e5db", "#acd0bd", "#7fb39c", "#4f8f76", "#2a6a52"];
+// ZIPs whose shares rest on too few homes, or whose "homes" are mostly land (very low median value)
+const THIN_N = 500;
+const THIN_MEDIAN = 50000;
+const isThin = (z: { n_residential: number; median_assessment: number | null }) => z.n_residential < THIN_N || (z.median_assessment ?? 0) < THIN_MEDIAN;
 function binOf(v: number, cuts: number[]) {
   let i = 0;
   while (i < cuts.length && v > cuts[i]) i++;
   return i;
 }
 
-function ZipMap({ geo, value, cuts, label, fmt, title }: { geo: Geo; value: Map<string, number | null>; cuts: number[]; label: string; fmt: (v: number) => string; title: string }) {
+function ZipMap({ geo, value, thin, ramp, cuts, label, fmt, title, id }: { geo: Geo; value: Map<string, number | null>; thin: Set<string>; ramp: string[]; cuts: number[]; label: string; fmt: (v: number) => string; title: string; id: string }) {
   const all = geo.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][])));
   // bounds over every vertex of every ring (polygon → rings → [lon, lat])
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
@@ -37,28 +43,40 @@ function ZipMap({ geo, value, cuts, label, fmt, title }: { geo: Geo; value: Map<
   const px = (lon: number) => ((lon - x0) / (x1 - x0)) * (W - 8) + 4;
   const py = (lat: number) => H - 4 - ((lat - y0) / (y1 - y0)) * (H - 8);
   return (
-    <figure style={{ margin: 0 }} className="plate">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. The table below lists every value.`}>
+    <figure style={{ margin: 0 }} className="plate zipmap" aria-labelledby={`zm-${id}`}>
+      <h3 id={`zm-${id}`} className="zipmap-title">
+        {title}
+      </h3>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. Hatched ZIPs have too little data to compare. The table below lists every value.`}>
+        <defs>
+          <pattern id={`hatch-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="#fff" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#c5d3cc" strokeWidth="2" />
+          </pattern>
+        </defs>
         {geo.features.map((f) => {
           const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][]);
           const v = value.get(f.properties.zip);
           const d = polys.map((poly) => poly.map((ring) => "M" + ring.map(([lon, lat]) => `${px(lon).toFixed(1)},${py(lat).toFixed(1)}`).join("L") + "Z").join("")).join("");
           return (
-            <path key={f.properties.zip} d={d} fill={v == null ? "#fff" : RAMP[binOf(v, cuts)]} stroke="#fff" strokeWidth={1}>
-              <title>{`${f.properties.zip}: ${v == null ? "not enough homes" : fmt(v)}`}</title>
+            <path key={f.properties.zip} d={d} fill={v == null || thin.has(f.properties.zip) ? `url(#hatch-${id})` : ramp[binOf(v, cuts)]} stroke="#fff" strokeWidth={1}>
+              <title>{`${f.properties.zip}: ${v == null ? "not enough homes" : fmt(v) + (thin.has(f.properties.zip) ? " (too little data to compare)" : "")}`}</title>
             </path>
           );
         })}
       </svg>
       <figcaption>
-        <b>{title}</b>
         <span className="legend" aria-hidden="true">
-          {RAMP.map((c, i) => (
+          {ramp.map((c, i) => (
             <span key={c}>
               <i style={{ background: c, borderRadius: 0, outline: "1px solid var(--green-hair)" }} />
-              {i === 0 ? `≤ ${fmt(cuts[0])}` : i === RAMP.length - 1 ? `> ${fmt(cuts[cuts.length - 1])}` : `${fmt(cuts[i - 1])} to ${fmt(cuts[i])}`}
+              {i === 0 ? `≤ ${fmt(cuts[0])}` : i === ramp.length - 1 ? `> ${fmt(cuts[cuts.length - 1])}` : `${fmt(cuts[i - 1])} to ${fmt(cuts[i])}`}
             </span>
           ))}
+          <span>
+            <i style={{ background: `repeating-linear-gradient(45deg, #fff 0 2px, #c5d3cc 2px 4px)`, borderRadius: 0, outline: "1px solid var(--green-hair)" }} />
+            Too little data
+          </span>
         </span>
         <span className="def" style={{ display: "block", marginTop: 6 }}>
           {label}
@@ -73,14 +91,12 @@ export default function County() {
   const geo = readPublic<Geo>("zips.geojson");
   const m = meta() as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   const hs = m.homestead;
-  const p = (v: number | null) => (v == null ? "n/a" : `${Math.round(v * 1000) / 10}%`);
+  const p = (v: number | null) => (v == null ? "n/a" : `${(v * 100).toFixed(1)}%`);
+  const thin = new Set(zips.filter(isThin).map((z) => z.zip));
   const flagMap = new Map(zips.map((z) => [z.zip, z.pct_flag2]));
   const hsMap = new Map(zips.map((z) => [z.zip, z.homestead_gap_share]));
-  // ZIPs with few Prince George's homes have unstable shares: rank them after the rest
-  const SMALL = 200;
-  const sorted = [...zips].sort(
-    (a, b) => Number(a.n_residential < SMALL) - Number(b.n_residential < SMALL) || (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0),
-  );
+  // thin-data ZIPs have unstable shares: rank them after the rest
+  const sorted = [...zips].sort((a, b) => Number(isThin(a)) - Number(isThin(b)) || (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0));
   return (
     <div className="wrap">
       <article className="prose" style={{ maxWidth: "none" }}>
@@ -91,16 +107,22 @@ export default function County() {
         </p>
         <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 32 }}>
           <ZipMap
+            id="flag"
             geo={geo}
             value={flagMap}
+            thin={thin}
+            ramp={RAMP_HIGH}
             cuts={[0.01, 0.02, 0.04, 0.06, 0.1]}
             fmt={(v) => `${Math.round(v * 100)}%`}
             title="Share of modeled homes flagged “looks high”"
             label="Flag = state value more than 7.3% above Second Look's estimate. County-wide: 3.9%."
           />
           <ZipMap
+            id="hs"
             geo={geo}
             value={hsMap}
+            thin={thin}
+            ramp={RAMP_HS}
             cuts={[0.25, 0.32, 0.38, 0.44, 0.5]}
             fmt={(v) => `${Math.round(v * 100)}%`}
             title="Owner-occupied homes with no Homestead application on file"
@@ -125,10 +147,11 @@ export default function County() {
         <h2>Every ZIP</h2>
         <p>
           Sorted by the share flagged &ldquo;looks high&rdquo;. ZIP codes that cross the county line (Waldorf, Silver Spring, Laurel and others) count only
-          their Prince George&rsquo;s County homes, and ZIPs with fewer than {SMALL} such homes are listed last because their shares swing on a handful of
-          homes.
+          their Prince George&rsquo;s County homes. ZIPs with fewer than {THIN_N} such homes, or a median state value under $
+          {THIN_MEDIAN.toLocaleString()} (mostly land, not houses), are marked &ldquo;thin&rdquo;, hatched on the maps and listed last: their shares swing on a
+          handful of parcels.
         </p>
-        <div className="table-wrap" style={{ marginTop: 16 }}>
+        <div className="table-wrap" style={{ marginTop: 16 }} tabIndex={0} role="region" aria-label="Figures for every ZIP (scrolls sideways on narrow screens)">
           <table className="data" style={{ marginTop: 0 }}>
             <caption className="visually-hidden">Second Look figures by ZIP code, sorted by share flagged; small ZIPs last</caption>
             <thead>
@@ -144,7 +167,10 @@ export default function County() {
             <tbody>
               {sorted.map((z) => (
                 <tr key={z.zip}>
-                  <td className="ink">{z.zip}</td>
+                  <td className="ink">
+                    {z.zip}
+                    {thin.has(z.zip) && <span className="thin-tag"> thin</span>}
+                  </td>
                   <td>{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</td>
                   <td className="num">{z.n_residential.toLocaleString()}</td>
                   <td className="num">{z.median_assessment ? "$" + Math.round(z.median_assessment).toLocaleString() : "n/a"}</td>

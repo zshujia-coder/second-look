@@ -32,6 +32,20 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
     }
     placed.push({ p, px, py });
   }
+  // ring labels go on the diagonal farthest from every pin
+  const ringsShown = ringKm.filter((r) => r <= outer);
+  const diag = [
+    [0.71, -0.71],
+    [-0.71, -0.71],
+    [-0.71, 0.71],
+    [0.71, 0.71],
+  ];
+  const ringPt = (r: number, d: number[]) => ({ x: c + r * scale * d[0], y: c + r * scale * d[1] });
+  const ringDir = diag.reduce((best, d) => {
+    const clear = (dd: number[]) => Math.min(99, ...ringsShown.flatMap((r) => placed.map(({ px, py }) => Math.hypot(px - ringPt(r, dd).x, py - ringPt(r, dd).y))));
+    return clear(d) > clear(best) + 0.5 ? d : best;
+  });
+  const ringLabels = ringsShown.map((r) => ringPt(r, ringDir));
   // put "This home" on the side (below, above, left, right) farthest from every pin, so no sale covers it
   const spots = [
     { x: c, y: c + 26, a: "middle" as const, cx: c, cy: c + 22 },
@@ -40,20 +54,30 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
     { x: c + 14, y: c + 4, a: "start" as const, cx: c + 42, cy: c },
   ];
   const label = spots.reduce((best, sp) => {
-    const clear = (q: (typeof spots)[number]) => Math.min(99, ...placed.map(({ px, py }) => Math.hypot(px - q.cx, py - q.cy)));
+    const clear = (q: (typeof spots)[number]) =>
+      Math.min(99, ...placed.map(({ px, py }) => Math.hypot(px - q.cx, py - q.cy)), ...ringLabels.map((l) => Math.hypot(l.x - q.cx, l.y - q.cy) + 8));
     return clear(sp) > clear(best) + 0.5 ? sp : best;
   });
   const moved = placed.some(({ p, px, py }) => Math.hypot(px - (c + p.dx * scale), py - (c - p.dy * scale)) > 30);
 
   return (
     <figure className="compmap" style={{ margin: 0 }}>
-      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={`Map of the ${pts.length} sales around the home: ${pts.map((p) => `${p.letter} ${(p.distance_km / 1.609344).toFixed(1)} miles`).join(", ")}.`}>
+      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={`Map of the ${pts.length} sales around the home: ${pts.map((p) => `${p.letter} ${p.distance_km / 1.609344 < 0.05 ? "under 0.1" : (p.distance_km / 1.609344).toFixed(1)} miles`).join(", ")}.`}>
         {ringKm
           .filter((r) => r <= outer)
           .map((r) => (
             <g key={r}>
               <circle cx={c} cy={c} r={r * scale} fill="none" stroke="var(--green-hair)" strokeWidth={1} />
-              <text x={c + r * scale * 0.71 + 3} y={c - r * scale * 0.71 - 3} fontSize={11} fill="var(--green)">
+              <text
+                x={ringPt(r, ringDir).x + (ringDir[0] > 0 ? 3 : -3)}
+                y={ringPt(r, ringDir).y + (ringDir[1] > 0 ? 11 : -3)}
+                textAnchor={ringDir[0] > 0 ? "start" : "end"}
+                fontSize={11}
+                fill="var(--green)"
+                stroke="var(--paper)"
+                strokeWidth={3}
+                paintOrder="stroke"
+              >
                 {r} mi
               </text>
             </g>

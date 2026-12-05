@@ -61,6 +61,12 @@ export default function Home() {
             </span>
           </li>
           <li>
+            <span className="letter" aria-hidden="true">E</span>
+            <span>
+              <b>What it could mean for your bill</b>, last and labeled as an estimate, with the published rate and what it leaves out.
+            </span>
+          </li>
+          <li>
             <span className="letter" aria-hidden="true">F</span>
             <span>
               <b>A printable brief</b> with your deadline at the top, to bring to the assessment office.

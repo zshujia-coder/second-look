@@ -26,8 +26,8 @@
     ".slc .lab{color:var(--green);font-size:12px;font-weight:600}" +
     ".slc .sub{color:var(--muted);font-size:13px;margin:2px 0 10px}" +
     ".slc .verdict{margin:10px 0 4px;font-weight:700}.slc .verdict[data-l=above_range]{color:var(--high)}.slc .verdict[data-l=worth_a_look]{color:var(--look)}" +
-    ".slc .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--hair)}" +
-    ".slc .row:last-child{border-bottom:0}.slc .row span:first-child{color:var(--muted)}.slc .row b{white-space:nowrap;text-align:right}.slc .row small{font-family:ui-monospace,Menlo,monospace;font-size:12px}" +
+    ".slc .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:6px 0;border-bottom:1px solid var(--hair)}" +
+    ".slc .row:last-child{border-bottom:0}.slc .row span:first-child{color:var(--muted)}.slc .row b{margin-left:auto;text-align:right;overflow-wrap:anywhere}.slc .row small{font-family:ui-monospace,Menlo,monospace;font-size:12px}" +
     ".slc svg{display:block;width:100%;height:auto;margin:6px 0 2px}" +
     ".slc .box{border-top:2px solid var(--green);margin-top:12px;padding-top:8px}" +
     ".slc .dl{font-size:17px;margin:2px 0}.slc .q{font-size:13px;color:var(--muted);margin:4px 0 0}" +
@@ -67,7 +67,7 @@
   }
 
   /* The value line: state tick vs model range, plus the sales median and an optional scenario range. */
-  function valueLine(v, median, scen) {
+  function valueLine(v, median, scen, width) {
     var vals = [v.model_lo, v.model_hi, v.state_full_cash_value];
     if (median != null) vals.push(median);
     if (scen) vals.push(scen.model_lo, scen.model_hi);
@@ -76,7 +76,8 @@
       pad = (hi - lo) * 0.08;
     lo -= pad;
     hi += pad;
-    var W = 520,
+    // draw at the card's real width so 12px labels stay 12px on a phone
+    var W = Math.max(280, Math.min(520, Math.round(width || 520))),
       x = function (n) {
         return 12 + ((n - lo) / (hi - lo)) * (W - 24);
       };
@@ -149,7 +150,7 @@
     if (v) {
       h += '<p class="verdict" data-l="' + esc(ev.verdict.level) + '">' + esc(ev.verdict.headline) + "</p>";
       var scen = sc && sc.ok ? sc.scenario : null;
-      h += valueLine(v, cc && cc.median_price_at_val_date, scen);
+      h += valueLine(v, cc && cc.median_price_at_val_date, scen, (container.clientWidth || 520) - 34);
       h += '<div class="row"><span>State’s full cash value</span><b class="k">' + money(v.state_full_cash_value) + "</b></div>";
       h += '<div class="row"><span>Second Look estimate<br><small>likely range (80%) ' + money(v.model_lo) + "–" + money(v.model_hi) + '</small></span><b class="k">' + money(v.model_value) + "</b></div>";
       if (cc && cc.median_price_at_val_date != null)

@@ -52,15 +52,21 @@ export interface Evidence {
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
 /** What the default set of nearby sales says, in one sentence, so the headline never contradicts part C. */
-function salesSentence(state: number, cc: CompCheck | null): { says: Verdict["sales_say"]; text: string } {
+function salesSentence(state: number, cc: CompCheck | null, modelSaysHigh: boolean): { says: Verdict["sales_say"]; text: string } {
   if (!cc || cc.n === 0 || cc.median_price_at_val_date == null) return { says: "none", text: "" };
   const m = cc.median_price_at_val_date;
   if (cc.sparse) return { says: "sparse", text: ` Only ${cc.n} nearby sale${cc.n === 1 ? "" : "s"} could be found, too few to lean on.` };
   const gap = state - m;
   const close = Math.abs(gap) / m < 0.02;
   if (close) return { says: "agree", text: ` The ${cc.n} nearby sales (median ${money(m)}) land close to the state's value.` };
-  if (gap > 0) return { says: "lower", text: ` The ${cc.n} nearby sales also come in lower: their median is ${money(m)}, ${money(gap)} under the state's value.` };
-  return { says: "higher", text: ` But the ${cc.n} nearby sales point the other way: their median is ${money(m)}, ${money(-gap)} above the state's value.` };
+  // "also" only when the sales agree with what the model said; otherwise say plainly that they disagree
+  if (gap > 0)
+    return modelSaysHigh
+      ? { says: "lower", text: ` The ${cc.n} nearby sales also come in lower: their median is ${money(m)}, ${money(gap)} under the state's value.` }
+      : { says: "lower", text: ` But the ${cc.n} nearby sales come in lower: their median is ${money(m)}, ${money(gap)} under the state's value. Look at them in part C: if they are good matches for your home, that is evidence for an appeal.` };
+  return modelSaysHigh
+    ? { says: "higher", text: ` But the ${cc.n} nearby sales point the other way: their median is ${money(m)}, ${money(-gap)} above the state's value.` }
+    : { says: "higher", text: ` The ${cc.n} nearby sales also come in higher: their median is ${money(m)}, ${money(-gap)} above the state's value.` };
 }
 
 function shortUse(u: string) {
@@ -76,7 +82,7 @@ export function verdictFor(p: Parcel, cc: CompCheck | null = null, caveats: stri
   const pct = Math.round(Math.abs(r - 1) * 100);
   const pctTxt = pct === 0 ? "within 1% of" : `${pct}% ${r >= 1 ? "above" : "below"}`;
   const rangeTxt = `${money(p.model_lo)} to ${money(p.model_hi)}`;
-  const s = salesSentence(p.assess_cur, cc);
+  const s = salesSentence(p.assess_cur, cc, p.flag != null && p.flag >= 1);
   if (p.flag === 2) {
     return {
       level: p.assess_cur > p.model_hi ? "above_range" : "worth_a_look",
@@ -92,7 +98,7 @@ export function verdictFor(p: Parcel, cc: CompCheck | null = null, caveats: stri
     return {
       level: "worth_a_look",
       headline: against ? "A close call, and the sales lean the state's way" : s.says === "lower" ? "Worth a closer look" : "A close call",
-      plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)}, inside the likely range (${rangeTxt}). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes.${s.text}${against ? " On value alone an appeal would be hard to argue; a wrong fact on the record (part D) is a stronger reason." : ""}${cav}`,
+      plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)}, inside the likely range (${rangeTxt}). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes.${s.text}${against ? " On value alone an appeal would be hard to argue; a wrong fact on the record (test it with your own living area, and ask the assessor to correct it) is a stronger reason." : ""}${cav}`,
       position: r,
       sales_say: s.says,
     caveats,
@@ -100,7 +106,12 @@ export function verdictFor(p: Parcel, cc: CompCheck | null = null, caveats: stri
   }
   return {
     level: r < 1 ? "below" : "in_line",
-    headline: r < 1 ? "The state's value is not above our estimate" : "The state's value looks in line",
+    headline:
+      s.says === "lower"
+        ? "Our model says in line; the sales come in lower"
+        : r < 1
+          ? "The state's value is not above our estimate"
+          : "The state's value looks in line",
     plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}).${s.text}${cav} That is not proof it is right: if a fact on the record is wrong, the routes below still apply.`,
     position: r,
     sales_say: s.says,
@@ -198,7 +209,8 @@ export function buildEvidence(
     p.flag != null && p.flag >= 1 && p.est_excess_value && p.est_excess_tax_yr
       ? {
           excess_value: p.est_excess_value,
-          est_tax_per_year: p.est_excess_tax_yr,
+          // excess × the published rate, so the arithmetic shown on the page checks out to the dollar
+          est_tax_per_year: Math.round((p.est_excess_value * officialRate((p.est_excess_tax_yr / p.est_excess_value) * 100, taxRates)) / 100),
           rate_per_100: officialRate((p.est_excess_tax_yr / p.est_excess_value) * 100, taxRates),
           assumptions:
             "Difference between the state's value and our estimate × the FY2027 county + state (+ town) rate. Full phase-in, before any Homestead credit, without special-area rates. It is not a guaranteed saving and not a lower bound: the real bill depends on the phase-in, credits and any outcome of an appeal.",

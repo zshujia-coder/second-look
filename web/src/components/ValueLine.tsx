@@ -89,6 +89,17 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
   const edge = narrow ? 70 : 90;
   const anchor = (v: number) => (x(v) < L + edge ? "start" : x(v) > R - edge ? "end" : "middle");
   const date = new Date(valDate + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  // the scenario label must not be crossed by the state's tick: if it would be, set it on the far side of the tick
+  const scenLabel = (): { x: number; textAnchor: "start" | "middle" | "end" } => {
+    if (!scenario) return { x: 0, textAnchor: "middle" };
+    const sx = x(scenario.value);
+    const a = anchor(scenario.value);
+    const w = (`Scenario ${$(scenario.value)}`.length * 13 * 0.6);
+    const [l, r] = a === "start" ? [sx, sx + w] : a === "end" ? [sx - w, sx] : [sx - w / 2, sx + w / 2];
+    const tx = x(state);
+    if (tx < l - 4 || tx > r + 4) return { x: sx, textAnchor: a };
+    return sx <= tx ? (tx - w - 6 >= L ? { x: tx - 6, textAnchor: "end" } : { x: tx + 6, textAnchor: "start" }) : tx + w + 6 <= R ? { x: tx + 6, textAnchor: "start" } : { x: tx - 6, textAnchor: "end" };
+  };
 
   const desc =
     `On a scale from ${$k(min)} to ${$k(max)}: the state's value ${$(state)}; Second Look's estimate ${$(model)}, likely range ${$(lo)} to ${$(hi)}, all as of ${date}.` +
@@ -128,7 +139,7 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
               strokeDasharray="5 4"
             />
             <path d={`M${x(scenario.value)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--press)" />
-            <text x={x(scenario.value)} y={yBracket - 20} textAnchor={anchor(scenario.value)} fontSize={13} fill="var(--press)" fontWeight={700} className="t-ink">
+            <text {...scenLabel()} y={yBracket - 20} fontSize={13} fill="var(--press)" fontWeight={700} className="t-ink">
               Scenario {$(scenario.value)}
             </text>
           </g>

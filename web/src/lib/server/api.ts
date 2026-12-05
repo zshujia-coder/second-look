@@ -1,5 +1,5 @@
 import "server-only";
-import { looksOutside, matchStreets, parseQuery, pickAddresses, streetOf, unitMatches, type StreetRow } from "../address";
+import { looksOutside, matchStreets, needsUnit, parseQuery, pickAddresses, streetOf, unitMatches, type StreetRow } from "../address";
 import { buildEvidence, DATA_VINTAGE, type Evidence } from "../evidence";
 import { findRow, toParcel } from "../parcel";
 import type { RouteFacts } from "../routes";
@@ -38,10 +38,22 @@ export function search(q: string) {
   if (!streets) {
     streets = (JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "data", "streets.json"), "utf8")) as { rows: StreetRow[] }).rows;
   }
+  // an SDAT account number (11 digits, spaces allowed) goes straight to its home
+  const digits = q.replace(/[\s-]/g, "");
+  if (/^\d{11}$/.test(digits)) {
+    const z = zipOfAcct(digits);
+    const sh = z ? shardFor(z) : null;
+    const row = sh ? findRow(sh, digits) : undefined;
+    if (sh && row) {
+      const pp = toParcel(sh, row, zipCities()[sh.zip] ?? null);
+      return { ok: true as const, query: q, parsed: parseQuery(q), streets: [], candidates: [{ acct: pp.acct, addr: pp.addr, zip: sh.zip, use: pp.use, city: pp.city }], outside: false, more: false, note: null };
+    }
+    return { ok: true as const, query: q, parsed: parseQuery(q), streets: [], candidates: [], outside: false, more: false, note: `No Prince George's County account ${digits} in Second Look's data. Check the number on your notice, or search by address.` };
+  }
   const pq = parseQuery(q);
   const cities0 = zipCities();
   if ((pq.zip && !(pq.zip in cities0)) || looksOutside(pq)) {
-    return { ok: true as const, query: q, parsed: pq, streets: [], candidates: [], outside: true, note: "That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only." };
+    return { ok: true as const, query: q, parsed: pq, streets: [], candidates: [], outside: true, more: false, note: "That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only." };
   }
   const hits = matchStreets(streets, pq);
   const out: { acct: string; addr: string; zip: string; city: string | null; use: string | null }[] = [];
@@ -60,6 +72,7 @@ export function search(q: string) {
   }
   const exactUnit = pq.unit ? out.filter((c) => unitMatches(c.addr, pq.unit as string)) : [];
   const candidates = (exactUnit.length ? exactUnit : out).slice(0, 10);
+  const askUnit = needsUnit(pq, candidates.map((c) => c.addr));
   return {
     ok: true as const,
     query: q,
@@ -67,7 +80,10 @@ export function search(q: string) {
     streets: hits.map((h) => ({ street: h.street, zip: h.zip, city: cities[h.zip] ?? null, parcels: h.n })),
     candidates,
     outside: false,
-    note: !hits.length
+    more: !exactUnit.length && out.length > candidates.length || (askUnit && candidates.length >= 10),
+    note: askUnit
+      ? `This address has several units. Add your unit number (for example "${pq.number} ${pq.tokens.join(" ").toLowerCase()} 507").`
+      : !hits.length
       ? "No Prince George's County street matches. Check the spelling, or try the street name only."
       : !pq.number
         ? "Add the house number to narrow this to one home."

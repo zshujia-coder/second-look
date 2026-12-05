@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PrintButton from "@/components/PrintButton";
@@ -8,6 +8,7 @@ import { titleAddr } from "@/lib/parcel";
 import { formatDeadline } from "@/lib/routes";
 import { getEvidence, getScenario } from "@/lib/server/api";
 import { readInitial } from "@/lib/server/params";
+import { zipOfAcct } from "@/lib/server/store";
 
 type Props = { params: Promise<{ zip: string; acct: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const $ = (n: number | null | undefined) => (n == null ? "not recorded" : "$" + Math.round(n).toLocaleString("en-US"));
@@ -23,7 +24,15 @@ export default async function Brief({ params, searchParams }: Props) {
   const { zip, acct } = await params;
   const init = readInitial(await searchParams);
   const r = /^\d{11}$/.test(acct) ? getEvidence(acct, zip, { notice_date: init.notice, purchase_date: init.purchase }) : null;
-  if (!r || !r.ok) notFound();
+  if (!r || !r.ok) {
+    // right account, wrong ZIP in the link: same behavior as the result page
+    const z = /^\d{11}$/.test(acct) ? zipOfAcct(acct) : null;
+    if (z && z !== zip) {
+      const sp = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))).toString();
+      redirect(`/brief/${z}/${acct}${sp ? "?" + sp : ""}`);
+    }
+    notFound();
+  }
 
   const p = r.parcel;
   const v = r.valuation;
@@ -123,7 +132,7 @@ export default async function Brief({ params, searchParams }: Props) {
                   <td className="num">{$(c.sale_price)}</td>
                   <td className="num">{$(c.price_at_val_date)}</td>
                   <td className="num">{c.sqft?.toLocaleString() ?? "n/a"}</td>
-                  <td className="num">{(c.distance_km / 1.609344).toFixed(1)} mi</td>
+                  <td className="num">{c.distance_km / 1.609344 < 0.05 ? "under 0.1" : (c.distance_km / 1.609344).toFixed(1)} mi</td>
                 </tr>
               ))}
             </tbody>
@@ -171,7 +180,11 @@ export default async function Brief({ params, searchParams }: Props) {
       </p>
       {primary.caution && <p style={{ marginTop: 6 }}><b>Note:</b> {primary.caution}</p>}
       <p style={{ marginTop: 6 }}>{primary.how}</p>
-      {primary.form_url && <p style={{ marginTop: 6 }}>Form 0726-A: {primary.form_url}</p>}
+      {primary.form_url && (
+        <p style={{ marginTop: 6 }}>
+          Form 0726-A (Petition for Review or New Owner Appeal): <a href={primary.form_url}>dat.maryland.gov, &ldquo;Real Property Miscellaneous Forms&rdquo;</a>
+        </p>
+      )}
       {r.routes.steps
         .filter((s) => s.id !== primary.id && s.id !== "error_review")
         .map((s) => (
@@ -184,7 +197,10 @@ export default async function Brief({ params, searchParams }: Props) {
                 : s.deadline
                   ? `${formatDeadline(s.deadline)}${s.status === "possible" ? " (if it applies)" : ""}.`
                   : `${s.deadline_label}.`}{" "}
-            <span className={s.status === "applies" ? undefined : "print-hide"}>{s.caution}</span>
+            <span className={s.status === "applies" ? undefined : "print-hide"}>
+              {/* a closed route already says when it closed; don't repeat it */}
+              {s.status === "closed" ? s.caution?.replace(/^The \d+-day window (for that notice )?closed on [^.]+\.\s*/, "") : s.caution}
+            </span>
           </p>
         ))}
       {r.routes.conflicts.map((c) => (

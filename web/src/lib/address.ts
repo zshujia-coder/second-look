@@ -43,7 +43,8 @@ export function parseQuery(q: string): ParsedQuery {
     s = s.slice(0, zm.index).trim();
   }
   let unit: string | null = null;
-  const um = s.match(/\b(?:UNIT|APT|#)\s*([A-Z0-9-]+)\b/);
+  // "#507", "# 507", "UNIT 507", "APT 507" ("#" has no word boundary before it, so it is matched on its own)
+  const um = s.match(/(?:\b(?:UNIT|APT)\s+|#\s*)([A-Z0-9-]+)\b/);
   if (um) {
     unit = um[1];
     s = (s.slice(0, um.index) + s.slice((um.index ?? 0) + um[0].length)).trim();
@@ -164,6 +165,15 @@ export function pickAddresses(
   if (pq.unit) {
     const mu = m.filter((r) => unitMatches(r.addr, pq.unit as string));
     if (mu.length) m = mu;
+  } else {
+    // a condo building without a unit: numbered homes first, parking and storage units ("PS53", "TR 6 P") after
+    const home = (a: string) => /UNIT \d+[A-Z]?$/.test(a.toUpperCase());
+    m = [...m].sort((a, b) => Number(home(b.addr)) - Number(home(a.addr)));
   }
   return m.slice(0, limit);
+}
+
+/** True when the candidates are units in one building and the query gave no unit: ask for it. */
+export function needsUnit(pq: ParsedQuery, addrs: string[]): boolean {
+  return !pq.unit && addrs.length > 1 && addrs.filter((a) => /\bUNIT\b/.test(a.toUpperCase())).length > 1;
 }

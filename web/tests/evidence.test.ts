@@ -17,6 +17,14 @@ describe("verdict never contradicts the nearby sales", () => {
     expect(e.verdict.headline).toMatch(/close call/i);
     expect(e.verdict.plain).toContain("point the other way");
   });
+  it("model in line but sales lower: never says the sales 'also' agree (condo 6100 Westchester Park Dr #507, judge 1 round 2)", () => {
+    const e = ev("20770", "17213562279");
+    expect(e.valuation?.flag).toBe(0);
+    expect(e.verdict.sales_say).toBe("lower");
+    expect(e.verdict.plain).not.toContain("also come in lower");
+    expect(e.verdict.plain).toContain("But the");
+    expect(e.verdict.headline).toMatch(/sales come in lower/);
+  });
   it("flag 2 above range, sales lower: headline says high and cites the median (flagship 12404 Whitehall Dr)", () => {
     const e = ev("20715", "17141671882");
     expect(e.verdict.level).toBe("above_range");

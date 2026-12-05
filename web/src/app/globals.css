@@ -1321,7 +1321,7 @@ table.data td.num {
     display: none;
   }
   .brief .vline svg {
-    max-width: 70%;
+    max-width: 100%;
   }
   .brief .brief-next {
     padding: 4pt 8pt;
@@ -1379,5 +1379,64 @@ table.compare .n {
   }
   .vl-narrow {
     display: none !important;
+  }
+}
+
+/* county maps: title above, a tall county kept to a readable height */
+.zipmap-title {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  margin: 0 0 var(--s2);
+  color: var(--ink);
+}
+.zipmap svg {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  margin: 0 auto;
+}
+.thin-tag {
+  font-family: var(--font-ui, inherit);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+/* the deadline, one tap from the top of the result (the full step is part B) */
+.next-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--s2);
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  min-height: 44px;
+  border: 1.5px solid var(--green);
+  border-left-width: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.next-strip:hover {
+  background: var(--field);
+}
+.next-strip .ns-lab {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--green);
+  flex-basis: 100%;
+}
+.next-strip .ns-route {
+  font-weight: 700;
+}
+.next-strip .ns-when {
+  font-family: var(--font-ink);
+}
+.next-strip .ns-when::after {
+  content: " \2193";
+  color: var(--press);
+}
+@media print {
+  .next-strip {
+    display: none;
   }
 }

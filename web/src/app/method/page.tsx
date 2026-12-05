@@ -154,8 +154,10 @@ export default function Method() {
 
         <h2 id="privacy">Privacy</h2>
         <p>
-          No accounts, no stored searches, no analytics or tracking scripts. Dates and square footage you type stay in the page and its address bar; a scenario sends only the
-          account number and the square footage to our server, which stores nothing (our host keeps its standard request logs). No owner names anywhere. Homestead credit figures are county and ZIP totals
+          No accounts, no stored searches, no analytics or tracking scripts. Address search runs in your browser from public files; what you type there is not sent (an 11-digit
+          account number is looked up on our server). Dates and square footage you enter go into the page&rsquo;s address so a reload keeps them, and
+          opening that address (the result page or the printable brief) sends them to our server to pick your route. A scenario sends the account number
+          and the square footage. Our server stores none of it; our host keeps its standard request logs, which include page addresses. No owner names anywhere. Homestead credit figures are county and ZIP totals
           only, never house by house; check your own status on SDAT.
         </p>
 

@@ -1,6 +1,6 @@
 "use client";
 // Browser data access: the small static files under /d (built by scripts/build-data.mjs).
-import { bucketOf, looksOutside, matchStreets, parseQuery, pickAddresses, streetOf, unitMatches, type StreetRow } from "./address";
+import { bucketOf, looksOutside, matchStreets, needsUnit, parseQuery, pickAddresses, streetOf, unitMatches, type StreetRow } from "./address";
 import type { Shard } from "./types";
 
 let streetsP: Promise<StreetRow[]> | null = null;
@@ -45,11 +45,18 @@ export interface Candidate {
   modeled: boolean;
 }
 export type SearchResult =
-  | { kind: "homes"; items: Candidate[] }
+  | { kind: "homes"; items: Candidate[]; askUnit?: boolean }
   | { kind: "streets"; items: { street: string; zip: string; city: string | null; n: number }[]; numberMissing?: string }
   | { kind: "none"; reason: "no_street" | "no_number" | "outside" };
 
 export async function searchAddress(q: string): Promise<SearchResult> {
+  // an SDAT account number: the browser has no account index, so ask the server (only the number is sent)
+  const digits = q.replace(/[\s-]/g, "");
+  if (/^\d{11}$/.test(digits)) {
+    const r = (await fetch(`/api/search?q=${digits}`).then((x) => x.json())) as { candidates?: { acct: string; addr: string; zip: string; city: string | null; use: string | null }[] };
+    const c = r.candidates ?? [];
+    return c.length ? { kind: "homes", items: c.map((x) => ({ ...x, modeled: true })) } : { kind: "none", reason: "no_street" };
+  }
   const [streets, man] = await Promise.all([loadStreets(), loadManifest()]);
   const pq = parseQuery(q);
   if ((pq.zip && !man.buckets[pq.zip]) || looksOutside(pq)) return { kind: "none", reason: "outside" };
@@ -74,5 +81,5 @@ export async function searchAddress(q: string): Promise<SearchResult> {
     const exact = out.filter((c) => unitMatches(c.addr, pq.unit as string));
     if (exact.length) return { kind: "homes", items: exact.slice(0, 12) };
   }
-  return { kind: "homes", items: out.slice(0, 12) };
+  return { kind: "homes", items: out.slice(0, 12), askUnit: needsUnit(pq, out.map((c) => c.addr)) };
 }

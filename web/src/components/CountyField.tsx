@@ -51,8 +51,9 @@ export default function CountyField() {
             if (dv.getUint8(i * 5 + 4) !== cls) continue;
             const x = pad + dv.getUint16(i * 5, true) * sx;
             const y = h - pad - dv.getUint16(i * 5 + 2, true) * sy;
-            // the "likely over-assessed" class is drawn larger and darker so it reads without relying on hue
-            const rr = cls === 3 ? r * 1.8 : r;
+            // the "likely over-assessed" class is the darkest, so it reads without relying on hue; drawn only
+            // slightly larger, so its share on screen stays close to its true share of homes
+            const rr = cls === 3 ? r * 1.15 : r;
             ctx.fillRect(x - rr / 2, y - rr / 2, rr, rr);
           }
         };

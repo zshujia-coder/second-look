@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Second Look card renderer: fixtures</title>
 <style>
-  body { margin: 0; padding: 24px; background: #eef2ef; font: 15px/1.5 system-ui, sans-serif; color: #141414; }
+  body { margin: 0; padding: clamp(12px, 4vw, 24px); background: #eef2ef; font: 15px/1.5 system-ui, sans-serif; color: #141414; }
   h1 { font-size: 20px; margin: 0 0 4px; }
   p.lede { margin: 0 0 20px; max-width: 70ch; color: #4a524e; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start; }
@@ -16,7 +16,7 @@
 </head>
 <body>
 <h1>Second Look card renderer</h1>
-<p class="lede">Standalone file <code>/card/second-look-card.js</code>, no dependencies. Each card below is drawn from a real API response saved in <code>/card/fixtures/</code>. Live mode: add <code>?live=1</code> to fetch the same results from this site's API.</p>
+<p class="lede">Standalone file <code>/card/second-look-card.js</code>, no dependencies. Each card below is drawn from a real API response saved in <code>/card/fixtures/</code>. The saved responses were captured with <code>today=2026-12-05</code>, so their "days left" counts are as of that date. Live mode: add <code>?live=1</code> to fetch the same results from this site's API with today's date.</p>
 <div class="grid">
   <section><h2>Material-change scenario (7113 Sunrise Dr, 1,364 → 1,100 sq ft)</h2><div id="c1"></div></section>
   <section><h2>Little-change scenario (5010 Edgewood Rd, 816 → 760 sq ft)</h2><div id="c2"></div></section>

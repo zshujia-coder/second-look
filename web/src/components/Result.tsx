@@ -134,6 +134,19 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
         <p className="where">
           {where}. SDAT account <span className="ink">{p.acct}</span>
         </p>
+        {primary && (
+          <a className="next-strip" href="#pb">
+            <span className="ns-lab">Your next step</span>
+            <span className="ns-route">{primary.name}</span>
+            <span className="ns-when">
+              {primary.deadline && primary.status !== "closed"
+                ? `by ${dShort(primary.deadline)}${primary.days_left != null ? ` \u00b7 ${primary.days_left} days left` : ""}`
+                : routes.ask.question
+                  ? "needs one date from you"
+                  : "see part B"}
+            </span>
+          </a>
+        )}
         <div className="fields" style={{ ["--cols" as string]: 5 }}>
           <Field label="Property type" value={p.use} />
           <Field label="Built" value={p.year_built ? String(p.year_built) : null} />
@@ -230,8 +243,8 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             )}
           </div>
           <p className="def">
-            These dates pick the route. They stay in your browser and in this page&rsquo;s address, so a reload or the printable brief keeps them;
-            Second Look doesn&rsquo;t save them.
+            These dates pick the route. They go into this page&rsquo;s address, so a reload or the printable brief keeps them. Second Look doesn&rsquo;t
+            save them; our host&rsquo;s standard request logs include page addresses (<a href="/method#privacy">privacy</a>).
           </p>
         </div>
         <div className="otherroutes">

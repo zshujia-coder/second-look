@@ -59,6 +59,12 @@ Limitation to say: both implementations follow the same IAAO definitions, so if 
 verdict, the range, the comps and the right deadline, all read from our verified data files.
 **This is the strongest single move for "Plugin & Codex use" and Overall Best Hack:** Codex builds the plugin, and the plugin is the product.
 
+> **Read first (added 2026-12-05 by Claude, V1 site owner):** this prompt predates the deployed V1 site. Where it disagrees with
+> `docs/V1_CONTRACT.md`, the contract wins: call `/api/search` instead of re-implementing address matching; take routes and
+> deadlines from `/api/parcel` (not from `val_date` alone); the tax figure is **not** a lower bound and not a saving; reuse
+> `/card/second-look-card.js` for the widget instead of designing a new one; keep the MCP server outside `web/` unless the owner
+> says otherwise. Everything below is kept as the original plan.
+
 Prompt for Codex (in the repo):
 
 > Add a remote MCP server to the Next.js app in `web/` so ChatGPT can use Second Look as a connector/plugin.
