@@ -2,7 +2,7 @@
 
 Continuity log. Anyone resuming: read this first, then `docs/CLAUDE_V1_HANDOFF.md`. Resume from **Next steps**. Don't redo **Done**.
 
-Last updated: 2026-12-05 16:55 ET
+Last updated: 2026-12-05 17:25 ET
 
 ## Done
 - Repo cloned, branch tracked, push dry-run OK, Vercel CLI logged in.
@@ -28,7 +28,7 @@ Last updated: 2026-12-05 16:55 ET
 
 ## In progress
 - Round-1 fixes all landed (05bb2e8, e5ee230, 68795fa, 06f751f, 4c2b08a). **Deployed 4c2b08a** (`/api/version` confirms); cold smoke test passed on the live origin (all pages 200, wrong ZIP → 307, unknown acct → 404, `null` POST → 400, `1e3` → 400).
-- Judge round 2 running on 4c2b08a (same five roles and tools as round 1). Don't redeploy until all five report.
+- Judge round 2 done on 4c2b08a; fixes landed in 6e4e626, 18e1ca5, 8f365d8. **Deployed 8f365d8.** Round 3 (short confirmation retest, two cold judges) running.
 
 ## Next steps
 1. (done) Deploy with `cd web && vercel deploy --prod --yes -e SL_COMMIT=$(git rev-parse --short HEAD)`.
@@ -62,6 +62,7 @@ Last updated: 2026-12-05 16:55 ET
 - Smoke test signed-out (curl, no cookies): `/`, `/method`, `/county`, `/home/...` deep links, `/brief/...`, `/api/search|parcel|scenario` all 200; invalid inputs 400.
 
 ## Open issues
+- Measuring benefit (J1): no analytics by design. Proposed: an opt-in, anonymous "I filed / outcome" tally on the brief page, or a moderated usability test (time to state the value and next step) once testers are available. Not built.
 - Deadline conflict: slide 5 says Sun Dec 6 12:30 PM ET; slide 13 says 12:30 AM ET Saturday night. Plan for the earlier.
 - Ceremony recording (Drive) not yet reviewed; video files not in repo (gitignored `video/raw`, `video/out`).
 
@@ -121,3 +122,19 @@ Round-2 dispositions (commit in brackets once landed):
 - Card drops `reading.text`, `gap`, warnings, route hint (J5 F1, J3 #1): card renders all of them from the API; /demo and /brief show warnings and the reading.
 - Card "No result to show" for bare errors / scenario-only (J5 F3): fixed; `routes.conflicts` shown on the card.
 - `parcel` leaked `est_excess_tax_yr`, last sale, internal comp indexes (J5 F2): only documented fields leave the server; privacy test added.
+- Verdict said sales "also" come in lower when the model said in line (J1 F1, condo 17213562279): sales sentence now depends on what the model said; headline "Our model says in line; the sales come in lower". Tested [18e1ca5].
+- Scenario reading could talk people out of a correction (J1 F3): an entered area 10%+ below the record reads "still worth asking SDAT to correct" and `route_hint: error_review`, whatever the model does. Threshold 10% (not 5%) because a 5–8% gap is typically interior vs exterior measuring (the Edgewood demo). Model "steps" explained; Edgewood keeps its opposite-direction warning. Tested [18e1ca5].
+- /county weakest screen (J2 major): titles above maps, single-hue ramps ordered light→dark (vermilion for flags, green for Homestead), ZIPs with < 500 homes or median value < $50,000 hatched as "too little data" and listed last with a "thin" tag, one-decimal percentages, keyboard-scrollable table, map height capped [18e1ca5].
+- Home dot field overstated red (J2 major): over-assessed dots 1.15× (was 1.8×); class still darkest, so it reads without hue [18e1ca5].
+- Deadline two screens down on phones (J1, J2, J3 nits): "Your next step" strip under the address links to part B with route + date or "needs one date from you" [18e1ca5].
+- Search (J1 F6, J3 #3, #10): "#507" parsed; condo buildings list numbered units before parking/storage and ask for the unit; `more` flag; 11-digit account number finds the home (site + API). Tested [18e1ca5].
+- /brief wrong ZIP 404 (J3 #4): redirects like /home. "(part D)" (J3, J4) and "part C" cross-references removed from API text. "0.0 mi" → "under 0.1 mi" (J1, J2). Duplicate "closed on" in brief (J1). Print chart 70% → 100% width, form link printed as a short label (J2) [18e1ca5, 8f365d8].
+- PUT etc. returned empty 405 (J3 #8): JSON `method_not_allowed` on every API route [18e1ca5].
+- Tax $1,618 vs $103,000 × 1.57 = $1,617 (J2, J3): `est_tax_per_year` = excess × published rate, rounded [18e1ca5].
+- Label collisions (J2): scenario label flips to the far side of the state tick; ring labels on the diagonal farthest from pins; "This home" avoids ring labels [18e1ca5].
+- Card not phone-ready (J1 F5): rows wrap, chart drawn at the card's real width (12px labels at 360); fixture page states capture date for "days left" [18e1ca5].
+- Privacy wording (J4 F3): method page and date form now say dates go into the page address, are sent when the page or brief loads, are not stored, and host logs include page addresses [18e1ca5].
+- One demo document, `/demo-docs/` 404 (J5 F4): second independent synthetic source for Sunrise (appraisal excerpt, 1,100 above grade) + `/demo-docs/` index; contract lists both [18e1ca5].
+- Contract (J5 F5 + all of the above): `outside`, `more`, account search, cycle fields, date conflicts, tax formula, parcel field whitelist, 405s, reading threshold, card behavior. Runbook Task 3 gets a "contract wins" banner (J5) [18e1ca5].
+- J3 #2 "API silently drops bad dates": verified it doesn't: `routes.conflicts[]` explains malformed and future dates; now documented and shown on the card. Invalid `today` is ignored and visible via `routes.as_of` (documented).
+- Not changed, with reason: J3 #7 (URL briefly loses `&sqft=` on reload while the scenario re-runs; harmless, restored in < 1 s). J1 "measure real benefit": no tracking by design (privacy); proposed measure in Open issues. J5 demo score for P4 stays low until Codex records the ChatGPT run (out of Claude's scope).
