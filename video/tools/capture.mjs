@@ -60,6 +60,30 @@ const CURSOR = () => {
   });
 };
 
+// ── privacy (owner, 2026-12-05: "blur the address"): every house number on screen is blurred: the subject home AND the comps.
+// A text node that reads like a street address ("4806 NANTUCKET RD") gets its number wrapped in a blurred span; the search
+// input's text is blurred while it holds a number. The street name stays readable, so the shot still reads as a real home.
+const BLUR = () => {
+  const SFX = '(RD|ROAD|DR|DRIVE|ST|STREET|AVE?|AVENUE|LN|LANE|CT|COURT|PL|PLACE|WAY|TER|TERR?ACE|BLVD|CIR|CIRCLE|PKWY|PARKWAY|HWY|TRL|TRAIL|SQ|LOOP|PIKE|RUN|ROW|XING|CV|PT|BND|GRN|WALK)';
+  const RE = new RegExp(`(^|[^\\d$.,])(\\d{1,6}[A-Z]?)(\\s+(?:[NSEW]\\.?\\s+)?[A-Za-z][A-Za-z'.-]*(?:\\s+[A-Za-z][A-Za-z'.-]*){0,3}\\s+${SFX}\\b)`, 'i');
+  const css = document.createElement('style');
+  css.textContent = '.__bl{filter:blur(6px);display:inline-block} input.__bli{color:transparent!important;text-shadow:0 0 9px rgba(255,255,255,.85)!important}';
+  const wrap = (t) => {
+    const m = t.nodeValue.match(RE); if (!m || t.parentElement?.closest('.__bl,script,style,textarea')) return;
+    const i = m.index + m[1].length, r = t.splitText(i); r.splitText(m[2].length);
+    const s = document.createElement('span'); s.className = '__bl'; r.parentNode.replaceChild(s, r); s.appendChild(r);
+  };
+  const sweep = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const ns = []; while (w.nextNode()) ns.push(w.currentNode); ns.forEach(wrap); };
+  const inputs = () => document.querySelectorAll('input').forEach((el) => el.classList.toggle('__bli', /^\s*\d/.test(el.value)));
+  const start = () => {
+    document.documentElement.appendChild(css); sweep(document.body);
+    new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => n.nodeType === 3 ? wrap(n) : n.nodeType === 1 && sweep(n));
+      if (m.type === 'characterData') wrap(m.target); })).observe(document.body, {childList: true, subtree: true, characterData: true});
+    document.addEventListener('input', inputs, true); setInterval(inputs, 50);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+};
+
 const launch = async () => {
   const opts = {headless: !process.argv.includes('--headed'), args: ['--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none']};
   try { return await chromium.launch(opts); } catch { return chromium.launch({...opts, channel: 'chrome'}); }
@@ -82,6 +106,7 @@ const exampleAddress = async (browser) => {
 async function record(browser, seg, {film_t0, prepare, script}) {
   const ctx = await browser.newContext({viewport: {width: VW, height: VH}, deviceScaleFactor: DPR, colorScheme: 'dark', reducedMotion: 'no-preference'});
   await ctx.addInitScript(CURSOR);
+  if (!process.argv.includes('--no-blur')) await ctx.addInitScript(BLUR);
   const page = await ctx.newPage();
   await prepare(page);
   const cdp = await ctx.newCDPSession(page);
