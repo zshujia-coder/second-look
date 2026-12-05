@@ -12,6 +12,8 @@ export interface Verdict {
   headline: string;
   plain: string;
   position: number | null; // state value / model value
+  /** what the default nearby sales say about the state's value: lower / higher / agree (within 2%) / sparse (<3) / none */
+  sales_say: "lower" | "higher" | "agree" | "sparse" | "none";
 }
 
 export interface Evidence {
@@ -47,35 +49,52 @@ export interface Evidence {
 
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
-export function verdictFor(p: Parcel): Verdict {
+/** What the default set of nearby sales says, in one sentence, so the headline never contradicts part C. */
+function salesSentence(state: number, cc: CompCheck | null): { says: Verdict["sales_say"]; text: string } {
+  if (!cc || cc.n === 0 || cc.median_price_at_val_date == null) return { says: "none", text: "" };
+  const m = cc.median_price_at_val_date;
+  if (cc.sparse) return { says: "sparse", text: ` Only ${cc.n} nearby sale${cc.n === 1 ? "" : "s"} could be found, too few to lean on.` };
+  const gap = state - m;
+  const close = Math.abs(gap) / m < 0.02;
+  if (close) return { says: "agree", text: ` The ${cc.n} nearby sales (median ${money(m)}) land close to the state's value.` };
+  if (gap > 0) return { says: "lower", text: ` The ${cc.n} nearby sales also come in lower: their median is ${money(m)}, ${money(gap)} under the state's value.` };
+  return { says: "higher", text: ` But the ${cc.n} nearby sales point the other way: their median is ${money(m)}, ${money(-gap)} above the state's value.` };
+}
+
+export function verdictFor(p: Parcel, cc: CompCheck | null = null): Verdict {
   if (p.model_value == null || p.assess_cur == null || p.model_lo == null || p.model_hi == null) {
-    return { level: "none", headline: "No independent estimate for this property", plain: "", position: null };
+    return { level: "none", headline: "No independent estimate for this property", plain: "", position: null, sales_say: "none" };
   }
   const r = p.assess_cur / p.model_value;
   const pct = Math.round(Math.abs(r - 1) * 100);
-  const dir = r >= 1 ? "above" : "below";
+  const pctTxt = pct === 0 ? "within 1% of" : `${pct}% ${r >= 1 ? "above" : "below"}`;
   const rangeTxt = `${money(p.model_lo)} to ${money(p.model_hi)}`;
+  const s = salesSentence(p.assess_cur, cc);
   if (p.flag === 2) {
     return {
       level: p.assess_cur > p.model_hi ? "above_range" : "worth_a_look",
-      headline: "The state's value looks high",
-      plain: `The state values this home at ${money(p.assess_cur)}, ${pct}% above Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}). Homes flagged this way in our 2026 test were over-assessed about 3 times in 4.`,
+      headline: s.says === "higher" ? "Our model says high; the sales disagree" : "The state's value looks high",
+      plain: `The state values this home at ${money(p.assess_cur)}, ${pct}% above Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}). Homes flagged this way in our 2026 test were over-assessed about 3 times in 4.${s.text}`,
       position: r,
+      sales_say: s.says,
     };
   }
   if (p.flag === 1) {
+    const against = s.says === "higher";
     return {
       level: "worth_a_look",
-      headline: "Worth a closer look",
-      plain: `The state's value, ${money(p.assess_cur)}, is ${pct}% ${dir} Second Look's estimate of ${money(p.model_value)} and inside the likely range (${rangeTxt}). The sales below are the way to check it.`,
+      headline: against ? "A close call, and the sales lean the state's way" : s.says === "lower" ? "Worth a closer look" : "A close call",
+      plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)}, inside the likely range (${rangeTxt}). In our 2026 test, 59% of homes flagged at this level or higher had a state value above their sale price, against 32% of all homes.${s.text}${against ? " On value alone an appeal would be hard to argue; a wrong fact on the record (part D) is a stronger reason." : ""}`,
       position: r,
+      sales_say: s.says,
     };
   }
   return {
     level: r < 1 ? "below" : "in_line",
     headline: r < 1 ? "The state's value is not above our estimate" : "The state's value looks in line",
-    plain: `The state's value, ${money(p.assess_cur)}, is ${pct}% ${dir} Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}). That is not proof it is right: if a fact on the record is wrong, the routes below still apply.`,
+    plain: `The state's value, ${money(p.assess_cur)}, is ${pctTxt} Second Look's estimate of ${money(p.model_value)} (likely range ${rangeTxt}).${s.text} That is not proof it is right: if a fact on the record is wrong, the routes below still apply.`,
     position: r,
+    sales_say: s.says,
   };
 }
 
@@ -98,6 +117,7 @@ export function buildEvidence(
   const sales = (p.comps ?? []).map((i) => toSale(sh, i));
   const comps = buildComps(p, sales, ix);
   const routes = routesFor(p.val_date, facts, today);
+  const cc = compCheck(p, comps, new Set(), false);
   const v =
     p.model_value != null && p.assess_cur != null && p.model_lo != null && p.model_hi != null && p.val_date && p.flag != null && p.ratio != null
       ? {
@@ -130,9 +150,9 @@ export function buildEvidence(
     parcel: { ...p, display_addr: titleAddr(p.addr) },
     unsupported: unsupportedReason(p),
     valuation: v,
-    verdict: verdictFor(p),
+    verdict: verdictFor(p, cc),
     comps,
-    comp_check: compCheck(p, comps, new Set(), false),
+    comp_check: cc,
     routes,
     tax,
     sources: [

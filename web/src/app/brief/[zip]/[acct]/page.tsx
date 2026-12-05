@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PrintButton from "@/components/PrintButton";
@@ -18,17 +19,8 @@ export default async function Brief({ params, searchParams }: Props) {
   const { zip, acct } = await params;
   const init = readInitial(await searchParams);
   const r = /^\d{11}$/.test(acct) ? getEvidence(acct, zip, { notice_date: init.notice, purchase_date: init.purchase }) : null;
-  if (!r || !r.ok) {
-    return (
-      <div className="brief">
-        <h1>Brief not available</h1>
-        <p>{r && !r.ok ? r.message : "Invalid account number."}</p>
-        <p>
-          <Link href="/">Search for the home again</Link>
-        </p>
-      </div>
-    );
-  }
+  if (!r || !r.ok) notFound();
+
   const p = r.parcel;
   const v = r.valuation;
   const ex = new Set(init.excl);
