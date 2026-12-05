@@ -1,0 +1,1409 @@
+{
+ "generated_at": "2026-12-05T12:23:32-05:00",
+ "vintage": "SDAT open data (Maryland Open Data w3eb-4mzd) pulled 2026-12-05; dataset rows updated 2026-12-04",
+ "replication": [
+  {
+   "label": "PG Group 2 residential full cash value, Jan 1 2023 (base)",
+   "published": 46944132800.0,
+   "ours": 46815573138.0,
+   "unit": "USD",
+   "source_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Reports/Reassessment%20Reports/January%201%2c%202026%20Press%20Release%20and%20Report_0326-A.pdf",
+   "source_page": "p. 3, Table R-1",
+   "diff_pct": -0.27
+  },
+  {
+   "label": "PG Group 2 residential full cash value, Jan 1 2026 (new)",
+   "published": 51757154800.0,
+   "ours": 51534868800.0,
+   "unit": "USD",
+   "source_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Reports/Reassessment%20Reports/January%201%2c%202026%20Press%20Release%20and%20Report_0326-A.pdf",
+   "source_page": "p. 3, Table R-1",
+   "diff_pct": -0.43
+  },
+  {
+   "label": "PG Group 2 residential value change",
+   "published": 10.3,
+   "ours": 10.08,
+   "unit": "percent",
+   "source_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Reports/Reassessment%20Reports/January%201%2c%202026%20Press%20Release%20and%20Report_0326-A.pdf",
+   "source_page": "p. 3, Table R-1",
+   "diff_pct": -0.22,
+   "diff_note": "difference in percentage points"
+  },
+  {
+   "label": "PG Group 2 properties (all classes, taxable) that increased in value",
+   "published": 110157.0,
+   "ours": 110265,
+   "unit": "count",
+   "source_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Reports/Reassessment%20Reports/January%201%2c%202026%20Press%20Release%20and%20Report_0326-A.pdf",
+   "source_page": "p. 4, Table R-2",
+   "diff_pct": 0.1
+  }
+ ],
+ "replication_definition": "our residential = land use R, TH, U with SDAT 'Date Assessed' 2026.01 (Group 2); base = 'Base Cycle' land + improvements, new = 'Current Cycle' land + improvements; file pulled 2026-12-05, i.e. after eleven months of appeals, splits and new construction, so an exact match is not expected",
+ "backtest": {
+  "train": {
+   "label": "arm's-length residential sales 2021-07-01 to 2025-06-30",
+   "n": 32919
+  },
+  "calibration": {
+   "label": "2025-07-01 to 2025-12-31",
+   "n": 3779
+  },
+  "test": {
+   "label": "arm's-length residential sales 2026-01-01 to 2026-11-13",
+   "n": 6229
+  },
+  "baseline": {
+   "name": "SDAT value x one market factor (fitted on train)",
+   "mdae_log": 0.087212,
+   "mae_log": 0.140308,
+   "within10": 0.55049,
+   "within20": 0.817306
+  },
+  "model": {
+   "name": "gradient-boosted AVM, variant A (no SDAT value)",
+   "mdae_log": 0.066997,
+   "mae_log": 0.129425,
+   "within10": 0.665917,
+   "within20": 0.850377
+  },
+  "model_with_sdat_feature": {
+   "name": "gradient-boosted AVM, variant B (with SDAT value)",
+   "mdae_log": 0.071708,
+   "mae_log": 0.131411,
+   "within10": 0.632686,
+   "within20": 0.856959
+  },
+  "flag": {
+   "rule": "flag 2 'likely over-assessed' if SDAT value / model value > 1.073; flag 1 'worth a look' if > 0.985; else 0 (both at the parcel's valuation date). Thresholds = the smallest cut-offs whose precision on the 2025-H2 calibration sales reached 75% (flag 2) and 60% (flag 1); the 2026 test sales were not used to choose them. Truth ('over-assessed') = SDAT value above the sale price moved to the valuation date by the repeat-sales index; 'precision_material_10pct' uses SDAT value > 110% of that price.",
+   "truth": "SDAT full cash value > arm's-length sale price, time-adjusted to the valuation date",
+   "threshold_flag1": 0.985112,
+   "threshold_flag2": 1.072508,
+   "precision": 0.751082,
+   "recall": 0.172723,
+   "base_rate": 0.322524,
+   "n_flagged": 462,
+   "levels": {
+    "flag2": {
+     "precision_material_10pct": 0.452381,
+     "base_rate_material_10pct": 0.137903,
+     "median_sale_ratio_flagged": 1.082249,
+     "median_sale_ratio_unflagged": 0.936858,
+     "threshold_log": 0.07,
+     "threshold_ratio": 1.072508,
+     "n_flagged": 462,
+     "precision": 0.751082,
+     "recall": 0.172723,
+     "base_rate": 0.322524,
+     "share_flagged": 0.074169,
+     "n": 6229
+    },
+    "flag1_or_higher": {
+     "precision_material_10pct": 0.229139,
+     "base_rate_material_10pct": 0.137903,
+     "median_sale_ratio_flagged": 1.019685,
+     "median_sale_ratio_unflagged": 0.918272,
+     "threshold_log": -0.015,
+     "threshold_ratio": 0.985112,
+     "n_flagged": 1510,
+     "precision": 0.590728,
+     "recall": 0.444002,
+     "base_rate": 0.322524,
+     "share_flagged": 0.242415,
+     "n": 6229
+    }
+   },
+   "with_sdat_feature_variant": {
+    "worth_a_look": {
+     "min_calib_precision": 0.6,
+     "calib": {
+      "precision_material_10pct": 0.294872,
+      "base_rate_material_10pct": 0.131926,
+      "median_sale_ratio_flagged": 1.033328,
+      "median_sale_ratio_unflagged": 0.900685,
+      "threshold_log": -0.025,
+      "threshold_ratio": 0.97531,
+      "n_flagged": 234,
+      "precision": 0.623932,
+      "recall": 0.296146,
+      "base_rate": 0.260158,
+      "share_flagged": 0.123483,
+      "n": 1895
+     },
+     "test": {
+      "precision_material_10pct": 0.222061,
+      "base_rate_material_10pct": 0.137903,
+      "median_sale_ratio_flagged": 1.017782,
+      "median_sale_ratio_unflagged": 0.921851,
+      "threshold_log": -0.025,
+      "threshold_ratio": 0.97531,
+      "n_flagged": 1378,
+      "precision": 0.571843,
+      "recall": 0.392235,
+      "base_rate": 0.322524,
+      "share_flagged": 0.221223,
+      "n": 6229
+     }
+    },
+    "likely_over": {
+     "min_calib_precision": 0.75,
+     "calib": {
+      "precision_material_10pct": 0.39759,
+      "base_rate_material_10pct": 0.131926,
+      "median_sale_ratio_flagged": 1.074653,
+      "median_sale_ratio_unflagged": 0.909896,
+      "threshold_log": 0.015,
+      "threshold_ratio": 1.015113,
+      "n_flagged": 83,
+      "precision": 0.759036,
+      "recall": 0.127789,
+      "base_rate": 0.260158,
+      "share_flagged": 0.043799,
+      "n": 1895
+     },
+     "test": {
+      "precision_material_10pct": 0.394595,
+      "base_rate_material_10pct": 0.137903,
+      "median_sale_ratio_flagged": 1.062752,
+      "median_sale_ratio_unflagged": 0.938752,
+      "threshold_log": 0.015,
+      "threshold_ratio": 1.015113,
+      "n_flagged": 370,
+      "precision": 0.727027,
+      "recall": 0.133897,
+      "base_rate": 0.322524,
+      "share_flagged": 0.0594,
+      "n": 6229
+     }
+    }
+   }
+  },
+  "interval": {
+   "method": "split conformal (|log error|, calibration window)",
+   "nominal": 0.8,
+   "empirical_coverage": 0.829347,
+   "q_log": 0.174083
+  },
+  "spatial_block": {
+   "random_kfold": {
+    "n": 17274,
+    "mdae_log": 0.05333,
+    "mae_log": 0.081865,
+    "within10": 0.749103,
+    "within20": 0.924627,
+    "median_pred_over_price": 0.99259
+   },
+   "spatial_block_kfold": {
+    "n": 17274,
+    "mdae_log": 0.064762,
+    "mae_log": 0.100482,
+    "within10": 0.67755,
+    "within20": 0.887403,
+    "median_pred_over_price": 0.9903
+   },
+   "cell_size": "0.018 deg lat x 0.023 deg lon (about 2 km square), 289 cells",
+   "window": [
+    "2023-07-01",
+    "2026-01-01"
+   ]
+  },
+  "test_parcels_also_sold_in_train": 586,
+  "model_excluding_those": {
+   "n": 5643,
+   "mdae_log": 0.067956,
+   "mae_log": 0.134954,
+   "within10": 0.655502,
+   "within20": 0.839624,
+   "median_pred_over_price": 1.017962
+  },
+  "production": {
+   "train": [
+    "2021-07-01",
+    "2026-07-01"
+   ],
+   "calib": [
+    "2026-07-01",
+    "2027-01-01"
+   ],
+   "n_train": 40435,
+   "n_calib": 2492,
+   "q_log": 0.155161,
+   "calib_metrics": {
+    "n": 2492,
+    "mdae_log": 0.069488,
+    "mae_log": 0.127875,
+    "within10": 0.650482,
+    "within20": 0.849117,
+    "median_pred_over_price": 1.00268
+   },
+   "ref_date": "2026-07-01"
+  },
+  "index": {
+   "method": "Bailey-Muth-Nourse repeat sales, quarterly, 2015Q1=1",
+   "n_pairs": 10244,
+   "last_quarters": [
+    {
+     "quarter": "2024Q1",
+     "index": 1.6587
+    },
+    {
+     "quarter": "2024Q2",
+     "index": 1.7042
+    },
+    {
+     "quarter": "2024Q3",
+     "index": 1.743
+    },
+    {
+     "quarter": "2024Q4",
+     "index": 1.7369
+    },
+    {
+     "quarter": "2025Q1",
+     "index": 1.7305
+    },
+    {
+     "quarter": "2025Q2",
+     "index": 1.7185
+    },
+    {
+     "quarter": "2025Q3",
+     "index": 1.6995
+    },
+    {
+     "quarter": "2025Q4",
+     "index": 1.7165
+    },
+    {
+     "quarter": "2026Q1",
+     "index": 1.7072
+    },
+    {
+     "quarter": "2026Q2",
+     "index": 1.72
+    },
+    {
+     "quarter": "2026Q3",
+     "index": 1.6753
+    },
+    {
+     "quarter": "2026Q4",
+     "index": 1.6977
+    }
+   ]
+  }
+ },
+ "ratio_study": {
+  "in_sample": {
+   "n": 3341,
+   "median_ratio": 0.968695,
+   "cod": 3.884012,
+   "prd": 0.999894,
+   "prb": 0.01355,
+   "prb_ci95": [
+    0.009489,
+    0.017612
+   ],
+   "n_trimmed": 556,
+   "vei": 1.774326,
+   "vei_ci95": [
+    1.11046,
+    2.341004
+   ],
+   "vei_groups": 10,
+   "label": "Group 2 parcels, arm's-length sales in 2025 (before the Jan 1 2026 valuation; the assessor could see them)"
+  },
+  "out_of_sample": {
+   "n": 2937,
+   "median_ratio": 0.961455,
+   "cod": 8.935214,
+   "prd": 1.004077,
+   "prb": 0.013027,
+   "prb_ci95": [
+    0.004127,
+    0.021927
+   ],
+   "n_trimmed": 102,
+   "vei": 3.664954,
+   "vei_ci95": [
+    1.125008,
+    5.535541
+   ],
+   "vei_groups": 10,
+   "label": "Group 2 parcels, arm's-length sales 2026-01-01 to 2026-11-13 (after the valuation; the assessor could not see them)"
+  },
+  "out_of_sample_raw": {
+   "n": 2937,
+   "median_ratio": 0.966863,
+   "cod": 8.944736,
+   "prd": 1.004019,
+   "prb": 0.013369,
+   "prb_ci95": [
+    0.004463,
+    0.022275
+   ],
+   "n_trimmed": 102,
+   "vei": 3.76822,
+   "vei_ci95": [
+    1.019909,
+    5.642883
+   ],
+   "vei_groups": 10,
+   "label": "same sales, no time adjustment"
+  },
+  "iaao_targets": {
+   "median_ratio_range": [
+    0.9,
+    1.1
+   ],
+   "cod_max": 15,
+   "cod_range_residential": [
+    5.0,
+    15.0
+   ],
+   "prd_range": [
+    0.98,
+    1.03
+   ],
+   "prb_range": [
+    -0.05,
+    0.05
+   ],
+   "vei_range": [
+    -10,
+    10
+   ],
+   "source_url": "https://www.iaao.org/wp-content/uploads/Standard_on_Ratio_Studies.pdf",
+   "source_pages": "IAAO Standard on Ratio Studies (approved Sept 2026): Table 11.1 p. 33 (COD); p. 35-36 (VEI, PRB, PRD ranges); App. E.3 p. 87 (VEI)"
+  },
+  "by_decile": [
+   {
+    "decile": 1,
+    "price_lo": 85112.047959,
+    "price_hi": 337974.191633,
+    "median_ratio": 1.005295,
+    "n": 294
+   },
+   {
+    "decile": 2,
+    "price_lo": 338493.107183,
+    "price_hi": 399529.563094,
+    "median_ratio": 0.937879,
+    "n": 294
+   },
+   {
+    "decile": 3,
+    "price_lo": 399941.976005,
+    "price_hi": 436808.173089,
+    "median_ratio": 0.956185,
+    "n": 293
+   },
+   {
+    "decile": 4,
+    "price_lo": 436944.910148,
+    "price_hi": 466470.577402,
+    "median_ratio": 0.968561,
+    "n": 294
+   },
+   {
+    "decile": 5,
+    "price_lo": 467003.845209,
+    "price_hi": 490722.688199,
+    "median_ratio": 0.980691,
+    "n": 294
+   },
+   {
+    "decile": 6,
+    "price_lo": 490742.571797,
+    "price_hi": 519271.484486,
+    "median_ratio": 0.953181,
+    "n": 293
+   },
+   {
+    "decile": 7,
+    "price_lo": 519608.678614,
+    "price_hi": 554083.429525,
+    "median_ratio": 0.963727,
+    "n": 294
+   },
+   {
+    "decile": 8,
+    "price_lo": 554128.757519,
+    "price_hi": 626180.142643,
+    "median_ratio": 0.948866,
+    "n": 293
+   },
+   {
+    "decile": 9,
+    "price_lo": 626512.459079,
+    "price_hi": 757697.60733,
+    "median_ratio": 0.946279,
+    "n": 294
+   },
+   {
+    "decile": 10,
+    "price_lo": 758146.307547,
+    "price_hi": 1817205.007031,
+    "median_ratio": 0.975652,
+    "n": 294
+   }
+  ],
+  "by_decile_note": "Deciles of the (time-adjusted) SALE PRICE. Sorting by sale price biases toward apparent regressivity (a low price is partly noise, which also raises the ratio); by_decile_proxy sorts by IAAO's market-value proxy instead (App. E.3).",
+  "by_decile_proxy": [
+   {
+    "decile": 1,
+    "proxy_lo": 81559.425629,
+    "proxy_hi": 343611.613748,
+    "median_ratio": 0.959524,
+    "n": 294
+   },
+   {
+    "decile": 2,
+    "proxy_lo": 344080.177104,
+    "proxy_hi": 394772.075228,
+    "median_ratio": 0.927127,
+    "n": 294
+   },
+   {
+    "decile": 3,
+    "proxy_lo": 394862.876378,
+    "proxy_hi": 436123.670584,
+    "median_ratio": 0.932651,
+    "n": 293
+   },
+   {
+    "decile": 4,
+    "proxy_lo": 436133.410231,
+    "proxy_hi": 464104.795537,
+    "median_ratio": 0.960998,
+    "n": 294
+   },
+   {
+    "decile": 5,
+    "proxy_lo": 464156.410301,
+    "proxy_hi": 492027.146587,
+    "median_ratio": 0.954949,
+    "n": 294
+   },
+   {
+    "decile": 6,
+    "proxy_lo": 492150.412292,
+    "proxy_hi": 520588.185908,
+    "median_ratio": 0.971079,
+    "n": 293
+   },
+   {
+    "decile": 7,
+    "proxy_lo": 520791.774919,
+    "proxy_hi": 561176.661399,
+    "median_ratio": 0.986613,
+    "n": 294
+   },
+   {
+    "decile": 8,
+    "proxy_lo": 561192.915342,
+    "proxy_hi": 619595.70674,
+    "median_ratio": 0.982138,
+    "n": 293
+   },
+   {
+    "decile": 9,
+    "proxy_lo": 619961.831875,
+    "proxy_hi": 759908.866102,
+    "median_ratio": 0.954269,
+    "n": 294
+   },
+   {
+    "decile": 10,
+    "proxy_lo": 760336.94627,
+    "proxy_hi": 1726947.763246,
+    "median_ratio": 0.994667,
+    "n": 294
+   }
+  ],
+  "by_group_out_of_sample": [
+   {
+    "n": 5153,
+    "median_ratio": 0.905092,
+    "cod": 11.804846,
+    "prd": 1.00635,
+    "prb": 0.009677,
+    "prb_ci95": [
+     0.001796,
+     0.017558
+    ],
+    "n_trimmed": 56,
+    "vei": 3.904247,
+    "vei_ci95": [
+     1.210326,
+     5.707406
+    ],
+    "vei_groups": 10,
+    "date_assessed": "2024.01",
+    "valuation_date": "2024-01-01",
+    "sales_from": "2024-01-01",
+    "sales_to": "2026-11-09"
+   },
+   {
+    "n": 3556,
+    "median_ratio": 0.921367,
+    "cod": 12.069377,
+    "prd": 1.018809,
+    "prb": -0.038541,
+    "prb_ci95": [
+     -0.046377,
+     -0.030704
+    ],
+    "n_trimmed": 100,
+    "vei": -3.737276,
+    "vei_ci95": [
+     -6.184653,
+     -1.252162
+    ],
+    "vei_groups": 10,
+    "date_assessed": "2025.01",
+    "valuation_date": "2025-01-01",
+    "sales_from": "2025-01-01",
+    "sales_to": "2026-11-04"
+   },
+   {
+    "n": 2937,
+    "median_ratio": 0.961455,
+    "cod": 8.935214,
+    "prd": 1.004077,
+    "prb": 0.013027,
+    "prb_ci95": [
+     0.004127,
+     0.021927
+    ],
+    "n_trimmed": 102,
+    "vei": 3.664954,
+    "vei_ci95": [
+     1.125008,
+     5.535541
+    ],
+    "vei_groups": 10,
+    "date_assessed": "2026.01",
+    "valuation_date": "2026-01-01",
+    "sales_from": "2026-01-01",
+    "sales_to": "2026-11-13"
+   }
+  ],
+  "method": "ratio = SDAT current full cash value / sale price moved to the valuation date with the repeat-sales index; IAAO 3xIQR extreme-ratio trim; PRB = Gloudemans regression on log2 of 0.5*price + 0.5*value/median"
+ },
+ "homestead": {
+  "owner_occupied": 209608,
+  "no_application": 80822,
+  "share": 0.385586,
+  "definition": "owner-occupied = SDAT Owner Occupancy Code 'H' (principal residence) on a residential parcel (land use R, TH, U); 'no application' = Homestead Qualification Code blank",
+  "by_purchase_year": [
+   {
+    "year": 2015,
+    "owner_occupied": 5416,
+    "no_application": 2312
+   },
+   {
+    "year": 2016,
+    "owner_occupied": 6052,
+    "no_application": 2728
+   },
+   {
+    "year": 2017,
+    "owner_occupied": 8241,
+    "no_application": 3800
+   },
+   {
+    "year": 2018,
+    "owner_occupied": 8450,
+    "no_application": 4136
+   },
+   {
+    "year": 2019,
+    "owner_occupied": 9175,
+    "no_application": 4746
+   },
+   {
+    "year": 2020,
+    "owner_occupied": 9767,
+    "no_application": 4961
+   },
+   {
+    "year": 2021,
+    "owner_occupied": 13240,
+    "no_application": 7080
+   },
+   {
+    "year": 2022,
+    "owner_occupied": 12204,
+    "no_application": 6429
+   },
+   {
+    "year": 2023,
+    "owner_occupied": 9344,
+    "no_application": 4848
+   },
+   {
+    "year": 2024,
+    "owner_occupied": 9698,
+    "no_application": 4966
+   },
+   {
+    "year": 2025,
+    "owner_occupied": 10388,
+    "no_application": 5299
+   },
+   {
+    "year": 2026,
+    "owner_occupied": 9004,
+    "no_application": 5393
+   }
+  ],
+  "by_purchase_year_note": "year of the most recent transfer (SDAT sales segment 1), any conveyance type",
+  "code_counts_owner_occupied": {
+   "A": 124875,
+   "(blank)": 80822,
+   "X": 2593,
+   "Q": 716,
+   "P": 546,
+   "W": 39,
+   "B": 13,
+   "D": 2,
+   "G": 1,
+   "L": 1
+  },
+  "dls_pg_revenue_foregone": {
+   "fy2025_revenue_foregone": 155368147.0,
+   "fy2026_revenue_foregone": 179182662.0,
+   "fy2027_estimate": 194781106.0
+  },
+  "dls_source_url": "https://dls.maryland.gov/pubs/prod/NoPblTabPDF/2026HomesteadPropertyTaxCredit.pdf",
+  "avg_credit_usd": null,
+  "avg_credit_note": "Not measured per home: the open data has no per-account homestead credit for the coming tax year (Tax Roll fields are empty). County-wide, DLS reports PG's FY2026 county revenue foregone to the homestead credit as $179,182,662; divided by the 124,875 owner-occupied residential accounts with code 'A' that is $1,435 per coded account (if 'A' means approved, which is not verified).",
+  "n_code_A": 124875,
+  "code_profile": {
+   "(blank)": {
+    "n": 141354,
+    "share_owner_occupied": 0.572,
+    "share_dated": 0.186,
+    "year_min": 1999,
+    "year_median": 2014,
+    "year_max": 2025
+   },
+   "A": {
+    "n": 125628,
+    "share_owner_occupied": 0.994,
+    "share_dated": 1.0,
+    "year_min": 2008,
+    "year_median": 2013,
+    "year_max": 2026
+   },
+   "B": {
+    "n": 13,
+    "share_owner_occupied": 1.0,
+    "share_dated": 1.0,
+    "year_min": 2012,
+    "year_median": 2012,
+    "year_max": 2014
+   },
+   "D": {
+    "n": 3,
+    "share_owner_occupied": 0.667,
+    "share_dated": 1.0,
+    "year_min": 2026,
+    "year_median": 2026,
+    "year_max": 2026
+   },
+   "G": {
+    "n": 2,
+    "share_owner_occupied": 0.5,
+    "share_dated": 0.0,
+    "year_min": null,
+    "year_median": null,
+    "year_max": null
+   },
+   "L": {
+    "n": 2,
+    "share_owner_occupied": 0.5,
+    "share_dated": 0.0,
+    "year_min": null,
+    "year_median": null,
+    "year_max": null
+   },
+   "P": {
+    "n": 605,
+    "share_owner_occupied": 0.902,
+    "share_dated": 0.997,
+    "year_min": 2011,
+    "year_median": 2026,
+    "year_max": 2026
+   },
+   "Q": {
+    "n": 725,
+    "share_owner_occupied": 0.988,
+    "share_dated": 1.0,
+    "year_min": 2024,
+    "year_median": 2025,
+    "year_max": 2026
+   },
+   "W": {
+    "n": 63,
+    "share_owner_occupied": 0.619,
+    "share_dated": 1.0,
+    "year_min": 2008,
+    "year_median": 2025,
+    "year_max": 2026
+   },
+   "X": {
+    "n": 10485,
+    "share_owner_occupied": 0.247,
+    "share_dated": 1.0,
+    "year_min": 2008,
+    "year_median": 2021,
+    "year_max": 2026
+   }
+  },
+  "code_meanings": {
+   "(blank)": "no code on file; read as 'no application on file' (inferred). 141,354 residential accounts, 57% owner-occupied, dated 1999-2025",
+   "A": "inferred: approved / receiving the credit. 125,628 residential accounts, 99% owner-occupied, dated 2008-2026",
+   "B": "unknown. 13 residential accounts, 100% owner-occupied, dated 2012-2014",
+   "D": "unknown. 3 residential accounts, 67% owner-occupied, dated 2026-2026",
+   "G": "unknown. 2 residential accounts, 50% owner-occupied, dated None-None",
+   "L": "unknown. 2 residential accounts, 50% owner-occupied, dated None-None",
+   "P": "unknown; recent dates on owner-occupied homes, consistent with an application in process (inferred). 605 residential accounts, 90% owner-occupied, dated 2011-2026",
+   "Q": "unknown; recent dates on owner-occupied homes, consistent with an application in process (inferred). 725 residential accounts, 99% owner-occupied, dated 2024-2026",
+   "W": "unknown. 63 residential accounts, 62% owner-occupied, dated 2008-2026",
+   "X": "unknown; mostly NOT owner-occupied, consistent with a removed or disqualified credit (inferred). 10,485 residential accounts, 25% owner-occupied, dated 2008-2026"
+  },
+  "codes_verified": false,
+  "verification_note": "NOT verified. No official code list was found: the SDAT public-data record layout (https://dat.maryland.gov/realproperty/pages/publicdata.aspx) lists field 259 'Homestead Qualification Code' with no values; the Maryland Open Data metadata for w3eb-4mzd and ed4q-f8tm has no column descriptions; the MD iMap Parcel Points layer (https://mdgeodata.md.gov/imap/rest/services/PlanningCadastre/MD_PropertyData/MapServer/0) only aliases it 'Homestead Tax Credit Application' with no domain; MDP's user-guide download (DATADOCS.zip on planning.maryland.gov) returned 404; SDAT property pages, which show the status in words, now require a login for direct links (checked 2026-12-05). Meanings below are INFERRED from how each code lines up with owner occupancy and its date field in this file."
+ },
+ "tax": {
+  "rates": [
+   {
+    "name": "Prince George's County (unincorporated)",
+    "rate_per_100": 1.0,
+    "homestead_cap_pct": "3%",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "State of Maryland",
+    "rate_per_100": 0.112,
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Berwyn Heights",
+    "rate_per_100": 0.55,
+    "county_rate_in_town": 0.867,
+    "homestead_cap_pct": "10%",
+    "table_row": "Berwyn Heights - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Bladensburg",
+    "rate_per_100": 0.74,
+    "county_rate_in_town": 0.875,
+    "homestead_cap_pct": "10%",
+    "table_row": "Bladensburg - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Bowie",
+    "rate_per_100": 0.58,
+    "county_rate_in_town": 0.878,
+    "homestead_cap_pct": "5%",
+    "table_row": "Bowie",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Brentwood",
+    "rate_per_100": 0.357,
+    "county_rate_in_town": 0.919,
+    "homestead_cap_pct": "3%",
+    "table_row": "Brentwood",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Capitol Heights",
+    "rate_per_100": 0.3348,
+    "county_rate_in_town": 0.908,
+    "homestead_cap_pct": "3%",
+    "table_row": "Capitol Heights",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Cheverly",
+    "rate_per_100": 0.6,
+    "county_rate_in_town": 0.902,
+    "homestead_cap_pct": "10%",
+    "table_row": "Cheverly",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "College Park",
+    "rate_per_100": 0.335,
+    "county_rate_in_town": 0.968,
+    "homestead_cap_pct": "0%",
+    "table_row": "College Park - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Colmar Manor",
+    "rate_per_100": 0.7079,
+    "county_rate_in_town": 0.903,
+    "homestead_cap_pct": "5%",
+    "table_row": "Colmar Manor - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Cottage City",
+    "rate_per_100": 0.4538,
+    "county_rate_in_town": 0.929,
+    "homestead_cap_pct": "10%",
+    "table_row": "Cottage City - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "District Heights",
+    "rate_per_100": 0.692,
+    "county_rate_in_town": 0.923,
+    "homestead_cap_pct": "10%",
+    "table_row": "District Heights",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Eagle Harbor",
+    "rate_per_100": 0.4727,
+    "county_rate_in_town": 0.999,
+    "homestead_cap_pct": "3%",
+    "table_row": "Eagle Harbor",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Edmonston",
+    "rate_per_100": 0.4239,
+    "county_rate_in_town": 0.908,
+    "homestead_cap_pct": "3%",
+    "table_row": "Edmonston",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Fairmount Heights",
+    "rate_per_100": 0.43,
+    "county_rate_in_town": 0.937,
+    "homestead_cap_pct": "3%",
+    "table_row": "Fairmount Heights",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Forest Heights",
+    "rate_per_100": 0.4654,
+    "county_rate_in_town": 0.893,
+    "homestead_cap_pct": "8%",
+    "table_row": "Forest Heights - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Glenarden",
+    "rate_per_100": 0.3947,
+    "county_rate_in_town": 0.892,
+    "homestead_cap_pct": "3%",
+    "table_row": "Glenarden",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Greenbelt",
+    "rate_per_100": 0.8275,
+    "county_rate_in_town": 0.875,
+    "homestead_cap_pct": "10%",
+    "table_row": "Greenbelt",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Hyattsville",
+    "rate_per_100": 0.63,
+    "county_rate_in_town": 0.884,
+    "homestead_cap_pct": "6%",
+    "table_row": "Hyattsville",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Landover Hills",
+    "rate_per_100": 0.52,
+    "county_rate_in_town": 0.907,
+    "homestead_cap_pct": "N/A",
+    "table_row": "Landover Hills - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Laurel",
+    "rate_per_100": 0.71,
+    "county_rate_in_town": 0.867,
+    "homestead_cap_pct": "10%",
+    "table_row": "Laurel",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Morningside",
+    "rate_per_100": 0.78,
+    "county_rate_in_town": 0.909,
+    "homestead_cap_pct": "10%",
+    "table_row": "Morningside",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Mount Rainier",
+    "rate_per_100": 0.75,
+    "county_rate_in_town": 0.879,
+    "homestead_cap_pct": "10%",
+    "table_row": "Mount Rainier - Residential",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "New Carrollton",
+    "rate_per_100": 0.5263,
+    "county_rate_in_town": 0.886,
+    "homestead_cap_pct": "10%",
+    "table_row": "New Carrollton",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "North Brentwood",
+    "rate_per_100": 0.475,
+    "county_rate_in_town": 0.98,
+    "homestead_cap_pct": "10%",
+    "table_row": "North Brentwood - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Riverdale Park",
+    "rate_per_100": 0.689,
+    "county_rate_in_town": 0.882,
+    "homestead_cap_pct": "10%",
+    "table_row": "Riverdale Park - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Seat Pleasant",
+    "rate_per_100": 0.58,
+    "county_rate_in_town": 0.885,
+    "homestead_cap_pct": "3%",
+    "table_row": "Seat Pleasant",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "University Park",
+    "rate_per_100": 0.4763,
+    "county_rate_in_town": 0.881,
+    "homestead_cap_pct": "10%",
+    "table_row": "University Park",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   },
+   {
+    "name": "Upper Marlboro",
+    "rate_per_100": 0.38,
+    "county_rate_in_town": 0.93,
+    "homestead_cap_pct": "0%",
+    "table_row": "Upper Marlboro - Non Commercial",
+    "source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+    "tax_year": "2026-2027"
+   }
+  ],
+  "homestead_cap_pct": 3.0,
+  "homestead_cap_source_url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+  "special_rates_fy2026": {
+   "unincorporated_per_100": 0.374,
+   "source_url": "https://dls.maryland.gov/pubs/prod/NoPblTabPDF/2026CountyMunicipalPropTaxRate.pdf",
+   "note": "PG special-area rates (DLS 'County Special Rate', FY2026). Not in est_excess_tax_yr."
+  },
+  "est_excess_tax_assumptions": "est_excess_tax_yr = est_excess_value x (county + state + municipal real-property rate, FY2027 SDAT table) / 100, at full phase-in, before any homestead credit, and without PG special-area rates. A home whose taxable value is held down by the homestead cap may save less this year.",
+  "appeal": {
+   "as_of": "2026-12-05",
+   "who_can_appeal_now": "Two routes are open in December 2026. (1) Homes NOT being reassessed this winter \u2014 SDAT 'Date Assessed' 2025.01 or 2026.01 in the open data (219,895 parcels) \u2014 can file a Petition for Review. SDAT: \"You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.\" The petition form: \"...for Review must be filed on or before the first business day following January 1, for the next upcoming taxable year starting July 1.\" (2) Homes in the group being reassessed for January 1, 2027 \u2014 'Date Assessed' 2024.01 in the open data (96,134 parcels) \u2014 will get a reassessment notice, and SDAT says: \"Appeals must be filed within 45 days of the notice date.\" Their new values are not in the open data yet.",
+   "deadline": "2027-01-04",
+   "deadline_applies_to": "Petition for Review (homes not reassessed this cycle)",
+   "deadline_rule": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+   "source_url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+   "routes": [
+    {
+     "name": "Petition for Review",
+     "who": "owners whose property is not being reassessed this year (open data 'Date Assessed' 2025.01 or 2026.01)",
+     "deadline": "2027-01-04",
+     "deadline_rule": "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
+     "form_rule": "for Review must be filed on or before the first business day following January 1, for the next upcoming taxable year starting July 1.",
+     "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+     "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf"
+    },
+    {
+     "name": "Appeal of a reassessment notice",
+     "who": "owners in the group reassessed for January 1, 2027 (open data 'Date Assessed' 2024.01). Last cycle's notices (Group 2) were mailed December 30, 2025; the date for this cycle is printed on the notice",
+     "deadline": null,
+     "deadline_rule": "Appeals must be filed within 45 days of the notice date. (the date is printed on the notice)",
+     "url": "http://assessmentappeals.dat.maryland.gov/start.aspx"
+    },
+    {
+     "name": "New owner appeal",
+     "who": "buyers whose transfer is after January 1 and before July 1",
+     "deadline": null,
+     "deadline_rule": "If you purchase a property and the property is transferred after January 1 but before July 1, you may file an appeal within 60 days of the transfer.",
+     "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+     "form_url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf"
+    }
+   ],
+   "group_inference": "SDAT: \"SDAT reassesses each group once every three years.\" The 2026 report reassessed Group 2 (notices mailed Dec 30, 2025; its history table lists 2024 = Group 3, 2025 = Group 1, 2026 = Group 2). So the January 1, 2027 reassessment is Group 3, whose current values in the open data carry 'Date Assessed' 2024.01.",
+   "group_values_in_open_data": false,
+   "group_values_note": "No parcel in the 2026-12-05 pull has 'Date Assessed' 2027.01: the new Group 3 values are not published yet.",
+   "petition_deadline_computed": "first Monday-Friday after January 1, 2027"
+  }
+ },
+ "comps": {
+  "time_adjusted_to": "2026-01-01",
+  "window_months": 24,
+  "max_km": 1.5,
+  "rule": "5 nearest arm's-length sales ranked by distance, size, age, recency and use; own sale excluded"
+ },
+ "sdat_link": {
+  "works_anonymously": false,
+  "note": "SDAT deep links (viewdetails.aspx?...AccountNumber=) now show a login page to visitors who are not signed in (tested 2026-12-05). Anyone can search without an account at the Real Property Search page.",
+  "search_url": "https://sdat.dat.maryland.gov/RealProperty/Pages/default.aspx",
+  "how_to_search": "County: PRINCE GEORGE'S COUNTY, Search Method: PROPERTY ACCOUNT IDENTIFIER, District = digits 3-4 of acct, Account Number = last 7 digits"
+ },
+ "equity": {
+  "question": "Are SDAT values a larger share of sale prices in some kinds of neighbourhoods?",
+  "unit": "arm's-length sales after the parcel's valuation date (all three SDAT groups), ratio = SDAT value / sale price time-adjusted to the valuation date, IAAO 3xIQR trim",
+  "n_sales": 11226,
+  "n_tracts": 209,
+  "acs": "ACS 2020-2024 5-year, tables B19013 and B03002 (census tract)",
+  "ci_method": "cluster bootstrap over tracts, 2000 draws, 95% percentile interval",
+  "by": [
+   {
+    "variable": "share_black",
+    "quintiles": [
+     {
+      "quintile": 1,
+      "var_lo": 0.02731912338637046,
+      "var_hi": 0.35479573712255774,
+      "n_sales": 1725,
+      "n_tracts": 42,
+      "median_ratio": 0.911975562833343,
+      "ci95": [
+       0.9013023816068038,
+       0.9237616391486602
+      ]
+     },
+     {
+      "quintile": 2,
+      "var_lo": 0.36646607179912843,
+      "var_hi": 0.5572564910700886,
+      "n_sales": 2067,
+      "n_tracts": 42,
+      "median_ratio": 0.924039144213063,
+      "ci95": [
+       0.9069974359869151,
+       0.9377585744712651
+      ]
+     },
+     {
+      "quintile": 3,
+      "var_lo": 0.5573271228950197,
+      "var_hi": 0.6848746471857878,
+      "n_sales": 2205,
+      "n_tracts": 41,
+      "median_ratio": 0.9234954194325936,
+      "ci95": [
+       0.8915938127106189,
+       0.9557765317181335
+      ]
+     },
+     {
+      "quintile": 4,
+      "var_lo": 0.686404673393521,
+      "var_hi": 0.804888631761643,
+      "n_sales": 2214,
+      "n_tracts": 42,
+      "median_ratio": 0.9155900911554176,
+      "ci95": [
+       0.8949121161059854,
+       0.9358580637884198
+      ]
+     },
+     {
+      "quintile": 5,
+      "var_lo": 0.8076263924592973,
+      "var_hi": 0.9774217042971595,
+      "n_sales": 3015,
+      "n_tracts": 42,
+      "median_ratio": 0.9317099640019303,
+      "ci95": [
+       0.9124249298102578,
+       0.955763069726062
+      ]
+     }
+    ],
+    "top_minus_bottom": 0.019734401168587268,
+    "top_minus_bottom_ci95": [
+     -0.0044607617227974405,
+     0.04523508982415065
+    ]
+   },
+   {
+    "variable": "income",
+    "quintiles": [
+     {
+      "quintile": 1,
+      "var_lo": 24919.0,
+      "var_hi": 75957.0,
+      "n_sales": 2042,
+      "n_tracts": 42,
+      "median_ratio": 0.9068695827954351,
+      "ci95": [
+       0.8805777914642786,
+       0.926867368415835
+      ]
+     },
+     {
+      "quintile": 2,
+      "var_lo": 76006.0,
+      "var_hi": 86384.0,
+      "n_sales": 1861,
+      "n_tracts": 41,
+      "median_ratio": 0.9095279609473919,
+      "ci95": [
+       0.8954971179356206,
+       0.9260263805375614
+      ]
+     },
+     {
+      "quintile": 3,
+      "var_lo": 87008.0,
+      "var_hi": 111083.0,
+      "n_sales": 2174,
+      "n_tracts": 42,
+      "median_ratio": 0.9238469827129653,
+      "ci95": [
+       0.9067200058888218,
+       0.9394955613279403
+      ]
+     },
+     {
+      "quintile": 4,
+      "var_lo": 111313.0,
+      "var_hi": 136866.0,
+      "n_sales": 2452,
+      "n_tracts": 41,
+      "median_ratio": 0.9302305443963605,
+      "ci95": [
+       0.904650637102136,
+       0.9541004120423876
+      ]
+     },
+     {
+      "quintile": 5,
+      "var_lo": 137224.0,
+      "var_hi": 216227.0,
+      "n_sales": 2590,
+      "n_tracts": 42,
+      "median_ratio": 0.9370155422071641,
+      "ci95": [
+       0.9180801026744406,
+       0.9630036525327946
+      ]
+     }
+    ],
+    "top_minus_bottom": 0.03014595941172904,
+    "top_minus_bottom_ci95": [
+     0.0016184612914385249,
+     0.06642867133695711
+    ]
+   },
+   {
+    "variable": "share_hispanic",
+    "quintiles": [
+     {
+      "quintile": 1,
+      "var_lo": 0.0,
+      "var_hi": 0.05798657718120805,
+      "n_sales": 2735,
+      "n_tracts": 42,
+      "median_ratio": 0.9368829897488082,
+      "ci95": [
+       0.9157427557061404,
+       0.9601912701356047
+      ]
+     },
+     {
+      "quintile": 2,
+      "var_lo": 0.06041636337166982,
+      "var_hi": 0.13134461264470168,
+      "n_sales": 2151,
+      "n_tracts": 42,
+      "median_ratio": 0.9328928396234198,
+      "ci95": [
+       0.9159078594384803,
+       0.9515167625756212
+      ]
+     },
+     {
+      "quintile": 3,
+      "var_lo": 0.13347022587268995,
+      "var_hi": 0.19825765575501583,
+      "n_sales": 1942,
+      "n_tracts": 41,
+      "median_ratio": 0.9157989905229442,
+      "ci95": [
+       0.8997898361349417,
+       0.9290344838453247
+      ]
+     },
+     {
+      "quintile": 4,
+      "var_lo": 0.19927095990279464,
+      "var_hi": 0.3408193484698914,
+      "n_sales": 2613,
+      "n_tracts": 42,
+      "median_ratio": 0.9210000770402714,
+      "ci95": [
+       0.892857311731864,
+       0.9479410520436553
+      ]
+     },
+     {
+      "quintile": 5,
+      "var_lo": 0.34746434231378764,
+      "var_hi": 0.9564695286700691,
+      "n_sales": 1785,
+      "n_tracts": 42,
+      "median_ratio": 0.8959967251519447,
+      "ci95": [
+       0.882301706898656,
+       0.9084192960702157
+      ]
+     }
+    ],
+    "top_minus_bottom": -0.04088626459686351,
+    "top_minus_bottom_ci95": [
+     -0.06766732338201385,
+     -0.015804132861917484
+    ]
+   }
+  ],
+  "within_price_band": {
+   "variable": "share_black",
+   "bands": {
+    "low": {
+     "top_minus_bottom": -0.08196280861691041,
+     "ci95": [
+      -0.13098291963101824,
+      -0.04518498547764083
+     ],
+     "n_sales": 3742
+    },
+    "mid": {
+     "top_minus_bottom": 0.022909753922795706,
+     "ci95": [
+      -0.010013353160656727,
+      0.04824574940799397
+     ],
+     "n_sales": 3742
+    },
+    "high": {
+     "top_minus_bottom": 0.058113046407143654,
+     "ci95": [
+      0.014248838524906654,
+      0.1000395256034588
+     ],
+     "n_sales": 3742
+    }
+   },
+   "note": "top-minus-bottom tract quintile gap in median ratio, within sale-price terciles"
+  },
+  "caveat": "Descriptive, not causal. Sales after the valuation date move with neighbourhood price trends; a gap can come from those trends, housing mix, or noise in individual sale prices, as well as from assessment practice. Tract shares describe the neighbourhood, not the buyer.",
+  "reference": "Avenancio-Le\u00f3n, C. F. & Howard, T. (2022). The Assessment Gap: Racial Inequalities in Property Taxation. QJE 137(3).",
+  "reference_url": "https://doi.org/10.1093/qje/qjac009",
+  "sources": [
+   "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/",
+   "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/10"
+  ]
+ },
+ "sources": [
+  {
+   "name": "SDAT Real Property Assessments, Prince George's County (owner names hidden)",
+   "url": "https://opendata.maryland.gov/resource/w3eb-4mzd.csv",
+   "license": "Public Domain"
+  },
+  {
+   "name": "SDAT 2026 Group 2 reassessment press release and tables",
+   "url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Reports/Reassessment%20Reports/January%201%2c%202026%20Press%20Release%20and%20Report_0326-A.pdf",
+   "license": "public record"
+  },
+  {
+   "name": "SDAT 2026-2027 Tax Rates & Homestead Credit Caps",
+   "url": "https://dat.maryland.gov/SiteAssets/Pages/Tax-Rates/Tax%20Rates%202026-2027%20-%20Tax%20Table%20%26%20Homestead%20Credit%20Caps_July%202026_0926-A.pdf",
+   "license": "public record"
+  },
+  {
+   "name": "DLS County and Municipal Real Property Tax Rates, FY2026",
+   "url": "https://dls.maryland.gov/pubs/prod/NoPblTabPDF/2026CountyMunicipalPropTaxRate.pdf",
+   "license": "public record"
+  },
+  {
+   "name": "DLS Homestead Property Tax Credit, FY2026",
+   "url": "https://dls.maryland.gov/pubs/prod/NoPblTabPDF/2026HomesteadPropertyTaxCredit.pdf",
+   "license": "public record"
+  },
+  {
+   "name": "SDAT Assessment Appeal Process",
+   "url": "https://dat.maryland.gov/realproperty/Pages/Assessment-Appeal-Process.aspx",
+   "license": "public record"
+  },
+  {
+   "name": "SDAT Petition for Review form (0726-A)",
+   "url": "https://dat.maryland.gov/Documents/Accessible%20Documents/Real%20Property%20Miscellaneous%20Forms/Petition%20for%20Review%20or%20New%20Owner%20Appeal%20of%20Real%20Property_0726-A.pdf",
+   "license": "public record"
+  },
+  {
+   "name": "IAAO Standard on Ratio Studies (2026)",
+   "url": "https://www.iaao.org/wp-content/uploads/Standard_on_Ratio_Studies.pdf",
+   "license": "cited, not redistributed"
+  }
+ ],
+ "limitations": [
+  "The model is not an appraisal. It estimates a typical market value from public parcel records; it has never seen inside the house.",
+  "Accuracy is measured only on homes that sold. Homes that rarely sell (very large lots, unusual houses, some condos) may be estimated worse than the backtest shows.",
+  "Values are compared at each parcel's own SDAT valuation date (Jan 1 2024, 2025 or 2026); prices are moved between dates with a county-wide repeat-sales index, which ignores neighbourhood-level market swings.",
+  "Appeal outcomes are not observed: the open data has 'Appeal Board Date' on only a few hundred parcels, so we cannot say how often a flag wins an appeal.",
+  "The 80% interval is calibrated on recent sales; its measured coverage on the 2026 test sales is reported above, and it can be wider or narrower for unusual homes.",
+  "Homestead code meanings are not published in the open-data documentation; see codes_verified.",
+  "Parcel characteristics come from today's SDAT record, which may reflect changes made after a sale.",
+  "The new Group 3 values (January 1, 2027) are not in the open data yet; for those homes we compare against the January 1, 2024 value.",
+  "Tax estimates exclude PG special-area rates and the homestead cap; they are an order of magnitude, not a bill."
+ ]
+}

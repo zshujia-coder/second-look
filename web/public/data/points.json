@@ -1,0 +1,16 @@
+{
+ "count": 150000,
+ "stride": 3,
+ "bounds": [
+  -77.075163,
+  38.564035,
+  -76.676774,
+  39.124708
+ ],
+ "ratio_domain": [
+  0.6781,
+  1.1233
+ ],
+ "ratio_domain_note": "2nd and 98th percentile of SDAT value / model value; ratio > 1 = SDAT above our estimate",
+ "downsampled_from": 249132
+}

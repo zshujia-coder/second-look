@@ -1,0 +1,15 @@
+*.mov
+*.mp4
+*.wav
+.DS_Store
+.env*
+.next/
+.vercel/
+__pycache__/
+node_modules/
+pipeline/.venv/
+pipeline/out/
+pipeline/raw/
+video/out/
+video/raw/
+web/tests/screens/
