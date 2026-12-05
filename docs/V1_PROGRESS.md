@@ -2,7 +2,7 @@
 
 Continuity log. Anyone resuming: read this first, then `docs/CLAUDE_V1_HANDOFF.md`. Resume from **Next steps**. Don't redo **Done**.
 
-Last updated: 2026-12-05 16:45 ET
+Last updated: 2026-12-05 16:55 ET
 
 ## Done
 - Repo cloned, branch tracked, push dry-run OK, Vercel CLI logged in.
@@ -27,10 +27,11 @@ Last updated: 2026-12-05 16:45 ET
 - Impeccable finish: detector run on `web/src/app`, `web/src/components`, `web/public/card`, `web/public/demo-docs`: **0 findings on the app and card**; 4 on the synthetic worksheets (decorative aria-hidden "SYNTHETIC" watermark flagged low-contrast — intentional; table padding — minor). DESIGN.md + `.impeccable/design.json` written from the shipped CSS (scan mode; qualitative language taken from the owner's chosen direction instead of asking again).
 
 ## In progress
-- Round-1 fixes all landed (05bb2e8, e5ee230, 68795fa + README). Redeploying, then judge round 2.
+- Round-1 fixes all landed (05bb2e8, e5ee230, 68795fa, 06f751f, 4c2b08a). **Deployed 4c2b08a** (`/api/version` confirms); cold smoke test passed on the live origin (all pages 200, wrong ZIP → 307, unknown acct → 404, `null` POST → 400, `1e3` → 400).
+- Judge round 2 running on 4c2b08a (same five roles and tools as round 1). Don't redeploy until all five report.
 
 ## Next steps
-1. Deploy the round-1 build with `SL_COMMIT` set; smoke test cold (curl + browser) on the deployed origin.
+1. (done) Deploy with `cd web && vercel deploy --prod --yes -e SL_COMMIT=$(git rev-parse --short HEAD)`.
 2. Judge round 2 (shorter, same five assignments, cold) on the new build; fix, redeploy; log scores below.
 3. Final: scorecard, deploy URL + commit, contract check, handoff sentence.
 
@@ -97,5 +98,6 @@ Dispositions (fix commit in brackets once landed):
 - County dots color-blind (J2): "likely over-assessed" drawn 1.8× larger; "worth a look" lighter amber, so classes differ in size and lightness [68795fa].
 - Home page four-up strip (J2 "template-made"): restyled as the lettered form parts the result page uses [68795fa].
 - Online appeal link → https (J4); `/api/version` (J5); wrong-ZIP deep link redirects (J3); card renders `/api/search` results and routes links through `window.openai.openExternal` (J5); contract gained ChatGPT widget specifics and "contract wins over runbook" (J5) [68795fa].
+- Own phone/desktop pass after deploy: value-line pins hid each other (A under B) → stacked rows; range label "80%" vs caption "83%" → "built to hold 80%, held 83%"; map pin A covered "This home" → label picks the clearest side; empty cell in phone facts grid [4c2b08a].
 - README contradicted shipped behavior (tax "lower bound", §3.8 Tailwind/shadcn/WebGL, val_date-only routing): corrected.
 - Not changed, with reason: one-page brief for the full case (kept 1.4 pages; deadline is on page 1, the rest is evidence the brief requires); real ChatGPT run (Codex's part, stays pending).
