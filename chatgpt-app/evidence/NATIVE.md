@@ -39,3 +39,7 @@ Chart values were $361,500–$493,000 before and $362,100–$493,900 after. [Act
 The multi-unit search asked for a unit and picked none. The DC result repeated the source’s Prince George’s County coverage note. [Actual search chat](https://chatgpt.com/c/6b148f5d-1478-83ea-a374-ed6163adda73)
 
 The precise inputs and structured outputs are available from the separate [HTTPS MCP trace](mcp-http-parity.json). That file is the protocol-level parity run, separate from the native client capture. The [prompt set](PROMPTS.md) records the user messages.
+
+## Native evidence explorer
+
+At approximately 5:42 p.m. ET on Dec. 5, 2026, a new ChatGPT Work conversation used updated integration commit `e8f6c2bcfb0c75963c61530f8070a1fc03f9b7e1`. The Sunrise scenario was confirmed again. The explorer displayed the API’s $357,300 to $487,300 alternative interval, the $3,400 to $29,600 gaps, and that the assessment lies in both intervals. The user opened the 3D view, selected Sale B, rotated it, switched to the top-down map, and returned to the price-height view. Sale B displayed $374,100 at the valuation date and the original $381,000 sale on 2026-10-27. [Native evidence explorer chat](https://chatgpt.com/c/6b1492f7-53bc-83e9-a1ed-6adf1f6351e8)

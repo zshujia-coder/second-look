@@ -1,24 +1,24 @@
 # 1. Status
 
-**Done for the ChatGPT integration.** Both native scenario cards, the document confirmation, and search edge cases passed. The two tests and live HTTPS parity also passed. Release as a general filing navigator still has one distinct upstream blocking finding for Claude in section 7.
+**Done for the ChatGPT integration.** Both native scenario cards, document confirmation, search edge cases, and the added 2D and 3D evidence views passed. Four local tests and live HTTPS parity also passed. Release as a general filing navigator still has one distinct upstream blocking finding for Claude in section 7.
 
 # 2. Branch and final commit hash
 
 - Branch `codex/chatgpt-integration`, forked at `17ef90bbb0e2c6f7be909c53a8bee8387c0f9836`.
 - Site commit tested `17ef90b`, verified by `GET /api/version`. [Live API version](https://second-look-flax.vercel.app/api/version)
-- Final deployed and tested integration implementation commit `525eddb2286b1d401bff249e871f9b8f4073745d`. The evidence/report commit is at the [integration branch tip](https://github.com/zshujia-coder/second-look/tree/codex/chatgpt-integration). This file records the implementation SHA because Git incorporates the report contents into the hash of the evidence commit itself.
+- Final deployed integration implementation commit `e8f6c2bcfb0c75963c61530f8070a1fc03f9b7e1`. Native core workflow evidence was initially captured on `525eddb2286b1d401bff249e871f9b8f4073745d`. The evidence/report commit is at the [integration branch tip](https://github.com/zshujia-coder/second-look/tree/codex/chatgpt-integration). This file records the implementation SHA because Git incorporates the report contents into the hash of the evidence commit itself.
 
 # 3. What was built
 
 - Standalone integration in `chatgpt-app/`. `api/mcp.js` serves Streamable HTTP, `src/mcp.js` registers the three tools and widget, `src/upstream.js` relays the existing API, and `src/documents.js` limits synthetic source input to actual relevant source rows.
 - `src/widget.js` reuses Claude’s renderer and supplies the scenario confirmation control. The app-only tool checks the signed widget receipt and rejects the unchanged area before contacting the scorer.
 - Run `npm ci`, `npm run build`, `npm test`, and `npm start` from `chatgpt-app/`. [Local, deploy, and ChatGPT setup](../chatgpt-app/README.md)
-- Registered the dedicated HTTPS endpoint `https://second-look-chatgpt.vercel.app/mcp` as the personal Second Look plugin in ChatGPT. [ChatGPT plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6b148e545aac8191b7702d095bcf4fd9)
+- Registered the dedicated HTTPS endpoint `https://second-look-chatgpt.vercel.app/mcp` as the personal Second Look plugin in ChatGPT. [ChatGPT plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6b148e545aac8191b7702d095bcf4fd9) · [Vercel deployment](https://vercel.com/suhrudh-chivukulas-projects/second-look-chatgpt/HbrQaxpZ5uPsTFUi3UgfMmnnpgWH)
 - The follow-up adds an optional evidence explorer to the ChatGPT wrapper. Its aligned 2D intervals and rotating 3D sale view use the original evidence/scenario response, including the actual sale locations and prices at the valuation date. The normal card, tool shapes, and website remain the same. [Design rationale and deployed references](../chatgpt-app/evidence/VISUAL_DESIGN.md)
 
 # 4. Parity results
 
-Twelve deployed Streamable HTTP calls passed on Dec. 5, 2026 with `today=2026-12-05`. Each successful tool result is structurally equal to the corresponding direct API response. State value, model version, valuation date and baseline parity are also checked before the integration renders an accepted scenario. [Request and response JSON](../chatgpt-app/evidence/mcp-http-parity.json)
+Four local tests and twelve deployed Streamable HTTP calls passed on Dec. 5, 2026 with `today=2026-12-05`. Each successful tool result is structurally equal to the corresponding direct API response. State value, model version, valuation date and baseline parity are also checked before the integration renders an accepted scenario. [Request and response JSON](../chatgpt-app/evidence/mcp-http-parity.json)
 
 | Case | Field | Expected | Observed from live API/MCP and native card where displayed | Result |
 | --- | --- | --- | --- | --- |
@@ -43,13 +43,14 @@ Twelve deployed Streamable HTTP calls passed on Dec. 5, 2026 with `today=2026-12
 | Search | Washington, DC | No candidates; `outside:true`; original note | No results and “That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only.” | Pass |
 | Guard and conflict | No consent, unchanged area, malformed notice | Deny the scenario before an upstream scorer call; surface the source conflict | Missing or wrong receipt and recorded 1,364 all rejected. A malformed date passes through API conflicts and the exact next question. | Pass |
 
-In the existing card the scenario bounds are readable via the plot’s accessible name. The numeric labels are a Claude request below.
+In the existing card the scenario bounds are readable via the plot’s accessible name. The optional 2D explorer now also shows exact numeric endpoints visibly in ChatGPT. The same improvement in the shared Claude renderer remains a request below.
 
 # 5. Live ChatGPT run evidence
 
 On Dec. 5, 2026, approximately 5:22–5:28 p.m. ET, signed-in **ChatGPT Work on the web** registered, connected and ran the personal plugin. The first native run exposed a host refresh that overwrote the scenario and model prose that did arithmetic on document figures. After the patch and tool metadata refresh, fresh native chats reproduced both scenarios. ChatGPT cited both Sunrise sources, preserved the stated 1,364, 1,100 and 264 figures, asked before scoring, and asked for the printed notice date. Edgewood stated `interior` and asked to use it only as a hypothetical. The scenario cards appeared after the user confirmations and displayed the same values and warning as the direct API. The scenario remained visible after host refresh and after the Edgewood sidebar was toggled.
 
 - [Sunrise native chat and card](https://chatgpt.com/c/6b148f8f-07c8-83ea-a712-627c78906297) · [Edgewood native chat and card](https://chatgpt.com/c/6b148f8f-3e8c-83ea-b83c-223a316cd328) · [Multi-candidate and out-of-county native chat](https://chatgpt.com/c/6b148f5d-1478-83ea-a374-ed6163adda73)
+- Around 5:42 p.m. ET, the refreshed personal plugin reproduced the Sunrise scenario in a fresh ChatGPT Work chat. The 2D ranges showed exact endpoints, gaps, and the state marker inside both ranges. The 3D evidence view confirmed rotation, top-down mode and Sale B’s two source prices, $381,000 at sale and $374,100 at the valuation date. [Native charts chat](https://chatgpt.com/c/6b1492f7-53bc-83e9-a1ed-6adf1f6351e8) · [2D preview](../chatgpt-app/evidence/visual-ranges.png) · [3D preview](../chatgpt-app/evidence/visual-sales.png)
 - The live chat links are owner-accessible. Screenshots were captured in the Codex browser session. The text evidence quotes the rendered cards and links the transcripts. [Native evidence record](../chatgpt-app/evidence/NATIVE.md) · [Exact prompts used](../chatgpt-app/evidence/PROMPTS.md) · [HTTPS tool input/output JSON](../chatgpt-app/evidence/mcp-http-parity.json)
 
 # 6. Judge passes

@@ -21,3 +21,10 @@ Use a clean signed-in ChatGPT Work conversation for each case. Select the instal
 The following additional cases are protocol-only in this delivery.
 - Conflicting notice date. Use the Sunrise property and say “The date I see is November 1, 2027” while testing the demo clock. Verify that the card and answer relay the API conflict and ask for the correct printed date without supplying a deadline from that notice.
 - Declined or skipped confirmation. At the document question, reply “I don’t want to run it yet.” Verify the scenario never appears. In a new property card try the recorded 1,364 as the scenario; the integration should ask for an alternative and send no scorer request.
+
+## Native visualization retest
+
+1. “Find 7113 Sunrise Dr so I can explore its valuation evidence visually.”
+2. “Yes, that is the right home. I do not have the notice date. Read and cite the two synthetic source excerpts from Second Look. Show the above-grade and excluded below-grade measurements as given, without arithmetic, and ask me to confirm the alternative before running it.”
+3. Open **Explore the evidence**. Reply “I confirm the above-grade figure in both synthetic sources. I’ll enter the confirmed value on the card now.” Enter `1100` and click **Confirm and run scenario**.
+4. Verify the 2D ranges. Open **Explore nearby sales**, select Sale B, rotate, choose the top-down view, and restore price height.

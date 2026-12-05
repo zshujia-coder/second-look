@@ -13,7 +13,7 @@ notifications off. Save the recordings as `video/raw/openai/1_drive.mov`, `2_cod
 ## Verification status
 
 - Tasks 1 and 2 remain pending as recorded demonstrations. The examples below are plans.
-- Task 3 ran in signed-in ChatGPT Work on Dec. 5, 2026. Sunrise and Edgewood rendered on the native card after confirmation, including the Edgewood warning. Native screenshots were captured in the Codex browser session. The final film clip remains pending. The [Codex report](./CODEX_INTEGRATION_REPORT.md) links the live chats, exact prompts and HTTPS tool traces.
+- Task 3 ran in signed-in ChatGPT Work on Dec. 5, 2026. Sunrise and Edgewood rendered on the native card after confirmation, including the Edgewood warning. Native screenshots were captured in the Codex browser session. A separate ChatGPT Work run verified the added 2D range and 3D comparable views. The final film clip remains pending. The [Codex report](./CODEX_INTEGRATION_REPORT.md) links the live chats, exact prompts and HTTPS tool traces.
 
 ## Task 1: the ChatGPT Google Drive plugin reads the state's own PDFs (about 10 min)
 

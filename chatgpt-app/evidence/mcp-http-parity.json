@@ -1,10 +1,10 @@
 {
   "surface": "MCP Streamable HTTP client, not ChatGPT",
-  "captured_at": "2026-12-05T22:25:58.981Z",
+  "captured_at": "2026-12-05T22:40:35.931Z",
   "endpoint": "https://second-look-chatgpt.vercel.app/mcp",
   "site": {
     "ok": true,
-    "commit": "17ef90b",
+    "commit": "a1a2d79",
     "branch": "claude/second-look-v1",
     "contracts": {
       "evidence": "second-look/evidence@1",
