@@ -112,7 +112,110 @@ function main() {
   fs.writeFileSync(path.join(OUT, "scene.bin"), sq);
   fs.writeFileSync(path.join(OUT, "scene.json"), JSON.stringify({ n: m, bounds: pj.bounds, ratio: [0.6, 1.4], flags: [0.9, 0.985112, 1.072508], downsampled_from: pj.downsampled_from }));
   fs.writeFileSync(path.join(OUT, "field.json"), JSON.stringify({ n, bounds: pj.bounds, sampled_from: pj.count, every: 3, classes: cls, note: "class 3 = state value > 1.0725 x model (flag 2); 2 = > 0.9851 (flag 1); 1 = 0.90 to 0.985; 0 = below 0.90" }));
+  fs.writeFileSync(path.join(OUT, "outline.json"), JSON.stringify(countyOutline(f32, pj.count, pj.bounds, zips)));
   console.log(`build-data: ${files.length} zips, ${nRows} parcels -> ${path.relative(ROOT, OUT)}`);
+}
+
+// The county's shape for the 3D scene, drawn from where the modeled homes are: every home marks a grid
+// cell, the mask is closed (dilate 2, fill holes, erode 1), and the outer edge of the largest piece is
+// traced and smoothed. It is the settled footprint of the county, not a legal boundary; the scene says so.
+// Place labels are the postal towns, placed at the residential-weighted centre of their ZIPs.
+export function countyOutline(f32, count, bounds, zips) {
+  const [x0, y0, x1, y1] = bounds;
+  const CELL = 0.0035;
+  const W = Math.ceil((x1 - x0) / CELL) + 8;
+  const H = Math.ceil((y1 - y0) / CELL) + 8;
+  const g = new Uint8Array(W * H);
+  for (let k = 0; k < count; k++) {
+    const i = Math.floor((f32[k * 3] - x0) / CELL) + 4;
+    const j = Math.floor((f32[k * 3 + 1] - y0) / CELL) + 4;
+    g[j * W + i] = 1;
+  }
+  const morph = (src, r, grow) => {
+    const out = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++)
+      for (let i = 0; i < W; i++) {
+        let hit = !grow;
+        for (let dj = -r; dj <= r && hit !== grow; dj++)
+          for (let di = -r; di <= r; di++) {
+            if (di * di + dj * dj > r * r) continue;
+            const a = i + di, b = j + dj;
+            const v = a >= 0 && b >= 0 && a < W && b < H ? src[b * W + a] : 0;
+            if (grow && v) { hit = true; break; }
+            if (!grow && !v) { hit = false; break; }
+          }
+        out[j * W + i] = hit ? 1 : 0;
+      }
+    return out;
+  };
+  let m = morph(g, 2, true);
+  // fill holes: anything empty that the outside cannot reach is land
+  const outside = new Uint8Array(W * H);
+  const stack = [0];
+  outside[0] = 1;
+  while (stack.length) {
+    const p = stack.pop();
+    const i = p % W, j = (p - i) / W;
+    for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+      if (a < 0 || b < 0 || a >= W || b >= H) continue;
+      const q = b * W + a;
+      if (!outside[q] && !m[q]) { outside[q] = 1; stack.push(q); }
+    }
+  }
+  for (let p = 0; p < W * H; p++) m[p] = outside[p] ? 0 : 1;
+  m = morph(m, 1, false);
+  // directed cell edges with land on the left, chained into loops; keep the longest
+  const next = new Map();
+  const at = (i, j) => (i >= 0 && j >= 0 && i < W && j < H ? m[j * W + i] : 0);
+  const key = (i, j) => j * (W + 1) + i;
+  const add = (a, b) => (next.get(key(...a)) ?? next.set(key(...a), []).get(key(...a))).push(b);
+  for (let j = 0; j < H; j++)
+    for (let i = 0; i < W; i++) {
+      if (!at(i, j)) continue;
+      if (!at(i, j - 1)) add([i, j], [i + 1, j]);
+      if (!at(i + 1, j)) add([i + 1, j], [i + 1, j + 1]);
+      if (!at(i, j + 1)) add([i + 1, j + 1], [i, j + 1]);
+      if (!at(i - 1, j)) add([i, j + 1], [i, j]);
+    }
+  let best = [];
+  while (next.size) {
+    const startKey = next.keys().next().value;
+    const s = [startKey % (W + 1), Math.floor(startKey / (W + 1))];
+    const loop = [s];
+    let cur = s;
+    for (;;) {
+      const k = key(...cur);
+      const outs = next.get(k);
+      if (!outs?.length) break;
+      const n = outs.pop();
+      if (!outs.length) next.delete(k);
+      if (n[0] === s[0] && n[1] === s[1]) break;
+      loop.push(n);
+      cur = n;
+    }
+    if (loop.length > best.length) best = loop;
+  }
+  // smooth the staircase (Chaikin, three passes), then thin to a sensible vertex count
+  let pts = best.map(([i, j]) => [x0 + (i - 4) * CELL, y0 + (j - 4) * CELL]);
+  for (let it = 0; it < 3; it++) {
+    const o = [];
+    for (let k = 0; k < pts.length; k++) {
+      const a = pts[k], b = pts[(k + 1) % pts.length];
+      o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    pts = o;
+  }
+  const step = Math.max(1, Math.round(pts.length / 900));
+  const ring = pts.filter((_, k) => k % step === 0).map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)]);
+  const TOWNS = ["LAUREL", "BELTSVILLE", "COLLEGE PARK", "GREENBELT", "HYATTSVILLE", "BOWIE", "UPPER MARLBORO", "CAPITOL HEIGHTS", "OXON HILL", "FORT WASHINGTON", "CLINTON", "BRANDYWINE", "ACCOKEEK"];
+  const places = TOWNS.map((town) => {
+    const rows = zips.filter((z) => z.city === town && z.lat && z.n_residential >= 500);
+    const n = rows.reduce((s, z) => s + z.n_residential, 0);
+    if (!n) return null;
+    const name = town.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    return { name, lat: +(rows.reduce((s, z) => s + z.lat * z.n_residential, 0) / n).toFixed(4), lon: +(rows.reduce((s, z) => s + z.lon * z.n_residential, 0) / n).toFixed(4) };
+  }).filter(Boolean);
+  return { ring, cell_deg: CELL, places, note: "Outline traced from the modeled homes (closed mask, smoothed); not a legal boundary. Places: postal towns at the residential-weighted centre of their ZIPs." };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

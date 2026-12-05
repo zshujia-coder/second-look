@@ -9,7 +9,8 @@ import type { ScenarioError, ScenarioResult } from "@/lib/scorer";
 import type { RouteStep } from "@/lib/types";
 import CompMap from "./CompMap";
 import Scene from "./Scene";
-import type { SceneMark } from "./CountyScene";
+import type { SceneMark, SceneStems } from "./CountyScene";
+import { GapEquation, RangeCompare } from "./EvidenceMath";
 import ValueLine from "./ValueLine";
 
 const $ = (n: number | null | undefined) => (n == null ? "not recorded" : "$" + Math.round(n).toLocaleString("en-US"));
@@ -63,6 +64,9 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   const [flashKey, setFlashKey] = useState(0);
   // the sale under the pointer or keyboard focus, lit in the county view
   const [hot, setHot] = useState<string | null>(null);
+  // the ChatGPT explorer's views of the same sales: prices as heights, or straight down
+  const [heights, setHeights] = useState(false);
+  const [flat, setFlat] = useState(false);
 
 
   const routes = useMemo(
@@ -73,6 +77,16 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   const off = useMemo(() => new Set(check.excluded), [check]);
   const marks = useMemo<SceneMark[]>(() => ev.comps.map((c) => ({ id: c.letter, label: c.letter, lat: c.lat, lon: c.lon, off: off.has(c.letter) })), [ev.comps, off]);
   const focus = useMemo(() => (p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null), [p.lat, p.lon]);
+  const stems = useMemo<SceneStems | null>(
+    () =>
+      heights && v
+        ? {
+            state: v.state_full_cash_value,
+            items: ev.comps.filter((c) => c.price_at_val_date > 0).map((c) => ({ id: c.letter, lat: c.lat, lon: c.lon, price: c.price_at_val_date })),
+          }
+        : null,
+    [heights, v, ev.comps],
+  );
 
   // keep the page state in the URL so refresh, back and the printed brief all agree
   const query = useMemo(() => {
@@ -171,6 +185,8 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
           focus={focus}
           marks={marks}
           hot={hot}
+          stems={stems}
+          flat={flat}
           label={`Three-dimensional view of Prince George's County centered on ${addr}, with its ${ev.comps.length} nearby sales lettered. Each point of light is a home.`}
         />
       </div>
@@ -254,6 +270,34 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               excluded={off}
               scenario={scen ? { value: scen.scenario.model_value, lo: scen.scenario.model_lo, hi: scen.scenario.model_hi, sqft: scen.scenario.living_area_sqft } : null}
             />
+            <GapEquation
+              state={v.state_full_cash_value}
+              model={v.model_value}
+              scenarioGap={scen ? { before: scen.gap.state_minus_record, after: scen.gap.state_minus_scenario, label: `With ${num(scen.scenario.living_area_sqft)} sq ft` } : null}
+            />
+            {focus && ev.comps.length > 0 && (
+              <div className="viewbar" role="group" aria-label="County view">
+                <span className="ink">In the county view</span>
+                <button type="button" className="chip" aria-pressed={heights} onClick={() => setHeights((x) => !x)}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 14V8M8 14V3M13 14V6M1.5 14h13" />
+                  </svg>
+                  Sale prices as heights
+                </button>
+                <button type="button" className="chip" aria-pressed={flat} onClick={() => setFlat((x) => !x)}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+                    <path d="M8 2.5v11M2.5 8h11" />
+                  </svg>
+                  Top-down
+                </button>
+                {heights && !flat && (
+                  <p className="def" aria-live="polite">
+                    Each lettered stem is a sale&rsquo;s price at {dShort(v.val_date)}; the ember plane is the state&rsquo;s value. One scale from zero.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="notes">
               <p>
                 <b>Which number is this?</b> {$(v.state_full_cash_value)} is the state&rsquo;s full cash value: what SDAT says the home was worth on{" "}
@@ -503,6 +547,15 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             <div aria-live="polite">
               {scen ? (
                 <div style={{ display: "grid", gap: 12 }}>
+                  <RangeCompare
+                    state={scen.state_value.full_cash_value}
+                    date={dLong(v.val_date)}
+                    median={ev.comp_check.median_price_at_val_date}
+                    rows={[
+                      { name: "Model, recorded area", value: scen.record.model_value, lo: scen.record.model_lo, hi: scen.record.model_hi },
+                      { name: "Model, your area", value: scen.scenario.model_value, lo: scen.scenario.model_lo, hi: scen.scenario.model_hi, alt: true },
+                    ]}
+                  />
                   <table className="compare">
                     <thead>
                       <tr>

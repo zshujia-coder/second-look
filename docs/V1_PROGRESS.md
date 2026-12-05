@@ -167,3 +167,9 @@ New round-3 findings and dispositions:
 - Not changed: "59% of homes flagged at this level or higher" wording (accurate; nit); duplicate building under two ZIPs and "Unit Tr 7 7" (SDAT's own records); 5px clearance between scenario label and state tick at 360 (no overlap).
 
 Zero known blocking defects on the demo paths. Every judge finding across three rounds has a disposition above.
+
+## 2026-12-05: county clarity, scroll story, evidence math (in progress)
+- 3D scene: the county now sits on a slab with a glowing rim, traced from the modeled homes in build-data.mjs and written to public/d/outline.json. It is not a legal boundary, and the page says so. Town labels come from ZIP centroids, and neighbouring counties, DC and Virginia are labelled too. A north marker turns with the camera, and ZIP lines are clipped to the land.
+- Home page: one fixed scene behind a scroll story (Story.tsx). Each chapter sets a camera shot: orbit, plan, ember emphasis, a fly-in to Whitehall, and that home's sale prices as heights. The page also has a chapter rail and reveal-on-scroll motion, and reduced motion is respected.
+- Codex's evidence math is now on the site (EvidenceMath.tsx): the GapEquation and RangeCompare. Part A of a result shows the gap equation plus "Sale prices as heights" and "Top-down" scene toggles. Part D shows the two ranges with exact endpoints.
+- Still to do: an /about page (the home page links /about#chatgpt); restyling method, county, demo, demo-docs, card/index.html and not-found; screenshots at 1440 and 390; the detector; a deploy.

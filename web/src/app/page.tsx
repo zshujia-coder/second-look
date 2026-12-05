@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
 import AddressSearch from "@/components/AddressSearch";
-import Scene from "@/components/Scene";
+import Story, { type Shot } from "@/components/Story";
 import ValueLine from "@/components/ValueLine";
+import { GapEquation, RangeCompare } from "@/components/EvidenceMath";
 import { getEvidence } from "@/lib/server/api";
 import { titleAddr } from "@/lib/parcel";
 
@@ -20,6 +21,26 @@ const LEGEND: [string, string][] = [
   ["#8fb0ff", "Below our estimate"],
 ];
 
+const CHAPTERS = [
+  { id: "overview", name: "Check a home" },
+  { id: "county", name: "The county" },
+  { id: "ember", name: "Where it runs high" },
+  { id: "clock", name: "The 45-day clock" },
+  { id: "home", name: "One home" },
+  { id: "math", name: "The math" },
+  { id: "chatgpt", name: "In ChatGPT" },
+  { id: "proof", name: "Tested" },
+];
+
+const PARTS: [string, string, string][] = [
+  ["A", "The state's value, checked", "Against our estimate and its 80% range, at the date the state valued the home."],
+  ["B", "Your official route and its date", "Notice appeal, Petition for Review, new-owner appeal or a record fix, in SDAT's words."],
+  ["C", "Up to five real sales", "Moved to the same date. Leave one out and the median updates."],
+  ["D", "Test a fact", "Re-run the model with your own living area. The state's value never moves in a test."],
+  ["E", "What it could mean for your bill", "Last, and labeled an estimate, with the published rate."],
+  ["F", "A printable brief", "Your deadline at the top, to bring to the assessment office."],
+];
+
 type Field = { n: number; sampled_from: number; classes: { below: number; inline: number; look: number; high: number } };
 function fieldStats(): Field | null {
   try {
@@ -28,20 +49,56 @@ function fieldStats(): Field | null {
     return null;
   }
 }
+function sceneMeta(): { n: number; downsampled_from: number } | null {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "d", "scene.json"), "utf8"));
+  } catch {
+    return null;
+  }
+}
 
 const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(1)}%`;
+const fmt = (n: number) => n.toLocaleString("en-US");
 
 export default function Home() {
   const f = fieldStats();
+  const sm = sceneMeta();
   const ex = getEvidence("17141671882", "20715", {});
   const sp = ex.ok ? ex : null;
+  const spv = sp?.valuation ?? null;
+  const focus = sp?.parcel.lat != null && sp.parcel.lon != null ? { lat: sp.parcel.lat, lon: sp.parcel.lon } : null;
+  const marks = sp ? sp.comps.map((c) => ({ id: c.letter, label: c.letter, lat: c.lat, lon: c.lon })) : [];
+  const stems = sp && spv ? { state: spv.state_full_cash_value, items: sp.comps.filter((c) => c.price_at_val_date > 0).map((c) => ({ id: c.letter, lat: c.lat, lon: c.lon, price: c.price_at_val_date })) } : null;
+
+  const shots: Record<string, Shot> = {
+    overview: { view: "orbit" },
+    county: { view: "plan", shift: { x: 0.2, y: 0.02 } },
+    ember: { view: "plan", emph: 1, shift: { x: -0.2, y: 0.02 } },
+    clock: { view: "orbit", emph: 0.6, shift: { x: 0, y: -0.18 } },
+    home: { view: "close", focus, marks, shift: { x: 0.22, y: 0 } },
+    parts: { view: "close", focus, marks, shift: { x: 0, y: -0.2 } },
+    math: { view: "close", focus, marks, stems, shift: { x: -0.2, y: 0.05 } },
+    chatgpt: { view: "plan", emph: 0.5, shift: { x: 0, y: 0.25 } },
+    proof: { view: "orbit", shift: { x: 0, y: 0.1 } },
+  };
+
+  const cls = f?.classes;
+  const bars = cls
+    ? ([
+        ["below", "Below our estimate", cls.below, "#8fb0ff"],
+        ["inline", "In line", cls.inline, "#dbe3f3"],
+        ["look", "Worth a look", cls.look, "var(--look)"],
+        ["high", "Well above", cls.high, "var(--high)"],
+      ] as const)
+    : null;
+
   return (
-    <>
-      <section className="hero" aria-labelledby="h">
-        <Scene
-          mode="hero"
-          label="Three-dimensional view of Prince George's County: each point of light is a home. Homes where the state's value sits well above Second Look's estimate rise and glow ember."
-        />
+    <Story
+      shots={shots}
+      chapters={CHAPTERS}
+      label="Three-dimensional view of Prince George's County, Maryland: each point of light is a home, on a slab traced from where the county's homes are, with towns labelled. Homes where the state's value sits well above Second Look's estimate rise and glow ember. The view changes as you scroll."
+    >
+      <section className="hero" id="overview" data-shot="overview" aria-labelledby="h">
         <div className="hero-inner">
           <h1 id="h">Is the state&rsquo;s value on your home too high?</h1>
           <p className="lede">
@@ -73,7 +130,13 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <p className="scene-caption ink">Each point is a home. Height and warmth: how far the state&rsquo;s value sits above our estimate. Drag to turn the county.</p>
+          <a className="scroll-cue ink" href="#county">
+            <span>Each point is a home; height and warmth show how far the state&rsquo;s value sits above our estimate. Scroll to fly through the county.</span>
+            <svg viewBox="0 0 16 24" aria-hidden="true">
+              <rect x="1" y="1" width="14" height="22" rx="7" />
+              <path d="M8 6v5" />
+            </svg>
+          </a>
           <div className="overview ink">
             <h2>Why check</h2>
             <dl>
@@ -92,143 +155,262 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="who" aria-labelledby="who-h">
-        <div className="wrap">
-          <h2 id="who-h" className="section-title">
-            Who this is for, and where they get stuck
+      {/* 02: the county itself, straight down, north up */}
+      <section className="chapter left" id="county" data-shot="county" aria-labelledby="county-h">
+        <div className="chapter-card reveal">
+          <h2 id="county-h" className="section-title">
+            Prince George&rsquo;s County, home by home
           </h2>
-          <div className="who-grid">
+          <div className="figs">
             <div>
-              <h3>The homeowner with a notice in hand</h3>
-              <p>
-                Prince George&rsquo;s County homeowners, often first-time buyers, holding a new assessment notice or tax bill, usually on a phone. The
-                state&rsquo;s value on that paper sets the property tax they pay every year.
-              </p>
+              <b>{sm ? fmt(sm.n) : "150,000"}</b>
+              <span>homes drawn as points of light</span>
             </div>
             <div>
-              <h3>One number, a short clock</h3>
-              <p>
-                The notice gives one value and 45 days to appeal it. Checking it means finding comparable sales, moving them to the valuation date and
-                reading SDAT&rsquo;s appeal rules. In 2026 sales, about 1 in 3 homes had a state value above what they sold for.
-              </p>
+              <b>{sm ? fmt(sm.downsampled_from) : "249,132"}</b>
+              <span>homes Second Look models</span>
             </div>
             <div>
-              <h3>One search, a clear next step</h3>
-              <p>
-                The state&rsquo;s value checked against an independent estimate and five real sales, the official route and its date, a test for a wrong fact
-                on the record, and a printable brief to bring to the assessment office.
-              </p>
+              <b>209,608</b>
+              <span>of them owner-occupied</span>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="specimen" aria-labelledby="sp-h">
-        <div className="wrap specimen-grid">
-          <div>
-            <h2 id="sp-h" className="section-title">
-              One home, start to finish
-            </h2>
-            <p className="section-intro">
-              Every result reads in the same order, from the number on the notice to a printout you can hand to the assessment office.
-            </p>
-            <ol className="parts">
-              <li>
-                <span className="letter" aria-hidden="true">A</span>
-                <span>
-                  <b>The state&rsquo;s value, checked</b> against our estimate and its 80% range, both stated at the date the state valued the home.
-                </span>
-              </li>
-              <li>
-                <span className="letter" aria-hidden="true">B</span>
-                <span>
-                  <b>Your official route and its date</b> notice appeal, Petition for Review, new-owner appeal or a record correction, in SDAT&rsquo;s own words.
-                </span>
-              </li>
-              <li>
-                <span className="letter" aria-hidden="true">C</span>
-                <span>
-                  <b>Up to five real nearby sales</b> moved to the same date. Leave one out or tighten the size match and the median updates.
-                </span>
-              </li>
-              <li>
-                <span className="letter" aria-hidden="true">D</span>
-                <span>
-                  <b>Test a fact</b> re-run the model with your own living-area figure. The state&rsquo;s value never changes in a test.
-                </span>
-              </li>
-              <li>
-                <span className="letter" aria-hidden="true">E</span>
-                <span>
-                  <b>What it could mean for your bill</b> last and labeled as an estimate, with the published rate and what it leaves out.
-                </span>
-              </li>
-              <li>
-                <span className="letter" aria-hidden="true">F</span>
-                <span>
-                  <b>A printable brief</b> with your deadline at the top, to bring to the assessment office.
-                </span>
-              </li>
-            </ol>
-          </div>
-          {sp && sp.valuation && (
-            <article className="panel specimen-panel" aria-labelledby="sp-addr">
-              <p className="crumbs ink">
-                <span>{sp.parcel.zip}</span>
-                <span className="sep" aria-hidden="true">/</span>
-                <span>Part A, as the result page shows it</span>
-              </p>
-              <h3 id="sp-addr">{titleAddr(sp.parcel.addr)}, Bowie</h3>
-              <div className="verdict">
-                <h2 data-level={sp.verdict.level}>{sp.verdict.headline}</h2>
+          {bars && f && (
+            <figure className="dist">
+              <figcaption className="ink">Every modeled home, by where the state&rsquo;s value sits against our estimate</figcaption>
+              <div className="dist-bar" aria-hidden="true">
+                {bars.map(([k, , n, c]) => (
+                  <i key={k} style={{ flexGrow: n, background: c }} />
+                ))}
               </div>
-              <ValueLine
-                state={sp.valuation.state_full_cash_value}
-                model={sp.valuation.model_value}
-                lo={sp.valuation.model_lo}
-                hi={sp.valuation.model_hi}
-                valDate={sp.valuation.val_date}
-                level={sp.verdict.level}
-                comps={sp.comps}
-              />
-              <div className="actions">
-                <Link className="btn" href="/home/20715/17141671882">
-                  Open this home
-                </Link>
-                <Link className="btn secondary" href="/method">
-                  How the estimate is tested
-                </Link>
-              </div>
-            </article>
+              <ul>
+                {bars.map(([k, l, n, c]) => (
+                  <li key={k}>
+                    <i style={{ background: c }} aria-hidden="true" />
+                    <span>{l}</span>
+                    <b className="ink">{pct(n, f.n)}</b>
+                  </li>
+                ))}
+              </ul>
+            </figure>
           )}
+          <p className="fine">
+            The glowing rim is traced from where the county&rsquo;s homes stand, not a legal boundary. Town names sit where their ZIP codes&rsquo; homes
+            centre; Washington, DC lies just past the western edge.
+          </p>
         </div>
       </section>
 
-      <section className="proof" aria-labelledby="pr-h">
-        <div className="wrap">
+      {/* 03: only the ember homes stay lit */}
+      <section className="chapter right" id="ember" data-shot="ember" aria-labelledby="ember-h">
+        <div className="chapter-card reveal">
+          <h2 id="ember-h" className="section-title">
+            <span className="giant ink">
+              1 <span>in</span> 25
+            </span>
+            homes carry a state value well above what our model says they&rsquo;re worth
+          </h2>
+          <p className="ch-lede">
+            Those are the lit points now: the state&rsquo;s value more than 7% above our estimate ({f ? pct(f.classes.high, f.n) : "4.0%"} of modeled
+            homes). They cluster; they aren&rsquo;t random.
+          </p>
+          <dl className="ledger">
+            <div>
+              <dt>Flagged this way in the 2026 backtest</dt>
+              <dd className="ink">462 sales</dd>
+            </div>
+            <div>
+              <dt>Sold for less than the state&rsquo;s value</dt>
+              <dd className="ink hi">75%</dd>
+            </div>
+            <div>
+              <dt>Same, for all 6,229 test sales</dt>
+              <dd className="ink">32%</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      {/* 04: who, and the clock they're on */}
+      <section className="chapter band" id="clock" data-shot="clock" aria-labelledby="clock-h">
+        <div className="wrap reveal">
+          <div className="band-head">
+            <h2 id="clock-h" className="section-title">
+              Who this is for, and the clock they&rsquo;re on
+            </h2>
+            <p className="ch-lede">
+              Prince George&rsquo;s County homeowners, often first-time buyers, holding a new assessment notice, usually on a phone. The state&rsquo;s value
+              on that paper sets the property tax they pay every year.
+            </p>
+          </div>
+          <ol className="clock" aria-label="From notice to appeal">
+            <li>
+              <span className="when ink">Day 0</span>
+              <b>The notice arrives</b>
+              <span>One number, the state&rsquo;s value, and no sales to compare it to.</span>
+            </li>
+            <li>
+              <span className="when ink">Day 1 to 40</span>
+              <b>Where people get stuck</b>
+              <span>Finding comparable sales, moving them to the valuation date, reading SDAT&rsquo;s appeal rules.</span>
+            </li>
+            <li className="us">
+              <span className="when ink">Two minutes</span>
+              <b>One search on Second Look</b>
+              <span>An independent estimate, five real sales, the official route and its date.</span>
+            </li>
+            <li className="due">
+              <span className="when ink">Day 45</span>
+              <b>The appeal is due</b>
+              <span>Rolled to the next business day when it lands on a weekend or holiday (Tax-Property §1-303).</span>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {/* 05: one real home */}
+      {sp && spv && (
+        <section className="chapter left" id="home" data-shot="home" aria-labelledby="sp-addr">
+          <article className="chapter-card wide reveal">
+            <p className="crumbs ink">
+              <span>{sp.parcel.zip}</span>
+              <span className="sep" aria-hidden="true">/</span>
+              <span>Part A, as the result page shows it</span>
+            </p>
+            <h2 id="sp-addr" className="section-title">
+              {titleAddr(sp.parcel.addr)}, Bowie
+            </h2>
+            <div className="verdict">
+              <h3 data-level={sp.verdict.level}>{sp.verdict.headline}</h3>
+            </div>
+            <ValueLine state={spv.state_full_cash_value} model={spv.model_value} lo={spv.model_lo} hi={spv.model_hi} valDate={spv.val_date} level={sp.verdict.level} comps={sp.comps} />
+            <div className="actions">
+              <Link className="btn" href="/home/20715/17141671882">
+                Open this home
+              </Link>
+              <span className="def">The lettered pins in the county are its five sales.</span>
+            </div>
+          </article>
+        </section>
+      )}
+
+      <section className="parts-band" data-shot="parts" data-chapter="home" aria-labelledby="parts-h">
+        <div className="wrap reveal">
+          <h2 id="parts-h" className="section-title">
+            Every result reads in the same order
+          </h2>
+          <ol className="parts-bento">
+            {PARTS.map(([l, t, d], i) => (
+              <li key={l} style={{ ["--i" as string]: i }}>
+                <span className="letter" aria-hidden="true">
+                  {l}
+                </span>
+                <b>{t}</b>
+                <span>{d}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 06: the math, from the ChatGPT explorer */}
+      {sp && spv && (
+        <section className="chapter right" id="math" data-shot="math" aria-labelledby="math-h">
+          <div className="chapter-card wide reveal">
+            <h2 id="math-h" className="section-title">
+              The math, out in the open
+            </h2>
+            <p className="ch-lede">
+              The county view is now on one scale from zero: each lettered stem is a sale&rsquo;s price moved to {spv.val_date}, and the ember plane is the
+              state&rsquo;s value. Most stems stop short of it.
+            </p>
+            <GapEquation state={spv.state_full_cash_value} model={spv.model_value} />
+            <RangeCompare
+              state={spv.state_full_cash_value}
+              date={spv.val_date}
+              median={sp.comp_check.median_price_at_val_date}
+              rows={[{ name: "Our model, recorded living area", value: spv.model_value, lo: spv.model_lo, hi: spv.model_hi }]}
+            />
+            <p className="fine">
+              Every figure comes from Second Look&rsquo;s API; the page only subtracts and places them. A living-area test adds a second range and shows
+              the gap before and after.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* 07: ChatGPT */}
+      <section className="chapter band" id="chatgpt" data-shot="chatgpt" aria-labelledby="gpt-h">
+        <div className="wrap reveal">
+          <div className="band-head">
+            <h2 id="gpt-h" className="section-title">
+              Ask for it inside ChatGPT
+            </h2>
+            <p className="ch-lede">
+              The same checks run as a ChatGPT app. Ask about a home in plain words; the app answers with the Second Look card and the evidence explorer,
+              and only you can start a living-area test.
+            </p>
+          </div>
+          <ol className="flow" aria-label="An example conversation">
+            <li>
+              <p className="bubble you">Is the assessment on 12404 Whitehall Dr in Bowie too high?</p>
+              <code className="ink">find_home</code>
+              <span>Matches the address to an SDAT account, or asks which one you mean.</span>
+            </li>
+            <li>
+              <p className="bubble app">
+                State value above our range. Next step: appeal the notice, due in 45 days. Here&rsquo;s the card.
+              </p>
+              <code className="ink">check_home</code>
+              <span>Returns the same evidence this site shows: estimate, range, sales, route and date.</span>
+            </li>
+            <li>
+              <p className="bubble you">My appraisal says 2,150 sq ft.</p>
+              <code className="ink">test_living_area</code>
+              <span>Runs only after you confirm the figure in the card. The state&rsquo;s value stays fixed.</span>
+            </li>
+          </ol>
+          <div className="connect">
+            <span className="ink">MCP server</span>
+            <code className="ink">https://second-look-chatgpt.vercel.app/mcp</code>
+            <Link href="/about#chatgpt">How to add it</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 08: tested */}
+      <section className="chapter proof" id="proof" data-shot="proof" aria-labelledby="pr-h">
+        <div className="wrap reveal">
           <h2 id="pr-h" className="section-title">
             Checked before it checks you
           </h2>
-          <div className="proof-grid">
-            <div>
-              <p>
-                <b>The model never sees the state&rsquo;s number.</b> In a backtest trained on sales through June 2025, its 80% range held the price on 83% of 6,229
-                later 2026 sales.
-              </p>
+          <div className="proof-bento">
+            <div className="pb-a">
+              <b className="ink">83%</b>
+              <span>
+                of 6,229 later 2026 sales landed inside the model&rsquo;s 80% range, in a backtest trained on sales through June 2025. The model never sees the
+                state&rsquo;s number.
+              </span>
             </div>
-            <div>
-              <p>
-                <b>The routes are SDAT&rsquo;s own.</b> Every deadline quotes the state&rsquo;s appeal pages and names the office, phone and form.
-              </p>
+            <div className="pb-b">
+              <b className="ink">SDAT&rsquo;s words</b>
+              <span>Every route quotes the state&rsquo;s appeal pages and names the office, phone and form.</span>
             </div>
-            <div>
-              <p>
-                <b>Nothing you type is stored.</b> No accounts, no saved searches. <Link href="/method">Method, sources and limits</Link>.
-              </p>
+            <div className="pb-c">
+              <b className="ink">0</b>
+              <span>accounts, saved searches or stored addresses.</span>
+            </div>
+            <div className="pb-d">
+              <Link className="btn" href="/about">
+                What Second Look is
+              </Link>
+              <Link className="btn secondary" href="/method">
+                Method, sources and limits
+              </Link>
             </div>
           </div>
         </div>
       </section>
-    </>
+    </Story>
   );
 }
