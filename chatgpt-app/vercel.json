@@ -1,6 +1,7 @@
 {
   "framework": null,
   "buildCommand": "npm run build",
+  "outputDirectory": "public",
   "functions": { "api/mcp.js": { "includeFiles": "dist/**", "maxDuration": 30 } },
   "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
 }

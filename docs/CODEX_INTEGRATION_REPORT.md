@@ -6,7 +6,7 @@
 
 - Branch `codex/chatgpt-integration`, forked at `17ef90bbb0e2c6f7be909c53a8bee8387c0f9836`.
 - Site commit tested `17ef90b`, verified by `GET /api/version`. [Live API version](https://second-look-flax.vercel.app/api/version)
-- Integration branch tip and tested implementation commit will be recorded after the parity run.
+- Initial implementation pushed as `4f8681b39ae1f8f4647a79bff6fe1cb78e7babe0`. The first MCP-only Vercel build required an explicit public output directory. This branch adds that independently of the website deployment.
 
 # 3. What was built
 
@@ -20,7 +20,7 @@ Fixture-based MCP tests pass, including both scenarios, exact structured output,
 
 # 5. Live ChatGPT run evidence
 
-The in-app browser opened ChatGPT Plugins signed out. A signed-in Chrome surface was unavailable. Sign-in has been requested from the owner. Native ChatGPT recording is pending. [Exact evaluation prompts](../chatgpt-app/evidence/PROMPTS.md)
+The in-app browser now shows signed-in ChatGPT Plugins and the custom MCP registration form. Native recording awaits the deployed endpoint. [Exact evaluation prompts](../chatgpt-app/evidence/PROMPTS.md)
 
 # 6. Judge passes
 
