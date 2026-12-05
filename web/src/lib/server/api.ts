@@ -1,6 +1,6 @@
 import "server-only";
 import { matchStreets, parseQuery, pickAddresses, streetOf, type StreetRow } from "../address";
-import { buildEvidence, type Evidence } from "../evidence";
+import { buildEvidence, DATA_VINTAGE, type Evidence } from "../evidence";
 import { findRow, toParcel } from "../parcel";
 import type { RouteFacts } from "../routes";
 import { runScenario, type ScenarioError, type ScenarioResult } from "../scorer";
@@ -21,13 +21,16 @@ export function getEvidence(acct: string, zip: string | null, facts: RouteFacts,
   return { ok: true, ...ev };
 }
 
-export function getScenario(acct: string, livingArea: number): ScenarioResult | ScenarioError {
+export type ScenarioResponse = (ScenarioResult & { contract: "second-look/scenario@1"; data_vintage: string }) | ScenarioError;
+
+export function getScenario(acct: string, livingArea: number): ScenarioResponse {
   const z = zipOfAcct(acct);
   if (!z) return { ok: false, error: "not_found", message: "No Prince George's County parcel has that account number." };
   const sh = shardFor(z)!;
   const row = findRow(sh, acct)!;
   const p = toParcel(sh, row, null);
-  return runScenario(model(), p, features(z, acct), livingArea, mismatch());
+  const r = runScenario(model(), p, features(z, acct), livingArea, mismatch());
+  return r.ok ? { contract: "second-look/scenario@1", data_vintage: DATA_VINTAGE, ...r } : r;
 }
 
 let streets: StreetRow[] | null = null;

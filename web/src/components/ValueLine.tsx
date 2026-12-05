@@ -27,8 +27,31 @@ function niceStep(span: number) {
   return (m < 1.5 ? 1 : m < 3.5 ? 2.5 : m < 7.5 ? 5 : 10) * p;
 }
 
-export default function ValueLine({ state, model, lo, hi, valDate, level, comps = [], excluded, scenario, compact }: ValueLineProps) {
-  const W = 760;
+export default function ValueLine(props: ValueLineProps) {
+  const { model, valDate } = props;
+  const date = new Date(valDate + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return (
+    <div className="vline">
+      {/* two drawings of the same scale: wide for tablets and up, narrow (larger type per pixel) for phones */}
+      <div className="vl-wide">
+        <Scale {...props} W={760} id="w" />
+      </div>
+      <div className="vl-narrow">
+        <Scale {...props} W={380} id="n" />
+      </div>
+      <p className="def" style={{ marginTop: 4 }}>
+        <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}>
+          <path d="M7 0l7 7-7 7-7-7z" fill="var(--green)" />
+        </svg>
+        Second Look estimate {$(model)}. Bracket: the range that held the sale price for 83% of 2026 test sales.
+        Everything on this line is stated at {date}, the date the state valued this home.
+      </p>
+    </div>
+  );
+}
+
+function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, scenario, compact, W, id }: ValueLineProps & { W: number; id: string }) {
+  const narrow = W < 500;
   const L = 18;
   const R = W - 18;
   const vals = [state, lo, hi, ...comps.map((c) => c.price_at_val_date), ...(scenario ? [scenario.lo, scenario.hi] : [])];
@@ -38,7 +61,7 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
   min -= padV;
   max += padV;
   const x = (v: number) => L + ((v - min) / (max - min)) * (R - L);
-  const step = niceStep(max - min);
+  const step = niceStep((max - min) * (narrow ? 1.8 : 1));
   const ticks: number[] = [];
   for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
 
@@ -50,7 +73,8 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
   const H = hasComps ? 178 : 128;
   const yComps = 156;
   // label placement: the state label above, the model label below the axis
-  const anchor = (v: number) => (x(v) < L + 90 ? "start" : x(v) > R - 90 ? "end" : "middle");
+  const edge = narrow ? 70 : 90;
+  const anchor = (v: number) => (x(v) < L + edge ? "start" : x(v) > R - edge ? "end" : "middle");
   const date = new Date(valDate + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
   const desc =
@@ -59,10 +83,9 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
     (hasComps ? ` Sales at the valuation date: ${comps.map((c) => `${c.letter} ${$(c.price_at_val_date)}${excluded?.has(c.letter) ? " (excluded)" : ""}`).join(", ")}.` : "");
 
   return (
-    <div className="vline">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="vl-t vl-d">
-        <title id="vl-t">The state&rsquo;s value against Second Look&rsquo;s range</title>
-        <desc id="vl-d">{desc}</desc>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`vl-t-${id} vl-d-${id}`}>
+        <title id={`vl-t-${id}`}>The state&rsquo;s value against Second Look&rsquo;s range</title>
+        <desc id={`vl-d-${id}`}>{desc}</desc>
         {/* axis */}
         <line x1={L} x2={R} y1={yAxis} y2={yAxis} stroke="var(--green)" strokeWidth={1.5} />
         {ticks.map((t) => (
@@ -77,7 +100,7 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
         <rect x={x(lo)} y={yBracket} width={x(hi) - x(lo)} height={yAxis - yBracket} fill="var(--field)" />
         <path d={`M${x(lo)} ${yAxis} V${yBracket} H${x(hi)} V${yAxis}`} fill="none" stroke="var(--green)" strokeWidth={2} />
         <text x={x(lo) + 6} y={yBracket + 15} fontSize={12} fill="var(--green)" fontWeight={600}>
-          {x(hi) - x(lo) > 170 ? "Our likely range (80%)" : "80% range"}
+          {x(hi) - x(lo) > 170 ? "Our likely range (80%)" : x(hi) - x(lo) > 70 ? "80% range" : ""}
         </text>
         {/* model estimate */}
         <path d={`M${x(model)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--green)" />
@@ -99,7 +122,7 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
         )}
         {/* state value tick */}
         <g className="stamp">
-          <line x1={x(state)} x2={x(state)} y1={scenario ? 18 : 24} y2={yAxis + 8} stroke={stateColor} strokeWidth={3} />
+          <line x1={x(state)} x2={x(state)} y1={scenario ? 18 : 24} y2={yAxis + 4} stroke={stateColor} strokeWidth={3} />
           <text x={x(state)} y={scenario ? 12 : 16} textAnchor={anchor(state)} fontSize={14} fill={stateColor} fontWeight={700} className="t-ink">
             State {$(state)}
           </text>
@@ -108,7 +131,7 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
         {hasComps && (
           <g>
             <text x={L} y={yComps - 20} fontSize={12} fill="var(--green)" fontWeight={600}>
-              Nearby sales, stated at {date}
+              {narrow ? "Nearby sales" : `Nearby sales, stated at ${date}`}
             </text>
             {comps.map((c) => {
               const off = excluded?.has(c.letter);
@@ -124,13 +147,5 @@ export default function ValueLine({ state, model, lo, hi, valDate, level, comps 
           </g>
         )}
       </svg>
-      <p className="def" style={{ marginTop: 4 }}>
-        <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}>
-          <path d="M7 0l7 7-7 7-7-7z" fill="var(--green)" />
-        </svg>
-        Second Look estimate {$(model)}. Bracket: the range that held the sale price for 83% of 2026 test sales.
-        Everything on this line is stated at {date}, the date the state valued this home.
-      </p>
-    </div>
   );
 }

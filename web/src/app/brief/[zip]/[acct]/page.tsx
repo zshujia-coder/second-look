@@ -133,8 +133,24 @@ export default async function Brief({ params, searchParams }: Props) {
       <p style={{ marginTop: 6 }}>
         SDAT: &ldquo;{primary.rule_quote}&rdquo; {primary.rule_source}
       </p>
+      {primary.caution && <p style={{ marginTop: 6 }}><b>Note:</b> {primary.caution}</p>}
       <p style={{ marginTop: 6 }}>{primary.how}</p>
       {primary.form_url && <p style={{ marginTop: 6 }}>Form 0726-A: {primary.form_url}</p>}
+      {r.routes.steps
+        .filter((s) => s.id !== primary.id && s.id !== "error_review")
+        .map((s) => (
+          <p key={s.id} style={{ marginTop: 6 }}>
+            Other route: <b>{s.name}</b>:{" "}
+            {s.status === "closed"
+              ? `closed${s.deadline ? ` on ${formatDeadline(s.deadline)}` : ""}.`
+              : s.status === "not_applicable"
+                ? "does not apply."
+                : s.deadline
+                  ? `${formatDeadline(s.deadline)}${s.status === "possible" ? " (if it applies)" : ""}.`
+                  : `${s.deadline_label}.`}{" "}
+            {s.caution}
+          </p>
+        ))}
       {r.routes.conflicts.map((c) => (
         <p key={c} style={{ marginTop: 6 }}>
           To confirm: {c}

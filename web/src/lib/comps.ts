@@ -79,7 +79,8 @@ export function compCheck(p: Parcel, comps: Comp[], excluded: Set<string>, tight
   const med = median(keep.map((c) => c.price_at_val_date));
   const n = keep.length;
   let note: string;
-  if (n === 0) note = "No sales left. Add back a sale, or loosen the size match.";
+  if (comps.length === 0) note = "No recent arm's-length sales close enough to this home were found in SDAT's data. Ask the assessment office for its Area Sales Listing, which it provides before an appeal hearing.";
+  else if (n === 0) note = "No sales left. Add back a sale, or loosen the size match.";
   else if (n < 3) note = `Only ${n} sale${n === 1 ? "" : "s"} left. That is too few to lean on; ask the assessment office for its sales analysis for your area.`;
   else note = `Median of ${n} nearby sales, each moved to the valuation date with the county price index.`;
   return {

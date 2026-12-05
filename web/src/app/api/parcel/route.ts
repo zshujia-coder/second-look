@@ -12,6 +12,15 @@ export function GET(req: Request) {
   const r = getEvidence(acct, u.searchParams.get("zip"), {
     notice_date: u.searchParams.get("notice_date"),
     purchase_date: u.searchParams.get("purchase_date"),
-  }, today && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : undefined);
+  }, validToday(today));
   return Response.json(r, { status: r.ok ? 200 : 404, headers: { "Cache-Control": "no-store" } });
+}
+
+/** `today` pins the clock for demos and tests: a real calendar date between 2020 and 2035, else the real date. */
+function validToday(t: string | null): string | undefined {
+  if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(t)) return undefined;
+  const d = new Date(t + "T00:00:00Z");
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== t) return undefined;
+  const y = d.getUTCFullYear();
+  return y >= 2020 && y <= 2035 ? t : undefined;
 }

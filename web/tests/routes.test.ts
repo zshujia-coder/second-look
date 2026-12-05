@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { Q, firstWorkingDayAfterJan1, routesFor, isWorkingDay } from "@/lib/routes";
+import { Q, firstWorkingDayAfterJan1, routesFor, isWorkingDay, stateHolidays } from "@/lib/routes";
 
 const page = (f: string) =>
   fs.readFileSync(path.resolve(__dirname, "../../verify/sdat_pages", f), "utf8").replace(/​/g, "").replace(/\s+/g, " ");
@@ -9,7 +9,7 @@ const page = (f: string) =>
 describe("quotes are word for word from SDAT's pages", () => {
   it("appeal page", () => {
     const t = page("assessment-appeal-process.txt");
-    for (const q of [Q.notice, Q.petition, Q.missed, Q.purchase]) expect(t).toContain(q);
+    for (const q of [Q.notice, Q.petition, Q.missed, Q.purchase, Q.deed]) expect(t).toContain(q);
   });
   it("bill of rights", () => expect(page("bill-of-rights.txt")).toContain(Q.error));
   it("PG reassessment areas", () => {
@@ -79,4 +79,35 @@ describe("decision tree", () => {
     for (const vd of ["2024-01-01", "2025-01-01", null]) expect(routesFor(vd, {}, today).steps.some((s) => s.id === "error_review")).toBe(true);
   });
   it("missing valuation date is surfaced", () => expect(routesFor(null, {}, today).conflicts.join(" ")).toMatch(/no valuation date/));
+});
+
+describe("round-1 judge fixes", () => {
+  it("Area 3 (reassessed for Jan 1 2027): petition points at the following year, Jan 3 2028", () => {
+    const r = routesFor("2024-01-01", {}, "2026-12-05");
+    const pr = r.steps.find((s) => s.id === "petition_for_review")!;
+    expect(pr.deadline).toBe("2028-01-03");
+    expect(pr.status).toBe("possible");
+    expect(pr.caution).toContain("Not for 2027");
+  });
+  it("Areas 1 and 2 keep the Jan 4 2027 petition", () => {
+    for (const vd of ["2025-01-01", "2026-01-01"]) {
+      const pr = routesFor(vd, {}, "2026-12-05").steps.find((s) => s.id === "petition_for_review")!;
+      expect(pr.deadline).toBe("2027-01-04");
+    }
+  });
+  it("the soonest applicable deadline leads (new-owner appeal with 4 days left beats the petition)", () => {
+    const r = routesFor("2026-01-01", { purchase_date: "2026-05-15" }, "2026-07-10");
+    expect(r.primary).toBe("new_owner_appeal");
+    const no = r.steps.find((s) => s.id === "new_owner_appeal")!;
+    expect(no.caution).toContain("must be recorded");
+  });
+  it("area text follows the home's area, not a fixed 'Area 3'", () => {
+    const r = routesFor("2025-01-01", {}, "2027-12-15");
+    const na = r.steps.find((s) => s.id === "notice_appeal")!;
+    expect(na.caution).toContain("Area 1");
+  });
+  it("holidays: Dec 31 2027 (New Year observed) and General Election Day 2026", () => {
+    expect(stateHolidays(2027).has("2027-12-31")).toBe(true);
+    expect(stateHolidays(2026).has("2026-11-03")).toBe(true);
+  });
 });

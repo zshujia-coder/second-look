@@ -1253,3 +1253,24 @@ table.compare .n {
   color: var(--press);
   font-size: 0.9375rem;
 }
+
+/* value line: wide drawing from 560px, narrow drawing on phones */
+.vl-narrow {
+  display: none;
+}
+@media (max-width: 559px) {
+  .vl-wide {
+    display: none;
+  }
+  .vl-narrow {
+    display: block;
+  }
+}
+@media print {
+  .vl-wide {
+    display: block !important;
+  }
+  .vl-narrow {
+    display: none !important;
+  }
+}

@@ -43,9 +43,8 @@ export default function Demo() {
         {CASES.map((c) => {
           const r = getScenario(c.acct, c.sqft);
           if (!r.ok) return <p key={c.key}>Scenario unavailable: {r.message}</p>;
-          const gapBefore = r.state_value.full_cash_value - r.record.model_value;
-          const gapAfter = r.state_value.full_cash_value - r.scenario.model_value;
-          const aboveRange = r.state_value.full_cash_value > r.scenario.model_hi;
+          const gapBefore = r.gap.state_minus_record;
+          const gapAfter = r.gap.state_minus_scenario;
           return (
             <section key={c.key} aria-labelledby={`h-${c.key}`}>
               <h2 id={`h-${c.key}`}>{c.title}: {titleAddr(r.addr)}</h2>
@@ -84,11 +83,7 @@ export default function Demo() {
               <p>
                 Change in the estimate: <b className="ink">{r.change.value >= 0 ? "+" : "−"}{$(Math.abs(r.change.value))} ({r.change.pct > 0 ? "+" : r.change.pct < 0 ? "−" : ""}{Math.abs(r.change.pct)}%)</b>.
                 The state&rsquo;s value stays {$(r.state_value.full_cash_value)} (valued as of {day(r.val_date)}).{" "}
-                {Math.abs(r.change.pct) < 1
-                  ? "The estimate barely moves, so this difference alone is not a reason to appeal."
-                  : aboveRange
-                    ? "With the corrected size, the state's value sits above the model's likely range."
-                    : "With the corrected size, the gap between the state's value and the estimate grows; a record correction is the route to ask for."}
+                {r.reading.text}
               </p>
               <p>
                 <Link href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>Open this scenario on the result page</Link> ·{" "}

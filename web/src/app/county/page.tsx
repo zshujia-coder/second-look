@@ -21,14 +21,16 @@ function binOf(v: number, cuts: number[]) {
 
 function ZipMap({ geo, value, cuts, label, fmt, title }: { geo: Geo; value: Map<string, number | null>; cuts: number[]; label: string; fmt: (v: number) => string; title: string }) {
   const all = geo.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry.coordinates as number[][][]] : (f.geometry.coordinates as number[][][][])));
-  const pts = all.flat(2) as unknown as number[];
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let i = 0; i < pts.length; i += 2) {
-    xs.push(pts[i]);
-    ys.push(pts[i + 1]);
-  }
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // bounds over every vertex of every ring (polygon → rings → [lon, lat])
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const poly of all)
+    for (const ring of poly)
+      for (const [lon, lat] of ring) {
+        if (lon < x0) x0 = lon;
+        if (lon > x1) x1 = lon;
+        if (lat < y0) y0 = lat;
+        if (lat > y1) y1 = lat;
+      }
   const k = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
   const W = 420;
   const H = Math.round((W * (y1 - y0)) / ((x1 - x0) * k));

@@ -91,6 +91,10 @@ export interface ScenarioResult {
   change: { value: number; pct: number };
   baseline_matches_published: true;
   state_value: { full_cash_value: number; val_date: string; note: string };
+  /** the state's value minus Second Look's estimate, before and after; positive = state is higher */
+  gap: { state_minus_record: number; state_minus_scenario: number; state_above_record_range: boolean; state_above_scenario_range: boolean };
+  /** one shared reading of the result, for every surface (site, brief, card, ChatGPT) */
+  reading: { size: "none" | "small" | "material"; text: string; route_hint: "error_review" | null };
   warnings: string[];
   label: string;
 }
@@ -138,6 +142,22 @@ export function runScenario(
   const r = livingArea / parcel.sqft;
   if (r < 0.6 || r > 1.6) warnings.push("This is far from the record. Check that both numbers measure the same thing: above-grade finished living area, not a basement, garage or porch.");
   if (livingArea === parcel.sqft) warnings.push("Same as the record: nothing changed.");
+  const state = parcel.assess_cur ?? 0;
+  const dv = alt.value - base.value;
+  const pct = Math.round((dv / base.value) * 1000) / 10;
+  if (dv !== 0 && Math.sign(dv) !== Math.sign(livingArea - parcel.sqft))
+    warnings.push(
+      `The estimate moved the other way from the size change (${livingArea < parcel.sqft ? "smaller home, higher estimate" : "larger home, lower estimate"}). The model is built from many homes at once, so a change this size can land on either side; don't read the direction as evidence.`,
+    );
+  const size: "none" | "small" | "material" = dv === 0 ? "none" : Math.abs(pct) < 2 ? "small" : "material";
+  const text =
+    size === "none"
+      ? "The model's estimate doesn't move for this change."
+      : size === "small"
+        ? "A small move: on its own, this fact is unlikely to change the picture."
+        : dv < 0
+          ? `A material move. If your measurement is right, the record overstates this home: that belongs in your appeal and in a request to correct the record.${alt.hi < state ? " The state's value would sit above the whole scenario range." : ""}`
+          : "A material move upward. If the record understates your home, correcting it would raise the estimate, not lower it.";
   return {
     ok: true,
     model_version: model.version,
@@ -147,13 +167,20 @@ export function runScenario(
     changed_field: "living_area_sqft",
     record: { living_area_sqft: parcel.sqft, model_value: base.value, model_lo: base.lo, model_hi: base.hi },
     scenario: { living_area_sqft: livingArea, model_value: alt.value, model_lo: alt.lo, model_hi: alt.hi },
-    change: { value: alt.value - base.value, pct: Math.round(((alt.value - base.value) / base.value) * 1000) / 10 },
+    change: { value: dv, pct },
     baseline_matches_published: true,
     state_value: {
       full_cash_value: parcel.assess_cur ?? 0,
       val_date: parcel.val_date,
       note: "The state's assessment does not change in a scenario. Only Second Look's estimate is recomputed.",
     },
+    gap: {
+      state_minus_record: state - base.value,
+      state_minus_scenario: state - alt.value,
+      state_above_record_range: state > base.hi,
+      state_above_scenario_range: state > alt.hi,
+    },
+    reading: { size, text, route_hint: size === "material" && dv < 0 ? "error_review" : null },
     warnings,
     label: "Scenario: Second Look's model re-run with one input changed. Not an appraisal and not a new assessment.",
   };

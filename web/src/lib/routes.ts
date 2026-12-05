@@ -16,6 +16,7 @@ export const Q = {
   petition:
     "You may file a petition for review by the first working day following January 1, for the two years your property is not valued at reassessment.",
   missed: "If you fail to respond to a Notice of Assessment within the required time frame, you may file a petition for the following year.",
+  deed: "the deed transferring ownership must be recorded with the local jurisdiction’s land records.",
   purchase:
     "If you purchase a property and the property is transferred after January 1 but before July 1, you may file an appeal within 60 days of the transfer.",
   error:
@@ -76,6 +77,10 @@ export function stateHolidays(y: number): Set<string> {
     nthWeekday(y, 11, 4, 4),
     addDays(nthWeekday(y, 11, 4, 4), 1),
     observed(`${y}-12-25`),
+    // next year's New Year's Day on a Saturday is observed on Friday, December 31 of this year
+    ...(new Date(Date.UTC(y + 1, 0, 1)).getUTCDay() === 6 ? [`${y}-12-31`] : []),
+    // General Election Day (even years): the Tuesday after the first Monday in November
+    ...(y % 2 === 0 ? [addDays(nthWeekday(y, 11, 1, 1), 1)] : []),
   ]);
 }
 export function isWorkingDay(s: string): boolean {
@@ -180,12 +185,21 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       }
     } else {
       ask = { fact: "notice_date", question: "What date is printed on your assessment notice?" };
-      step.caution = `Homes in Area 3 are reassessed for January 1, ${nextJan1Year}. The new values are not public yet, so this page compares your current (January 1, ${valYear}) value.`;
+      step.caution = `Homes in Area ${area} are reassessed for January 1, ${nextJan1Year}. The new values are not public yet, so this page compares your current (January 1, ${valYear}) value.`;
     }
     steps.push(step);
   }
 
-  // 2. Petition for Review (the two years a home is not valued at reassessment)
+  // 2. Petition for Review (the two years a home is not valued at reassessment).
+  // A home reassessed for the coming January 1 can't petition for that year: the notice appeal is its route,
+  // and SDAT's own fallback ("you may file a petition for the following year") points at the next January.
+  if (reassessedThisCycle) {
+    const next = firstWorkingDayAfterJan1(nextJan1Year + 1);
+    if (prDeadline < next) {
+      prDeadline = next;
+      prRolled = false;
+    }
+  }
   {
     const applies = notValuedThisCycle && !(noticeUsable && reassessedThisCycle);
     const step: RouteStep = {
@@ -202,7 +216,8 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       file_url: null,
       caution: prRolled ? `This season's window closed on ${fmtLong(firstWorkingDayAfterJan1(nextJan1Year))}. The next one is shown.` : null,
     };
-    if (reassessedThisCycle) step.caution = `If you miss the 45-day notice appeal: "${Q.missed}"`;
+    if (reassessedThisCycle)
+      step.caution = `Not for ${nextJan1Year}: this home is reassessed for January 1, ${nextJan1Year}, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: "${Q.missed}"`;
     steps.push(step);
   }
 
@@ -228,7 +243,11 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
         how: "Use the same SDAT form 0726-A (it covers new-owner appeals) and mail it to the assessment office.",
         form_url: PETITION_FORM_URL,
         file_url: null,
-        caution: inWindow ? (left >= 0 ? dayCaution(dl) : `The 60-day window closed on ${fmtLong(dl)}.`) : "Your transfer date is outside January 1 to June 30, so this route does not apply.",
+        caution: inWindow
+          ? left >= 0
+            ? [dayCaution(dl), `SDAT can only proceed once "${Q.deed}"`].filter(Boolean).join(" ")
+            : `The 60-day window closed on ${fmtLong(dl)}.`
+          : "Your transfer date is outside January 1 to June 30, so this route does not apply.",
       });
     }
   }
@@ -249,7 +268,10 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
     caution: null,
   });
 
-  const primary = steps.find((s) => s.status === "applies")?.id ?? (steps[0]?.id || null);
+  // the most urgent open route leads: among routes that apply, the soonest deadline first
+  const open = steps.filter((s) => s.status === "applies").sort((a, b) => (a.days_left ?? 1e9) - (b.days_left ?? 1e9));
+  // nothing applies yet: lead with a route that is still open (never a closed one)
+  const primary = open[0]?.id ?? steps.find((s) => s.status !== "closed" && s.status !== "not_applicable")?.id ?? (steps[0]?.id || null);
   if (valYear == null) {
     conflicts.push("This record has no valuation date, so the cycle can't be read from the data. Ask the assessment office which route applies.");
   } else if (!reassessedThisCycle && !notValuedThisCycle) {

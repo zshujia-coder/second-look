@@ -62,3 +62,29 @@ Last updated: 2026-12-05 15:50 ET
 ## Open issues
 - Deadline conflict: slide 5 says Sun Dec 6 12:30 PM ET; slide 13 says 12:30 AM ET Saturday night. Plan for the earlier.
 - Ceremony recording (Drive) not yet reviewed; video files not in repo (gitignored `video/raw`, `video/out`).
+
+## Judge audit log
+
+### Round 1: build 5cf184a (deployed 2026-12-05 ~15:57 ET), five independent subagents, cold, separate browsers
+| Judge | P1 fit | P2 originality | P3 execution | P4 plugin/Codex | P5 responsible | Top finding |
+|---|---|---|---|---|---|---|
+| 1 Homeowner (Playwright, phone) | 5 | 4 | 3 | 2 | 4 | Flagship Mill Branch comps: townhouses vs a 5-acre lot, one house counted twice |
+| 2 Design & a11y (built-in browser) | 5 | 4 | 3 | 2 | 4 | **Blocker:** /county maps blank (NaN viewBox) |
+| 3 Engineering (Chrome DevTools) | 5 | 4 | 4 | 4 | 4 | /county maps blank; `null` POST body → 500 |
+| 4 Maryland evidence (curl + SDAT text) | 5 | 4 | 4 | 2 | 4 | Brief prints an expired deadline as the next step |
+| 5 OpenAI & demo (contract + API) | 4 | 3 | 4 | 1 demo / 4 readiness | 4 | Runbook contradicts the contract; scenario API lacks the gap the site shows |
+
+Arithmetic independently verified by judge 3: comps median and state−median (3 homes), price_at_val_date rounding (24 homes), scenario change/pct (16 homes), baseline = published (16 homes), deadlines (3 cases), tax (1).
+
+Dispositions (fix commit in brackets once landed):
+- /county maps NaN (J2 blocker, J1, J3): `flat(2)` gave point pairs. Fixed: bounds computed by walking rings.
+- Area 3 petition offered for 2027 (J4, J5, J1): fixed: home reassessed for the coming Jan 1 → petition points at the following year (Jan 3 2028) with "Not for 2027" note; test added.
+- Brief prints expired step, drops cautions (J4): fixed: primary never a closed route; brief prints the note and every other route with its status.
+- Primary route by fixed order (J4): fixed: soonest applicable deadline leads; test added.
+- Hard-coded "Area 3" (J4): fixed; test. New-owner deed-recording requirement quoted verbatim (J4); test checks quote.
+- Holidays: Dec 31 observed New Year, General Election Day (J4 nit): added; test.
+- `null` POST → 500 (J3): fixed → 400 invalid_json. Sqft parse now digits only (rejects `1e3`). `today` must be a real date 2020–2035 (J3 nits).
+- Value line unreadable on phones (J2, J1): a second narrow drawing (380 units wide) under 560px.
+- Scenario API lacked the gap the site shows (J5): added `gap` and a shared `reading` (text + `route_hint`), plus `contract: second-look/scenario@1` and `data_vintage`. The site and /demo now render `reading.text` from the API.
+- Smaller area → higher estimate without warning (J3, J5): warning added when the estimate moves opposite to the size change.
+- No-sales homes: note no longer blames the user (J3).

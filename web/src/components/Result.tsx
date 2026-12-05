@@ -443,13 +443,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                     <b className="ink" style={{ fontSize: "1.25rem" }}>
                       {scen.change.value === 0 ? "No change" : `${scen.change.value > 0 ? "+" : "−"}${$(Math.abs(scen.change.value))} (${scen.change.pct > 0 ? "+" : scen.change.pct < 0 ? "−" : ""}${Math.abs(scen.change.pct)}%)`}
                     </b>{" "}
-                    {scen.change.value === 0
-                      ? "The model's estimate doesn't move for this change."
-                      : Math.abs(scen.change.pct) < 2
-                        ? "A small move: on its own, this fact is unlikely to change the picture."
-                        : scen.change.value < 0
-                          ? `A material move. If your measurement is right, the record overstates this home: that belongs in your appeal and in a request to correct the record.${scen.scenario.model_hi < scen.state_value.full_cash_value ? " The state's value would sit above the whole scenario range." : ""}`
-                          : "A material move upward. If the record understates your home, correcting it would raise the estimate, not lower it."}
+                    {scen.reading.text}
                   </p>
                   {scen.warnings.map((w) => (
                     <p key={w} className="conflict">
