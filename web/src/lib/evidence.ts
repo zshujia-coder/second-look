@@ -22,7 +22,7 @@ export interface Evidence {
   contract: "second-look/evidence@1";
   model_version: string;
   data_vintage: string;
-  parcel: Parcel & { display_addr: string };
+  parcel: PublicParcel & { display_addr: string };
   unsupported: string | null;
   valuation: null | {
     state_full_cash_value: number;
@@ -129,6 +129,17 @@ function officialRate(derived: number, rates: TaxRate[] | undefined): number {
   return Math.round(best * 10000) / 10000;
 }
 
+/**
+ * Only the documented, public parcel fields leave the server. The raw excess-tax figure (shown only in `tax`,
+ * with its assumptions), the last recorded sale and internal comp indexes stay inside.
+ */
+export type PublicParcel = Omit<Parcel, "est_excess_value" | "est_excess_tax_yr" | "last_sale_price" | "last_sale_date" | "comps" | "dwelling" | "grade">;
+function publicParcel(p: Parcel): PublicParcel {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { est_excess_value, est_excess_tax_yr, last_sale_price, last_sale_date, comps, dwelling, grade, ...pub } = p;
+  return pub;
+}
+
 export function buildEvidence(
   sh: Shard,
   row: Shard["rows"][number],
@@ -197,7 +208,7 @@ export function buildEvidence(
     contract: "second-look/evidence@1",
     model_version: modelVersion,
     data_vintage: DATA_VINTAGE,
-    parcel: { ...p, display_addr: titleAddr(p.addr) },
+    parcel: { ...publicParcel(p), display_addr: titleAddr(p.addr) },
     unsupported: unsupportedReason(p),
     valuation: v,
     verdict: verdictFor(p, cc, caveats),

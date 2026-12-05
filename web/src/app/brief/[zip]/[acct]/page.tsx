@@ -148,8 +148,15 @@ export default async function Brief({ params, searchParams }: Props) {
             Record: {scen.record.living_area_sqft.toLocaleString()} sq ft, estimate {$(scen.record.model_value)}. Owner&rsquo;s figure:{" "}
             <b className="ink">{scen.scenario.living_area_sqft.toLocaleString()} sq ft</b>, estimate <b className="ink">{$(scen.scenario.model_value)}</b> (range{" "}
             {$(scen.scenario.model_lo)} to {$(scen.scenario.model_hi)}), a change of {scen.change.value >= 0 ? "+" : "−"}
-            {$(Math.abs(scen.change.value))}. Only living area changed. The state&rsquo;s value is unchanged by a scenario. Model {scen.model_version}.
+            {$(Math.abs(scen.change.value))}. Only living area changed. The state&rsquo;s value ({$(scen.state_value.full_cash_value)}) is unchanged by a scenario; it sits{" "}
+            {$(Math.abs(scen.gap.state_minus_scenario))} {scen.gap.state_minus_scenario >= 0 ? "above" : "below"} the scenario estimate. Model {scen.model_version}.
           </p>
+          <p>{scen.reading.text}</p>
+          {scen.warnings.map((w) => (
+            <p key={w} className="conflict">
+              {w}
+            </p>
+          ))}
         </>
       )}
       {scen && !scen.ok && <p className="conflict">Scenario not available: {scen.message}</p>}

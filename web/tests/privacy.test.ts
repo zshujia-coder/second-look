@@ -13,6 +13,12 @@ describe("privacy", () => {
     walk(ev);
     for (const k of ["owner", "grantor", "homestead", "control", "mortgage"]) expect(keys.some((x) => x.includes(k))).toBe(false);
   });
+  it("parcel output carries only documented fields (no raw tax figure, last sale or internal comp indexes)", () => {
+    const sh = shard("20740");
+    const ev = buildEvidence(sh, sh.rows[5], "COLLEGE PARK", model().index, "v", {}, "2026-12-05");
+    for (const k of ["est_excess_value", "est_excess_tax_yr", "last_sale_price", "last_sale_date", "comps", "dwelling", "grade"])
+      expect(Object.keys(ev.parcel)).not.toContain(k);
+  });
   it("shard columns contain no owner or homestead fields", () => {
     const cols = shard("20740").cols.join(" ").toLowerCase();
     for (const k of ["owner", "grantor", "homestead", "hq"]) expect(cols).not.toContain(k);

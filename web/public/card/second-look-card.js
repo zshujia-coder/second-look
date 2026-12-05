@@ -128,7 +128,15 @@
       return;
     }
     if (!ev || ev.ok === false) {
-      container.appendChild(el('<div class="slc"><p class="err">' + esc((ev && ev.message) || "No result to show.") + "</p></div>"));
+      // an error object (passed as evidence, scenario or on its own) shows its own message
+      var errObj = (ev && ev.ok === false && ev) || (sc && sc.ok === false && sc) || (input && input.ok === false && input) || null;
+      var msg = errObj ? errObj.message : sc && sc.ok ? null : "No result to show.";
+      if (!msg && sc && sc.ok) {
+        // a scenario on its own: show it without the parcel parts
+        container.appendChild(el('<div class="slc"><span class="lab">Second Look \u00b7 ' + esc(titleCase(sc.addr || "")) + "</span>" + scenarioBox(sc) + "</div>").firstChild);
+        return;
+      }
+      container.appendChild(el('<div class="slc"><p class="err">' + esc(msg) + "</p></div>"));
       return;
     }
     var p = ev.parcel, v = ev.valuation, cc = ev.comp_check, r = ev.routes;
@@ -149,9 +157,7 @@
     }
 
     if (sc && sc.ok) {
-      h += '<div class="box"><span class="lab">Scenario: living area ' + sc.record.living_area_sqft.toLocaleString("en-US") + " → " + sc.scenario.living_area_sqft.toLocaleString("en-US") + " sq ft</span>";
-      h += '<div class="row"><span>Estimate</span><b class="k">' + money(sc.record.model_value) + " → " + money(sc.scenario.model_value) + " (" + signed(sc.change.value, money) + ", " + signed(sc.change.pct, function (n) { return n + "%"; }) + ")</b></div>";
-      h += '<p class="q">' + esc(sc.label) + "</p></div>";
+      h += scenarioBox(sc, r);
     } else if (sc && sc.ok === false) {
       h += '<div class="box"><p class="err">Scenario not available: ' + esc(sc.message) + "</p></div>";
     }
@@ -162,6 +168,7 @@
       h += st.deadline
         ? '<p class="dl k">' + esc(day(st.deadline)) + (st.days_left != null ? '<span class="q"> (' + st.days_left + " days left)</span>" : "") + "</p>"
         : '<p style="margin:2px 0">' + esc(st.deadline_label) + "</p>";
+      if (r.conflicts && r.conflicts.length) h += '<p class="err">' + r.conflicts.map(esc).join("<br>") + "</p>";
       if (r.ask && r.ask.question) h += "<p class=\"q\">To date this step, the card needs one fact: " + esc(r.ask.question) + "</p>";
       h += '<p class="q">“' + esc(st.rule_quote) + '” <a href="' + esc(st.rule_source) + '">SDAT</a></p></div>';
     }
@@ -170,6 +177,23 @@
     h += "</div>";
     container.appendChild(el(h).firstChild);
     wireLinks(container);
+  }
+
+  // the scenario's before/after, the API's own reading of it, the gap to the state's value and any warnings.
+  // Every word and number comes from /api/scenario; nothing is computed here.
+  function scenarioBox(sc, routes) {
+    var b = '<div class="box"><span class="lab">Scenario: living area ' + sc.record.living_area_sqft.toLocaleString("en-US") + " \u2192 " + sc.scenario.living_area_sqft.toLocaleString("en-US") + " sq ft</span>";
+    b += '<div class="row"><span>Estimate</span><b class="k">' + money(sc.record.model_value) + " \u2192 " + money(sc.scenario.model_value) + " (" + signed(sc.change.value, money) + ", " + signed(sc.change.pct, function (n) { return n + "%"; }) + ")</b></div>";
+    if (sc.gap && sc.state_value)
+      b += '<div class="row"><span>State\u2019s value ' + money(sc.state_value.full_cash_value) + " (unchanged) minus the estimate</span><b class=\"k\">" + signed(sc.gap.state_minus_record, money) + " \u2192 " + signed(sc.gap.state_minus_scenario, money) + "</b></div>";
+    if (sc.reading && sc.reading.text) b += '<p style="margin:6px 0 2px">' + esc(sc.reading.text) + "</p>";
+    (sc.warnings || []).forEach(function (w) { b += '<p class="err">' + esc(w) + "</p>"; });
+    if (sc.reading && sc.reading.route_hint && routes && routes.steps) {
+      var hs = routes.steps.filter(function (s) { return s.id === sc.reading.route_hint; })[0];
+      if (hs) b += '<p class="q">Related route: <b>' + esc(hs.name) + "</b>" + (hs.deadline_label ? " (" + esc(hs.deadline_label) + ")" : "") + "</p>";
+    }
+    b += '<p class="q">' + esc(sc.label) + "</p></div>";
+    return b;
   }
 
   // inside a ChatGPT widget, plain links may not navigate: hand them to the host

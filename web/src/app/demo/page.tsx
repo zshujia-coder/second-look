@@ -85,6 +85,11 @@ export default function Demo() {
                 The state&rsquo;s value stays {$(r.state_value.full_cash_value)} (valued as of {day(r.val_date)}).{" "}
                 {r.reading.text}
               </p>
+              {r.warnings.map((w) => (
+                <p key={w} className="conflict">
+                  {w}
+                </p>
+              ))}
               <p>
                 <Link href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>Open this scenario on the result page</Link> ·{" "}
                 <a href={c.doc}>Synthetic worksheet</a> · <a href={`/api/scenario?acct=${c.acct}&living_area_sqft=${c.sqft}`}>Raw API result</a>

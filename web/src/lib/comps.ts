@@ -73,7 +73,7 @@ export interface CompCheck {
  * The comparable-sales check: the median of the remaining comps' prices, each stated at the
  * valuation date. `tightSize` keeps only sales within ±15% of the home's living area.
  */
-export function compCheck(p: Parcel, comps: Comp[], excluded: Set<string>, tightSize: boolean): CompCheck {
+export function compCheck(p: Pick<Parcel, "assess_cur" | "sqft" | "model_value">, comps: Comp[], excluded: Set<string>, tightSize: boolean): CompCheck {
   const keep = comps.filter(
     (c) => !excluded.has(c.letter) && (!tightSize || (c.sqft_diff_pct != null && Math.abs(c.sqft_diff_pct) <= 15)),
   );

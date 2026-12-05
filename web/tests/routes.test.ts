@@ -57,9 +57,31 @@ describe("decision tree", () => {
     const r = routesFor("2024-01-01", { notice_date: "2025-12-30" }, "2026-12-05");
     expect(r.steps[0].status).toBe("closed");
   });
-  it("after Jan 4 the petition deadline rolls to the next year", () => {
+  it("after Jan 4 the petition deadline rolls to the next year (Area 2)", () => {
+    const r = routesFor("2026-01-01", {}, "2027-01-05");
+    const pr = r.steps.find((s) => s.id === "petition_for_review")!;
+    expect(pr.deadline).toBe("2028-01-03");
+    expect(pr.status).toBe("applies");
+    expect(r.primary).toBe("petition_for_review");
+  });
+  it("January rollover never offers a petition for the home's own reassessment year (Area 1, judge 4 round 2)", () => {
     const r = routesFor("2025-01-01", {}, "2027-01-05");
-    expect(r.steps.find((s) => s.id === "petition_for_review")!.deadline).toBe("2028-01-03");
+    const pr = r.steps.find((s) => s.id === "petition_for_review")!;
+    expect(pr.deadline).toBe("2029-01-02");
+    expect(pr.status).toBe("possible");
+    expect(pr.caution).toMatch(/^Not for 2028/);
+    expect(r.primary).toBe("notice_appeal");
+    expect(r.steps.find((s) => s.id === "notice_appeal")!.deadline_label).toMatch(/January 1, 2028/);
+    expect(r.cycle.reassessed_for).toBe("2028-01-01");
+  });
+  it("cycle.reassessed_for is the home's own reassessment, not the season's", () => {
+    expect(routesFor("2026-01-01", {}, today).cycle).toMatchObject({ reassessed_for: "2029-01-01", season_reassessment: "2027-01-01", area: "Area 2" });
+    expect(routesFor("2024-01-01", {}, today).cycle).toMatchObject({ reassessed_for: "2027-01-01", season_reassessment: "2027-01-01", area: "Area 3" });
+    expect(routesFor("2025-01-01", {}, today).cycle).toMatchObject({ reassessed_for: "2028-01-01", area: "Area 1" });
+  });
+  it("a notice more than a year old is flagged as from an earlier reassessment", () => {
+    const r = routesFor("2024-01-01", { notice_date: "2025-10-01" }, today);
+    expect(r.conflicts.join(" ")).toMatch(/more than a year old/);
   });
   it("contradiction: a notice on a home not reassessed this cycle is surfaced", () => {
     const r = routesFor("2025-01-01", { notice_date: "2026-12-01" }, today);

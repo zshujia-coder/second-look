@@ -136,13 +136,23 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
   const reassessedThisCycle = valYear != null && valYear === nextJan1Year - 3;
   const notValuedThisCycle = valYear != null && (valYear === nextJan1Year - 1 || valYear === nextJan1Year - 2);
 
-  // Petition for Review: due the first working day after Jan 1; if that has passed this season, next year's.
-  let prDeadline = firstWorkingDayAfterJan1(nextJan1Year);
-  let prRolled = false;
-  if (prDeadline < today) {
-    prDeadline = firstWorkingDayAfterJan1(nextJan1Year + 1);
-    prRolled = true;
+  // This home is reassessed every third January 1 counted from its value date.
+  const reassessedIn = (y: number) => valYear != null && (y - valYear) % 3 === 0;
+  // Petition for Review: due the first working day after Jan 1 of a year this home is NOT reassessed for.
+  // Start with this season's; if that window has passed, take the next year's; then skip any year that is
+  // this home's own reassessment year (that year's route is the notice appeal).
+  let prYear = nextJan1Year;
+  const prRolled = firstWorkingDayAfterJan1(prYear) < today;
+  if (prRolled) prYear += 1;
+  let prSkipped: number | null = null;
+  while (reassessedIn(prYear)) {
+    prSkipped = prYear;
+    prYear += 1;
   }
+  const prDeadline = firstWorkingDayAfterJan1(prYear);
+  // the home's own reassessment that is current this season or next
+  let homeReassess: number | null = null;
+  if (valYear != null) for (homeReassess = valYear; homeReassess < nextJan1Year; homeReassess += 3);
 
   // 1. Notice appeal (homes reassessed this cycle)
   let ask: RouteResult["ask"] = { fact: null, question: null };
@@ -187,21 +197,32 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       ask = { fact: "notice_date", question: "What date is printed on your assessment notice?" };
       step.caution = `Homes in Area ${area} are reassessed for January 1, ${nextJan1Year}. The new values are not public yet, so this page compares your current (January 1, ${valYear}) value.`;
     }
+    if (noticeUsable && daysBetween(noticeUsable, today) > 365)
+      conflicts.push("That notice date is more than a year old, so it is likely from an earlier reassessment. Its 45-day window has passed; check for a newer notice.");
     steps.push(step);
+  } else if (prSkipped != null && prSkipped > nextJan1Year) {
+    // e.g. an Area 1 home in January 2027: its next chance is the notice for January 1, 2028
+    steps.push({
+      id: "notice_appeal",
+      name: "Appeal your next reassessment notice",
+      status: "possible",
+      deadline: null,
+      deadline_label: `45 days from the date printed on your notice for January 1, ${prSkipped} (SDAT mails these in late December ${prSkipped - 1})`,
+      days_left: null,
+      rule_quote: Q.notice,
+      rule_source: APPEAL_URL,
+      how: "When the notice arrives, file online with the control number on it, or mail the appeal form that comes with it to the assessment office.",
+      form_url: null,
+      file_url: ONLINE_APPEAL_URL,
+      caution: `Homes in Area ${area} are reassessed for January 1, ${prSkipped}, so a Petition for Review isn't available for that year.`,
+    });
   }
 
   // 2. Petition for Review (the two years a home is not valued at reassessment).
   // A home reassessed for the coming January 1 can't petition for that year: the notice appeal is its route,
   // and SDAT's own fallback ("you may file a petition for the following year") points at the next January.
-  if (reassessedThisCycle) {
-    const next = firstWorkingDayAfterJan1(nextJan1Year + 1);
-    if (prDeadline < next) {
-      prDeadline = next;
-      prRolled = false;
-    }
-  }
   {
-    const applies = notValuedThisCycle && !(noticeUsable && reassessedThisCycle);
+    const applies = notValuedThisCycle && prSkipped == null;
     const step: RouteStep = {
       id: "petition_for_review",
       name: "File a Petition for Review",
@@ -214,10 +235,10 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       how: "Fill in SDAT form 0726-A and mail it to the assessment office. You can ask for a written review instead of a hearing.",
       form_url: PETITION_FORM_URL,
       file_url: null,
-      caution: prRolled ? `This season's window closed on ${fmtLong(firstWorkingDayAfterJan1(nextJan1Year))}. The next one is shown.` : null,
+      caution: prRolled && prSkipped == null ? `This season's window closed on ${fmtLong(firstWorkingDayAfterJan1(nextJan1Year))}. The next one is shown.` : null,
     };
-    if (reassessedThisCycle)
-      step.caution = `Not for ${nextJan1Year}: this home is reassessed for January 1, ${nextJan1Year}, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: "${Q.missed}"`;
+    if (prSkipped != null)
+      step.caution = `Not for ${prSkipped}: this home is reassessed for January 1, ${prSkipped}, so the notice appeal is the route for that year. If you miss the 45-day notice appeal: "${Q.missed}"`;
     steps.push(step);
   }
 
@@ -247,7 +268,7 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
           ? left >= 0
             ? [dayCaution(dl), `SDAT can only proceed once "${Q.deed}"`].filter(Boolean).join(" ")
             : `The 60-day window closed on ${fmtLong(dl)}.`
-          : "Your transfer date is outside January 1 to June 30, so this route does not apply.",
+          : "This route is only for transfers after January 1 and before July 1, so it does not apply to your date.",
       });
     }
   }
@@ -279,7 +300,12 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
   }
   return {
     as_of: today,
-    cycle: { reassessed_for: `${nextJan1Year}-01-01`, area: area ? `Area ${area}` : null, area_quote: areaQuote },
+    cycle: {
+      reassessed_for: homeReassess != null ? `${homeReassess}-01-01` : null,
+      season_reassessment: `${nextJan1Year}-01-01`,
+      area: area ? `Area ${area}` : null,
+      area_quote: areaQuote,
+    },
     primary,
     steps,
     ask,

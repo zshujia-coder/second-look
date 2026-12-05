@@ -99,7 +99,8 @@ export interface RouteStep {
 
 export interface RouteResult {
   as_of: string;
-  cycle: { reassessed_for: string; area: string | null; area_quote: string | null };
+  /** reassessed_for: this home's own reassessment January 1 (current season or next); season_reassessment: the January 1 this season's notices are for */
+  cycle: { reassessed_for: string | null; season_reassessment: string; area: string | null; area_quote: string | null };
   primary: RouteId | null;
   steps: RouteStep[];
   ask: { fact: "notice_date" | "purchase_date" | null; question: string | null };

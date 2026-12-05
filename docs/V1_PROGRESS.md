@@ -101,3 +101,23 @@ Dispositions (fix commit in brackets once landed):
 - Own phone/desktop pass after deploy: value-line pins hid each other (A under B) → stacked rows; range label "80%" vs caption "83%" → "built to hold 80%, held 83%"; map pin A covered "This home" → label picks the clearest side; empty cell in phone facts grid [4c2b08a].
 - README contradicted shipped behavior (tax "lower bound", §3.8 Tailwind/shadcn/WebGL, val_date-only routing): corrected.
 - Not changed, with reason: one-page brief for the full case (kept 1.4 pages; deadline is on page 1, the rest is evidence the brief requires); real ChatGPT run (Codex's part, stays pending).
+
+### Round 2: build 4c2b08a (deployed 2026-12-05 ~16:50 ET), same five roles and tools, cold
+| Judge | P1 fit | P2 originality | P3 execution | P4 plugin/Codex | P5 responsible | Top finding |
+|---|---|---|---|---|---|---|
+| 1 Homeowner (Playwright, 390/360) | 8 | 7 | 8 | 6 | 8 | Condo verdict says sales "also" come in lower when they disagree; Edgewood 760 and 900 both +$800 |
+| 2 Design & a11y (built-in browser) | 9 | 8 | 8 | 7 | 8 | /county weakest screen (titles below maps, unordered ramp, suspect ZIPs lead); home dot field overstates 4% red |
+| 3 Engineering (Chrome DevTools + curl) | 8 | 8 | 8 | 7 | 8 | Card drops `reading.text` + warnings; API silently drops bad dates |
+| 4 Maryland evidence (curl + SDAT pages) | 9 | 8 | 8 | 6 | 8 | **Area 1 at today=2027-01-05 offered a petition for its own reassessment year (2028)** |
+| 5 OpenAI & demo (contract + API) | 8 | 7 | 8 | 2 demo / 7 readiness | 8 | Card drops scenario interpretation; parcel leaks raw tax figure/last sale; runbook Task 3 prompt contradicts contract |
+
+All round-1 findings retested fixed by their judges (J3 "headline vs selection" fixed by disclosure). Arithmetic re-verified by J3 (comps median, scenario change/pct/gap, deadlines for 5 notice/purchase cases, tax), J4 (all three tax rates against the SDAT PDF; five rule quotes character for character), J5 (8 card fixtures = live API field for field).
+
+Round-2 dispositions (commit in brackets once landed):
+- Area 1 January rollover (J4 major): petition year now skips any year the home is reassessed for; an Area 1 home in January 2027 leads with "Appeal your next reassessment notice" (Jan 1, 2028) and its petition is Jan 2, 2029 "Not for 2028". The old test had encoded the bug; replaced; 4 tests added.
+- `cycle.reassessed_for` mislabeled (J4): now the home's own reassessment Jan 1; new `season_reassessment` for the season's. Tested.
+- Old notice treated as current (J1 F4): conflict when the notice date is over a year old. Tested.
+- New-owner caution wording (J4 nit): fixed.
+- Card drops `reading.text`, `gap`, warnings, route hint (J5 F1, J3 #1): card renders all of them from the API; /demo and /brief show warnings and the reading.
+- Card "No result to show" for bare errors / scenario-only (J5 F3): fixed; `routes.conflicts` shown on the card.
+- `parcel` leaked `est_excess_tax_yr`, last sale, internal comp indexes (J5 F2): only documented fields leave the server; privacy test added.
