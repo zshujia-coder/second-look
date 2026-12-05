@@ -59,7 +59,7 @@ GET /api/search?q=5010%20edgewood
 
 ### 2. `GET /api/parcel?acct=<acct>[&zip=][&notice_date=][&purchase_date=][&today=]`
 
-The full evidence result. `notice_date` (date printed on an assessment notice) and `purchase_date` (settlement date) pick and date the appeal route. `today` pins the clock for tests and demos; leave it out in production. An invalid `today` is ignored (`routes.as_of` shows the date used). A malformed, future, or more-than-a-year-old `notice_date` (or a malformed or future `purchase_date`) is not used, and `routes.conflicts[]` says why: show it, so the person knows why you ask again.
+The full evidence result. `notice_date` (date printed on an assessment notice) and `purchase_date` (the date the deed was recorded, or the transfer date another instrument sets; the key name is unchanged) pick and date the appeal route. `today` pins the clock for tests and demos; leave it out in production. An invalid `today` is ignored (`routes.as_of` shows the date used). A malformed, future, or more-than-a-year-old `notice_date` (or a malformed or future `purchase_date`) is not used, and `routes.conflicts[]` says why: show it, so the person knows why you ask again.
 
 Top-level fields (full example: `web/public/card/fixtures/sunrise-evidence.json`):
 
@@ -77,7 +77,7 @@ Top-level fields (full example: `web/public/card/fixtures/sunrise-evidence.json`
 | `tax` | `null` unless flagged; else `excess_value, est_tax_per_year, rate_per_100` (the published FY2027 county or in-town rate + state), `assumptions`. `est_tax_per_year` = `excess_value` × `rate_per_100` ÷ 100, rounded to the dollar. Never call it a saving or a lower bound. |
 | `sources[]` | `{label, url}` |
 
-Deadline behavior (tested in `web/tests/routes.test.ts`): `primary` is the applicable route with the soonest deadline, and never a closed one. Petition for Review is due the first working day after January 1 (Jan 4, 2027; Jan 3, 2028), rolling to next year once passed; a home reassessed for the coming January 1 (Area 3 for 2027) gets the following year's petition (Jan 3, 2028), because its notice appeal covers 2027; the notice appeal is 45 days from `notice_date`, with a caution when that lands on a weekend or Maryland state holiday; the new-owner appeal is 60 days from `purchase_date`; error review has no stated deadline. When a needed date is missing, the step is `needs_fact` and `routes.ask.question` is the one question to ask.
+Deadline behavior (tested in `web/tests/routes.test.ts`): `primary` is the applicable route with the soonest deadline, and never a closed one. Petition for Review is due the first working day after January 1 (Jan 4, 2027; Jan 3, 2028), rolling to next year once passed; a home reassessed for the coming January 1 (Area 3 for 2027) gets the following year's petition (Jan 3, 2028), because its notice appeal covers 2027; the notice appeal is 45 days from `notice_date` and the new-owner appeal 60 days from `purchase_date`; either deadline that lands on a Saturday, Sunday or legal holiday rolls to the next business day under Tax-Property §1-303, before status, `days_left` and `primary` are computed, and the step's `caution` names the rule; error review has no stated deadline. When a needed date is missing, the step is `needs_fact` and `routes.ask.question` is the one question to ask.
 
 `parcel` carries only the fields listed above; nothing else about the parcel leaves the server.
 

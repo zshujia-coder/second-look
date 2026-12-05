@@ -97,11 +97,21 @@ const fmtLong = (s: string) =>
   new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 export { fmtLong as formatDeadline };
 
-function dayCaution(s: string): string | null {
-  if (isWorkingDay(s)) return null;
-  const w = dow(s);
-  const what = w === 6 ? "a Saturday" : w === 0 ? "a Sunday" : "a Maryland state holiday";
-  return `This date falls on ${what}. SDAT's page doesn't say whether it moves, so file before it or confirm with the office.`;
+export const TP_1_303_URL = "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?archived=false&article=gtp&enactments=false&section=1-303";
+/**
+ * Maryland Tax-Property §1-303(b): when the last day to perform an act relating to property tax falls on a
+ * Saturday, Sunday or legal holiday (state or federal), the act is timely on the next day that is none of those.
+ */
+export function rollToBusinessDay(s: string): string {
+  let d = s;
+  while (!isWorkingDay(d)) d = addDays(d, 1);
+  return d;
+}
+function rollNote(raw: string, dl: string, what: string): string | null {
+  if (raw === dl) return null;
+  const w = dow(raw);
+  const why = w === 6 ? "a Saturday" : w === 0 ? "a Sunday" : "a legal holiday";
+  return `${what} ends on ${fmtLong(raw)}, ${why}. Maryland Tax-Property §1-303 makes a filing on the next business day, ${fmtLong(dl)}, timely. Filing earlier is safer.`;
 }
 
 // ---------- decision tree ----------
@@ -185,11 +195,12 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
       caution: null,
     };
     if (noticeUsable) {
-      const dl = addDays(noticeUsable, 45);
+      const raw = addDays(noticeUsable, 45);
+      const dl = rollToBusinessDay(raw);
       step.deadline = dl;
       step.days_left = daysBetween(today, dl);
       step.deadline_label = fmtLong(dl);
-      step.caution = dayCaution(dl);
+      step.caution = rollNote(raw, dl, "The 45-day count");
       step.status = step.days_left >= 0 ? "applies" : "closed";
       if (step.days_left < 0) {
         step.caution = `The 45-day window for that notice closed on ${fmtLong(dl)}. ${Q.missed}`;
@@ -251,12 +262,13 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
   // 3. New owner appeal (transfers between January 1 and June 30)
   const pd = facts.purchase_date;
   if (pd != null && pd !== "") {
-    if (!plausible(pd)) conflicts.push("The purchase date isn't a real calendar date. Use the transfer date on your deed or settlement papers.");
+    if (!plausible(pd)) conflicts.push("The purchase date isn't a real calendar date. Use the date your deed was recorded (or the transfer date set by another instrument, if one does).");
     else if (pd > today) conflicts.push("The purchase date is in the future.");
     else {
       const m = Number(pd.slice(5, 7));
       const inWindow = m >= 1 && m <= 6 && pd.slice(5) !== "01-01";
-      const dl = addDays(pd, 60);
+      const raw = addDays(pd, 60);
+      const dl = rollToBusinessDay(raw);
       const left = daysBetween(today, dl);
       steps.push({
         id: "new_owner_appeal",
@@ -272,7 +284,7 @@ export function routesFor(valDate: string | null, facts: RouteFacts = {}, today:
         file_url: null,
         caution: inWindow
           ? left >= 0
-            ? [dayCaution(dl), `SDAT can only proceed once "${Q.deed}"`].filter(Boolean).join(" ")
+            ? [rollNote(raw, dl, "The 60-day count"), `SDAT can only proceed once "${Q.deed}"`].filter(Boolean).join(" ")
             : `The 60-day window closed on ${fmtLong(dl)}.`
           : "This route is only for transfers after January 1 and before July 1, so it does not apply to your date.",
       });

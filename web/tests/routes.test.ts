@@ -46,10 +46,10 @@ describe("decision tree", () => {
     expect(r.ask.fact).toBe("notice_date");
     expect(r.cycle.area).toBe("Area 3");
   });
-  it("notice date gives a 45-day deadline and flags a weekend", () => {
+  it("notice date gives a 45-day deadline; Sat Feb 13 rolls past Presidents' Day to Tue Feb 16 (§1-303)", () => {
     const r = routesFor("2024-01-01", { notice_date: "2026-12-30" }, "2027-01-02");
     const n = r.steps[0];
-    expect(n.deadline).toBe("2027-02-13");
+    expect(n.deadline).toBe("2027-02-16");
     expect(n.status).toBe("applies");
     expect(n.caution).toMatch(/Saturday/);
   });
@@ -148,5 +148,35 @@ describe("round-1 judge fixes", () => {
   it("holidays: Dec 31 2027 (New Year observed) and General Election Day 2026", () => {
     expect(stateHolidays(2027).has("2027-12-31")).toBe(true);
     expect(stateHolidays(2026).has("2026-11-03")).toBe(true);
+  });
+});
+
+describe("Tax-Property §1-303: deadlines on weekends and legal holidays roll to the next business day (Codex J7)", () => {
+  it("notice dated Dec 2, 2026: 45 days is Sat Jan 16, 2027; Sun; Mon Jan 18 is MLK Day -> Tue Jan 19, still open that day", () => {
+    const r = routesFor("2026-01-01", { notice_date: "2026-12-02" }, "2027-01-19");
+    const n = r.steps.find((s) => s.id === "notice_appeal")!;
+    expect(n.deadline).toBe("2027-01-19");
+    expect(n.status).toBe("applies");
+    expect(n.days_left).toBe(0);
+    expect(n.caution).toMatch(/§1-303/);
+    expect(r.primary).toBe("notice_appeal");
+  });
+  it("notice dated Oct 21, 2026: 45 days is Sat Dec 5 -> Mon Dec 7; open on Dec 6", () => {
+    const r = routesFor("2026-01-01", { notice_date: "2026-10-21" }, "2026-12-06");
+    const n = r.steps.find((s) => s.id === "notice_appeal")!;
+    expect(n.deadline).toBe("2026-12-07");
+    expect(n.status).toBe("applies");
+  });
+  it("new owner: 60 days from Mar 3, 2026 is Sat May 2 -> Mon May 4", () => {
+    const r = routesFor("2026-01-01", { purchase_date: "2026-03-03" }, "2026-05-03");
+    const n = r.steps.find((s) => s.id === "new_owner_appeal")!;
+    expect(n.deadline).toBe("2026-05-04");
+    expect(n.status).toBe("applies");
+  });
+  it("a deadline on a business day does not move", () => {
+    const r = routesFor("2026-01-01", { notice_date: "2026-12-01" }, "2026-12-05");
+    const n = r.steps.find((s) => s.id === "notice_appeal")!;
+    expect(n.deadline).toBe("2027-01-15");
+    expect(isWorkingDay(n.deadline!)).toBe(true);
   });
 });

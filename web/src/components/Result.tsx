@@ -126,8 +126,41 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   };
 
   const primary = routes.steps.find((s) => s.id === routes.primary) ?? routes.steps[0];
+  // no date-bound route yet: the missing date comes first, on the strip and in part B
+  const needsDate = !!routes.ask.question && !(primary?.deadline && primary.status !== "closed");
+  const askId = routes.ask.fact === "purchase_date" ? "purchase" : "notice";
   const others = routes.steps.filter((s) => s !== primary);
   const addr = titleAddr(p.addr);
+  const askBlock = (
+    <div className="ask" style={{ marginTop: 16, marginBottom: 16 }}>
+          <label className="label" htmlFor="notice">
+            {routes.ask.fact === "notice_date" ? "What date is printed on your assessment notice?" : "Got a new assessment notice? Enter the date printed on it."}
+          </label>
+          <div className="row">
+            <DateField id="notice" value={noticeDate} max={today} onCommit={setNoticeDate} />
+            {noticeDate && (
+              <button type="button" className="linkbtn" onClick={() => setNoticeDate("")}>
+                Clear
+              </button>
+            )}
+          </div>
+          <label className="label" htmlFor="purchase" style={{ marginTop: 8 }}>
+            Bought this home this year? Enter the date your deed was recorded (or the transfer date another instrument sets).
+          </label>
+          <div className="row">
+            <DateField id="purchase" value={purchaseDate} max={today} onCommit={setPurchaseDate} />
+            {purchaseDate && (
+              <button type="button" className="linkbtn" onClick={() => setPurchaseDate("")}>
+                Clear
+              </button>
+            )}
+          </div>
+          <p className="def">
+            These dates pick the route. They go into this page&rsquo;s address, so a reload or the printable brief keeps them. Second Look doesn&rsquo;t
+            save them; our host&rsquo;s standard request logs include page addresses (<a href="/method#privacy">privacy</a>).
+          </p>
+        </div>
+  );
   const where = `${cityTitle(p.city)}, MD ${p.zip}`;
 
   return (
@@ -157,14 +190,29 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
           {where}. SDAT account <span className="ink">{p.acct}</span>
         </p>
         {primary && (
-          <a className="next-strip" href="#pb">
-            <span className="ns-lab">Your next step</span>
-            <span className="ns-route">{primary.name}</span>
+          <a
+            className={needsDate ? "next-strip ask-first" : "next-strip"}
+            href={needsDate ? `#${askId}` : "#pb"}
+            onClick={
+              needsDate
+                ? (e) => {
+                    // take the person straight to the one box that unlocks their route
+                    e.preventDefault();
+                    const el = document.getElementById(askId);
+                    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+                    el?.focus({ preventScroll: true });
+                  }
+                : undefined
+            }
+          >
+            <span className="ns-lab">{needsDate ? "First, one date from you" : "Your next step"}</span>
+            <span className="ns-route">{needsDate ? routes.ask.question : primary.name}</span>
             <span className="ns-when">
-              {primary.deadline && primary.status !== "closed"
-                ? `by ${dShort(primary.deadline)}${primary.days_left != null ? ` \u00b7 ${primary.days_left} days left` : ""}`
-                : routes.ask.question
-                  ? "needs one date from you"
+              {needsDate
+                ? `Then: ${primary.name}`
+                : primary.deadline && primary.status !== "closed"
+                  ? `by ${dShort(primary.deadline)}${primary.days_left != null ? ` \u00b7 ${primary.days_left} days left` : ""}`
                   : "see part B"}
             </span>
           </a>
@@ -215,8 +263,9 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                   : `${v.prior_phased_in_assessment ? ` (last tax year: ${$(v.prior_phased_in_assessment)})` : ""}, which climbs toward the full value over three years.`}
               </p>
               <p>
-                <b>How sure is the estimate?</b> Second Look&rsquo;s model has never seen the inside of this house or the state&rsquo;s number. It learned
-                from 40,000 Prince George&rsquo;s County sales. On 6,229 sales it had never seen, the range held the price 83% of the time.{" "}
+                <b>How sure is the estimate?</b> Second Look&rsquo;s model has never seen the inside of this house or the state&rsquo;s number. In a backtest of
+                the same recipe, trained on county sales through June 2025, its 80% range held the price on 83% of 6,229 later 2026 sales. The
+                estimate shown here comes from a refit on more recent sales, calibrated separately.{" "}
                 <Link href="/method">How it was tested</Link>.
               </p>
             </div>
@@ -235,40 +284,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {/* B. next step */}
       <section className="part panel" aria-labelledby="pb">
         <PartHead letter="B" id="pb" title="Your next official step" aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined} />
+        {needsDate && askBlock}
         {primary && <Deadline step={primary} />}
         {routes.conflicts.map((c) => (
           <p key={c} className="conflict" role="status" style={{ marginTop: 12 }}>
             {c}
           </p>
         ))}
-        <div className="ask" style={{ marginTop: 16 }}>
-          <label className="label" htmlFor="notice">
-            {routes.ask.fact === "notice_date" ? "What date is printed on your assessment notice?" : "Got a new assessment notice? Enter the date printed on it."}
-          </label>
-          <div className="row">
-            <DateField id="notice" value={noticeDate} max={today} onCommit={setNoticeDate} />
-            {noticeDate && (
-              <button type="button" className="linkbtn" onClick={() => setNoticeDate("")}>
-                Clear
-              </button>
-            )}
-          </div>
-          <label className="label" htmlFor="purchase" style={{ marginTop: 8 }}>
-            Bought this home this year? Enter the transfer (settlement) date.
-          </label>
-          <div className="row">
-            <DateField id="purchase" value={purchaseDate} max={today} onCommit={setPurchaseDate} />
-            {purchaseDate && (
-              <button type="button" className="linkbtn" onClick={() => setPurchaseDate("")}>
-                Clear
-              </button>
-            )}
-          </div>
-          <p className="def">
-            These dates pick the route. They go into this page&rsquo;s address, so a reload or the printable brief keeps them. Second Look doesn&rsquo;t
-            save them; our host&rsquo;s standard request logs include page addresses (<a href="/method#privacy">privacy</a>).
-          </p>
-        </div>
+        {!needsDate && askBlock}
         <div className="otherroutes">
           {others.map((s) => (
             <details key={s.id}>
@@ -462,6 +485,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               <p id="sqft-help" className="def">
                 Count the same thing SDAT counts: finished living space above ground. SDAT lists a finished basement separately; don&rsquo;t add it, or a
                 garage or porch.
+              </p>
+              <p className="def">
+                No measurement of your own? Ask the assessment office for this home&rsquo;s property record card, which shows the measurements SDAT
+                used (see SDAT&rsquo;s{" "}
+                <a href="https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx" target="_blank" rel="noreferrer">
+                  Property Owner&rsquo;s Bill of Rights
+                </a>
+                ).
               </p>
               {scenErr && (
                 <p id="sqft-err" className="err" role="alert">

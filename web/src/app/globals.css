@@ -2253,3 +2253,26 @@ table.data tbody tr:hover td {
 table.sales td[data-label="Sold"] {
   white-space: nowrap;
 }
+table.compare {
+  table-layout: fixed;
+}
+table.compare th,
+table.compare td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  table.compare {
+    font-size: 0.8125rem;
+  }
+  table.compare th,
+  table.compare td {
+    padding: 8px 6px;
+  }
+}
+.next-strip.ask-first {
+  border-color: rgba(242, 196, 107, 0.55);
+  background: var(--look-tint);
+}
+.next-strip.ask-first .ns-lab {
+  color: var(--look);
+}

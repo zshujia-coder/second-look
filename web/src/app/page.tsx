@@ -212,8 +212,8 @@ export default function Home() {
           <div className="proof-grid">
             <div>
               <p>
-                <b>The model never sees the state&rsquo;s number.</b> It learned from county sales from mid-2021 through 2025; on 6,229 sales from 2026 it had
-                never seen, its 80% range held the price 83% of the time.
+                <b>The model never sees the state&rsquo;s number.</b> In a backtest trained on sales through June 2025, its 80% range held the price on 83% of 6,229
+                later 2026 sales.
               </p>
             </div>
             <div>

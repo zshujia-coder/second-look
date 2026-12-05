@@ -219,7 +219,7 @@ export default async function Brief({ params, searchParams }: Props) {
       <h2>Limits</h2>
       <p>
         Not an appraisal, not legal or tax advice, not affiliated with the State. The model estimates typical market value from public records and has never
-        seen the inside of this home; on 2026 sales it had not seen, its 80% range held the price 83% of the time. Data: SDAT open data pulled December 5,
+        seen the inside of this home; in a backtest on 6,229 later 2026 sales, its 80% range held the price 83% of the time. Data: SDAT open data pulled December 5,
         2026. Every rule above is quoted from SDAT&rsquo;s own pages; check the official page before filing.
       </p>
     </div>
