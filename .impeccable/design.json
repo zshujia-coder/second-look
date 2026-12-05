@@ -1,0 +1,12 @@
+{
+  "name": "Second Look",
+  "source": "DESIGN.md (scan of web/src/app/globals.css, 2026-12-05)",
+  "direction": { "name": "Drop-out ink form", "seed": "seed:4ee6b798ac5bb77a", "chosenBy": "owner" },
+  "extensions": {
+    "motion": { "ease": "cubic-bezier(0.16, 1, 0.3, 1)", "moments": ["county dot field ink-in on the home page (static under prefers-reduced-motion)"] },
+    "focus": { "ring": "3px solid #2340c8, 2px offset" },
+    "breakpoints": { "mastheadTwoRows": "max-width 419px", "salesStacked": "max-width 639px", "padding": "min-width 768px", "mapBeside": "min-width 1100px" },
+    "measure": "68ch",
+    "page": "1120px"
+  }
+}

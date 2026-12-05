@@ -23,8 +23,11 @@ Last updated: 2026-12-05 15:50 ET
 - Card renderer `web/public/card/second-look-card.js` + fixture page `/card/index.html` (real API responses saved in `/card/fixtures/`).
 - `docs/V1_CONTRACT.md`: endpoints, units, dates, versions, error codes, baseline proof, card renderer, rules Codex must keep. API sends CORS `*` (public read-only data).
 
+- Phone review at 360: fixed 14px horizontal overflow (sales grid items forced to 100% width), squeezed table caption, masthead now two rows under 420px, overlapping map pins fanned out with a caption saying so (5cf184a).
+- Impeccable finish: detector run on `web/src/app`, `web/src/components`, `web/public/card`, `web/public/demo-docs`: **0 findings on the app and card**; 4 on the synthetic worksheets (decorative aria-hidden "SYNTHETIC" watermark flagged low-contrast — intentional; table padding — minor). DESIGN.md + `.impeccable/design.json` written from the shipped CSS (scan mode; qualitative language taken from the owner's chosen direction instead of asking again).
+
 ## In progress
-- Device / accessibility review and Impeccable finish.
+- Round 1: five independent judge subagents on the live build at 5cf184a (homeowner/phone via Playwright; design/a11y via built-in browser; engineering via Chrome DevTools; Maryland evidence via curl + official pages; OpenAI/demo via contract + API).
 
 ## Next steps
 1. Responsive / keyboard / print / reduced-motion review; Impeccable finish (detector, DESIGN.md).
