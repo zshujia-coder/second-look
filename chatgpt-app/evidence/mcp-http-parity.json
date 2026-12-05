@@ -1,6 +1,6 @@
 {
   "surface": "MCP Streamable HTTP client, not ChatGPT",
-  "captured_at": "2026-12-05T22:21:00.860Z",
+  "captured_at": "2026-12-05T22:25:58.981Z",
   "endpoint": "https://second-look-chatgpt.vercel.app/mcp",
   "site": {
     "ok": true,
@@ -370,7 +370,7 @@
         },
         {
           "type": "text",
-          "text": "Synthetic living-area worksheet, measurement table (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-measurement.html)\nMain level | Above grade | 44 × 25 ft | 1,100 | Yes\nFamily room | Below grade, finished | 22 × 12 ft | 264 | No: SDAT lists finished basement separately"
+          "text": "Synthetic living-area worksheet, measurement table (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-measurement.html)\nMain level | Above grade | 1,100 | Yes\nFamily room | Below grade, finished | 264 | No: SDAT lists finished basement separately"
         },
         {
           "type": "text",
@@ -1065,6 +1065,10 @@
         {
           "type": "text",
           "text": "Show the card. Use the API’s question and conflicts as given. Independent estimate, not an appraisal or legal or tax advice."
+        },
+        {
+          "type": "text",
+          "text": "Synthetic Edgewood worksheet, interior measurement table (https://second-look-flax.vercel.app/demo-docs/edgewood-rd-measurement.html)\nWhole level, interior | 760"
         }
       ]
     },
@@ -1831,7 +1835,7 @@
         },
         {
           "type": "text",
-          "text": "Synthetic living-area worksheet, measurement table (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-measurement.html)\nMain level | Above grade | 44 × 25 ft | 1,100 | Yes\nFamily room | Below grade, finished | 22 × 12 ft | 264 | No: SDAT lists finished basement separately"
+          "text": "Synthetic living-area worksheet, measurement table (https://second-look-flax.vercel.app/demo-docs/sunrise-dr-measurement.html)\nMain level | Above grade | 1,100 | Yes\nFamily room | Below grade, finished | 264 | No: SDAT lists finished basement separately"
         },
         {
           "type": "text",

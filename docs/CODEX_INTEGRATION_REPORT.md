@@ -1,26 +1,55 @@
 # 1. Status
 
-**Partly done.** Implementation and fixture-based MCP tests pass. HTTPS deployment, live HTTP parity, and the signed-in ChatGPT recording are being verified. A V1 filing-date blocker is listed for Claude in section 7. This report is the continuity checkpoint.
+**Done for the ChatGPT integration.** Both native scenario cards, the document confirmation, and search edge cases passed. The two tests and live HTTPS parity also passed. Release as a general filing navigator still has one distinct upstream blocking finding for Claude in section 7.
 
 # 2. Branch and final commit hash
 
 - Branch `codex/chatgpt-integration`, forked at `17ef90bbb0e2c6f7be909c53a8bee8387c0f9836`.
 - Site commit tested `17ef90b`, verified by `GET /api/version`. [Live API version](https://second-look-flax.vercel.app/api/version)
-- Initial implementation pushed as `4f8681b39ae1f8f4647a79bff6fe1cb78e7babe0`. The first MCP-only Vercel build required an explicit public output directory. This branch adds that independently of the website deployment.
+- Final deployed and tested integration implementation commit `525eddb2286b1d401bff249e871f9b8f4073745d`. The evidence/report commit is at the [integration branch tip](https://github.com/zshujia-coder/second-look/tree/codex/chatgpt-integration). This file records the implementation SHA because Git incorporates the report contents into the hash of the evidence commit itself.
 
 # 3. What was built
 
 - Standalone integration in `chatgpt-app/`. `api/mcp.js` serves Streamable HTTP, `src/mcp.js` registers the three tools and widget, `src/upstream.js` relays the existing API, and `src/documents.js` limits synthetic source input to actual relevant source rows.
 - `src/widget.js` reuses Claude’s renderer and supplies the scenario confirmation control. The app-only tool checks the signed widget receipt and rejects the unchanged area before contacting the scorer.
 - Run `npm ci`, `npm run build`, `npm test`, and `npm start` from `chatgpt-app/`. [Local, deploy, and ChatGPT setup](../chatgpt-app/README.md)
+- Registered the dedicated HTTPS endpoint `https://second-look-chatgpt.vercel.app/mcp` as the personal Second Look plugin in ChatGPT. [Vercel deployment](https://vercel.com/suhrudh-chivukulas-projects/second-look-chatgpt/373Jx91nyPyHXhvyyC8vCGdBv7qi) · [ChatGPT plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6b148e545aac8191b7702d095bcf4fd9)
 
 # 4. Parity results
 
-Fixture-based MCP tests pass, including both scenarios, exact structured output, two source excerpts, and denial before a valid confirmation receipt. The first deployed HTTPS test also passed and captured twelve calls. The evidence will be regenerated after the native widget fix. [HTTPS parity trace](../chatgpt-app/evidence/mcp-http-parity.json)
+Twelve deployed Streamable HTTP calls passed on Dec. 5, 2026 with `today=2026-12-05`. Each successful tool result is structurally equal to the corresponding direct API response. State value, model version, valuation date and baseline parity are also checked before the integration renders an accepted scenario. [Request and response JSON](../chatgpt-app/evidence/mcp-http-parity.json)
+
+| Case | Field | Expected | Observed from live API/MCP and native card where displayed | Result |
+| --- | --- | --- | --- | --- |
+| Sunrise | Account / ZIP | `17020093997` / `20706` | `17020093997` / `20706` | Pass |
+| Sunrise | Area | 1,364 → 1,100 sq ft | 1,364 → 1,100 sq ft | Pass |
+| Sunrise | Estimate | $443,500 → $417,300 | $443,500 → $417,300 | Pass |
+| Sunrise | Change | −$26,200 and −5.9% | −$26,200 and −5.9% | Pass |
+| Sunrise | Range | $379,700–$517,900 → $357,300–$487,300 | $379,700–$517,900 → $357,300–$487,300 | Pass |
+| Sunrise | State value | $446,900 in both states | $446,900 in both states | Pass |
+| Sunrise | State minus estimate | $3,400 → $29,600 | $3,400 → $29,600 | Pass |
+| Sunrise | Reading / hint / baseline / model | `material` / `error_review` / `true` / `avm-a-2026-12-05` | Same, with the official correction route name and exact reading visible | Pass |
+| Sunrise | Missing notice date | Notice deadline `null` and exact request for printed date | `null`; card asked “What date is printed on your assessment notice?” | Pass |
+| Edgewood | Account / ZIP | `17010004275` / `20740` | `17010004275` / `20740` | Pass |
+| Edgewood | Area | 816 → 760 sq ft | 816 → 760 sq ft | Pass |
+| Edgewood | Estimate | $422,100 → $422,900 | $422,100 → $422,900 | Pass |
+| Edgewood | Change | +$800 and +0.2% | +$800 and +0.2% | Pass |
+| Edgewood | Range | $361,500–$493,000 → $362,100–$493,900 | $361,500–$493,000 → $362,100–$493,900 | Pass |
+| Edgewood | State value | $430,900 in both states | $430,900 in both states | Pass |
+| Edgewood | State minus estimate | $8,800 → $8,000 | $8,800 → $8,000 | Pass |
+| Edgewood | Reading / hint / baseline / model | `small` / `null` / `true` / `avm-a-2026-12-05` | Same; native card renders the complete “moved the other way” warning verbatim | Pass |
+| Search | Westchester Park condo | Several choices and an explicit unit question | Ten candidates, `more:true` and a unit question; no candidate chosen in ChatGPT | Pass |
+| Search | Washington, DC | No candidates; `outside:true`; original note | No results and “That address looks outside Prince George's County. Second Look covers Prince George's County, Maryland only.” | Pass |
+| Guard and conflict | No consent, unchanged area, malformed notice | Deny the scenario before an upstream scorer call; surface the source conflict | Missing or wrong receipt and recorded 1,364 all rejected. A malformed date passes through API conflicts and the exact next question. | Pass |
+
+In the existing card the scenario bounds are readable via the plot’s accessible name. The numeric labels are a Claude request below.
 
 # 5. Live ChatGPT run evidence
 
-Signed-in ChatGPT Work installed the personal plugin. Sunrise search and address confirmation, the two document citations, missing date, and an explicit widget click were observed. The scenario action succeeded, but a host globals refresh restored the baseline card. The integration retains the returned scenario on host updates and is being redeployed for native retest. The first prompt response also described an arithmetic relationship between document fields, so the model instructions now disallow such reasoning explicitly and the extracted rows omit room dimensions. [Exact evaluation prompts](../chatgpt-app/evidence/PROMPTS.md)
+On Dec. 5, 2026, approximately 5:22–5:28 p.m. ET, signed-in **ChatGPT Work on the web** registered, connected and ran the personal plugin. The first native run exposed a host refresh that overwrote the scenario and model prose that did arithmetic on document figures. After the patch and tool metadata refresh, fresh native chats reproduced both scenarios. ChatGPT cited both Sunrise sources, preserved the stated 1,364, 1,100 and 264 figures, asked before scoring, and asked for the printed notice date. Edgewood stated `interior` and asked to use it only as a hypothetical. The scenario cards appeared after the user confirmations and displayed the same values and warning as the direct API. The scenario remained visible after host refresh and after the Edgewood sidebar was toggled.
+
+- [Sunrise native chat and card](https://chatgpt.com/c/6b148f8f-07c8-83ea-a712-627c78906297) · [Edgewood native chat and card](https://chatgpt.com/c/6b148f8f-3e8c-83ea-b83c-223a316cd328) · [Multi-candidate and out-of-county native chat](https://chatgpt.com/c/6b148f5d-1478-83ea-a374-ed6163adda73)
+- The live chat links are owner-accessible. Screenshots were captured in the Codex browser session. The text evidence quotes the rendered cards and links the transcripts. [Native evidence record](../chatgpt-app/evidence/NATIVE.md) · [Exact prompts used](../chatgpt-app/evidence/PROMPTS.md) · [HTTPS tool input/output JSON](../chatgpt-app/evidence/mcp-http-parity.json)
 
 # 6. Judge passes
 
@@ -65,5 +94,6 @@ Independent cold reviews used deployed V1 `17ef90b`. Scores are internal practic
 # 8. Known limitations and any external action still needed from the owner
 
 - The health and correctness of the site API are upstream requirements. The integration performs no valuation or deadline arithmetic. Keep public distribution pending for the filing-date blocker.
-- ChatGPT sign-in and personal custom plugin availability are required for the native review. Screenshots of browser or MCP simulation must be labeled as such until the real flow is seen.
-- The scenario widget requires support for app-only tools and forwarding the signed request metadata. Verify on the target ChatGPT surface during registration and recording.
+- The owner’s signed-in ChatGPT Work account already has the personal plugin. A second account or judge needs its own custom plugin registration. No OpenAI API key was needed for this native Work test. No public plugin listing or review was requested.
+- The demo deployment intentionally pins Dec. 5, 2026 for fixture parity. Remove `SL_DEMO_TODAY` for live use after the filing-date fix. The owner still needs to record the final film clip if the hackathon requires a video asset separate from the live chat evidence.
+- The scenario widget uses an app-only tool and forwards signed request metadata. This was tested in ChatGPT Work. Other hosts require their own test. The host’s settings may warn that a private tool cannot launch a separate widget. The scenario intentionally updates the existing result card, which worked in the tested host.
