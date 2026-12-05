@@ -45,7 +45,9 @@ Last updated: 2026-12-05 15:50 ET
 | Responsible design & clarity | 5 | Pipeline honesty, privacy tests | Carry into UI |
 
 ## Deploy
-- URL: not yet deployed.
+- URL: https://second-look-flax.vercel.app (Vercel project `second-look`, root `web/`, deployed with the local CLI from branch `claude/second-look-v1`). The bare `second-look.vercel.app` belongs to someone else.
+- First deploy (668a615) served static pages but every server route 500'd: the trace exclude `@swc/**` also removed `@swc/helpers`, which Next loads at boot. Fixed by excluding only `@swc/core*`.
+- Smoke test signed-out (curl, no cookies): `/`, `/method`, `/county`, `/home/...` deep links, `/brief/...`, `/api/search|parcel|scenario` all 200; invalid inputs 400.
 
 ## Open issues
 - Deadline conflict: slide 5 says Sun Dec 6 12:30 PM ET; slide 13 says 12:30 AM ET Saturday night. Plan for the earlier.

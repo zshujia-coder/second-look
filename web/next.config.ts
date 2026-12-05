@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     "/brief/**": ["./public/data/**", "./scorer/**"],
   },
   outputFileTracingExcludes: {
-    "*": ["./public/d/**", "./node_modules/@swc/**", "./node_modules/typescript/**"],
+    "*": ["./public/d/**", "./node_modules/@swc/core*/**", "./node_modules/typescript/**"],
   },
   async headers() {
     return [
