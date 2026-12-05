@@ -32,6 +32,17 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
     }
     placed.push({ p, px, py });
   }
+  // put "This home" on the side (below, above, left, right) farthest from every pin, so no sale covers it
+  const spots = [
+    { x: c, y: c + 26, a: "middle" as const, cx: c, cy: c + 22 },
+    { x: c, y: c - 16, a: "middle" as const, cx: c, cy: c - 20 },
+    { x: c - 14, y: c + 4, a: "end" as const, cx: c - 42, cy: c },
+    { x: c + 14, y: c + 4, a: "start" as const, cx: c + 42, cy: c },
+  ];
+  const label = spots.reduce((best, sp) => {
+    const clear = (q: (typeof spots)[number]) => Math.min(99, ...placed.map(({ px, py }) => Math.hypot(px - q.cx, py - q.cy)));
+    return clear(sp) > clear(best) + 0.5 ? sp : best;
+  });
   const moved = placed.some(({ p, px, py }) => Math.hypot(px - (c + p.dx * scale), py - (c - p.dy * scale)) > 30);
 
   return (
@@ -65,7 +76,7 @@ export default function CompMap({ lat, lon, comps, excluded }: { lat: number; lo
           );
         })}
         <rect x={c - 9} y={c - 9} width={18} height={18} fill="var(--green)" stroke="#fff" strokeWidth={2} />
-        <text x={c} y={c + 26} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--green)">
+        <text x={label.x} y={label.y} textAnchor={label.a} fontSize={11} fontWeight={700} fill="var(--green)" stroke="var(--paper, #fbfaf6)" strokeWidth={3} paintOrder="stroke">
           This home
         </text>
       </svg>

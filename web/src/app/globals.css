@@ -283,6 +283,12 @@ p {
   border-top: 1px solid var(--green-rule);
   border-left: 1px solid var(--green-rule);
 }
+/* two columns on phones: an odd last field takes the whole row instead of leaving an empty cell */
+@media (max-width: 767.98px) {
+  .fields > .fld:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 768px) {
   .fields {
     grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));

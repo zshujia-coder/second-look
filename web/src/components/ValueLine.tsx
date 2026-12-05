@@ -43,7 +43,7 @@ export default function ValueLine(props: ValueLineProps) {
         <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}>
           <path d="M7 0l7 7-7 7-7-7z" fill="var(--green)" />
         </svg>
-        Second Look estimate {$(model)}. Bracket: the range that held the sale price for 83% of 2026 test sales.
+        Second Look estimate {$(model)}. Bracket: our likely range, built to hold 80% of sale prices; on 2026 test sales it held 83%.
         Everything on this line is stated at {date}, the date the state valued this home.
       </p>
     </div>
@@ -70,8 +70,21 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
   const yAxis = 92;
   const yBracket = 70;
   const hasComps = comps.length > 0 && !compact;
-  const H = hasComps ? 178 : 128;
   const yComps = 156;
+  // pins that would overlap drop to a lower row, keeping their exact x (no sale is ever hidden)
+  const rowOf = new Map<string, number>();
+  const rowEnds: number[] = [];
+  [...comps]
+    .sort((a, b) => a.price_at_val_date - b.price_at_val_date)
+    .forEach((c) => {
+      const cx = x(c.price_at_val_date);
+      let r = rowEnds.findIndex((end) => cx - end >= 23);
+      if (r < 0) r = rowEnds.length;
+      rowEnds[r] = cx;
+      rowOf.set(c.letter, r);
+    });
+  const rows = hasComps ? Math.max(1, rowEnds.length) : 0;
+  const H = hasComps ? 178 + (rows - 1) * 24 : 128;
   // label placement: the state label above, the model label below the axis
   const edge = narrow ? 70 : 90;
   const anchor = (v: number) => (x(v) < L + edge ? "start" : x(v) > R - edge ? "end" : "middle");
@@ -100,7 +113,7 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
         <rect x={x(lo)} y={yBracket} width={x(hi) - x(lo)} height={yAxis - yBracket} fill="var(--field)" />
         <path d={`M${x(lo)} ${yAxis} V${yBracket} H${x(hi)} V${yAxis}`} fill="none" stroke="var(--green)" strokeWidth={2} />
         <text x={x(lo) + 6} y={yBracket + 15} fontSize={12} fill="var(--green)" fontWeight={600}>
-          {x(hi) - x(lo) > 170 ? "Our likely range (80%)" : x(hi) - x(lo) > 70 ? "80% range" : ""}
+          {x(hi) - x(lo) > 150 ? "Our likely range" : x(hi) - x(lo) > 70 ? "Likely range" : ""}
         </text>
         {/* model estimate */}
         <path d={`M${x(model)} ${yAxis - 7} l7 7 l-7 7 l-7 -7 z`} fill="var(--green)" />
@@ -135,10 +148,12 @@ function Scale({ state, model, lo, hi, valDate, level, comps = [], excluded, sce
             </text>
             {comps.map((c) => {
               const off = excluded?.has(c.letter);
+              const cy = yComps + (rowOf.get(c.letter) ?? 0) * 24;
               return (
                 <g key={c.letter} opacity={off ? 0.35 : 1}>
-                  <circle cx={x(c.price_at_val_date)} cy={yComps} r={10} fill={off ? "#fff" : "var(--ink)"} stroke="var(--ink)" strokeWidth={1.5} />
-                  <text x={x(c.price_at_val_date)} y={yComps + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={off ? "var(--ink)" : "#fff"}>
+                  {cy > yComps && <line x1={x(c.price_at_val_date)} x2={x(c.price_at_val_date)} y1={yComps - 6} y2={cy - 10} stroke="var(--ink)" strokeWidth={1} />}
+                  <circle cx={x(c.price_at_val_date)} cy={cy} r={10} fill={off ? "#fff" : "var(--ink)"} stroke="var(--ink)" strokeWidth={1.5} />
+                  <text x={x(c.price_at_val_date)} y={cy + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={off ? "var(--ink)" : "#fff"}>
                     {c.letter}
                   </text>
                 </g>
