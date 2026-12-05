@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": "22.x" },
   "scripts": {
-    "build": "esbuild src/widget.js --bundle --minify --format=iife --target=es2022 --outfile=dist/widget.js",
+    "build": "esbuild src/widget.js --bundle --minify --format=iife --target=es2022 --loader:.css=text --outfile=dist/widget.js",
     "start": "node src/local.js",
     "test": "node --test",
     "test:live": "node scripts/live-parity.js"

@@ -2,6 +2,8 @@
 
 This standalone, read-only MCP server calls the deployed Second Look HTTP API. The ChatGPT card uses the website’s existing `card@1` renderer. The surrounding form provides the explicit user action that starts a scenario.
 
+**Explore the evidence** opens a 2D comparison of the two model ranges and a rotatable view of nearby sales with a top-down option. The explorer shows the API’s exact endpoints and gaps, with interactive provenance for each recorded sale. [Visual design and inspiration](evidence/VISUAL_DESIGN.md)
+
 ## Local development
 
 From `chatgpt-app/`, run `npm ci`, `npm run build`, `npm test`, and `npm start`. The Streamable HTTP endpoint is `http://127.0.0.1:8787/mcp`. Set `SL_DEMO_TODAY=2026-12-05` **before starting the server** to reproduce the repository fixtures, then run `npm run test:live` in a second terminal. `SL_MCP_URL` overrides the endpoint for that test. Keep `SL_DEMO_TODAY` unset for real-time routing.

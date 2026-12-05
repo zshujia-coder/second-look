@@ -1,4 +1,5 @@
 import { App } from "@modelcontextprotocol/ext-apps";
+import { createEvidenceExplorer } from "./evidence-visuals.js";
 
 const receiptKey = "second-look/confirmation-receipt";
 const container = document.getElementById("second-look-card");
@@ -8,6 +9,7 @@ const status = document.getElementById("second-look-status");
 const confirm = form.querySelector("button");
 const card = window.SecondLookCard;
 const app = new App({ name: "Second Look card", version: "1.0.0" });
+const showExplorer = createEvidenceExplorer(document.getElementById("second-look-explorer"));
 let account;
 let receipt;
 let pending = false;
@@ -29,6 +31,7 @@ function show(result) {
   }
   const scenario = data.scenario ?? (isCurrent(lastScenario, data.evidence) ? lastScenario : null);
   card.render(container, data.evidence && scenario ? { evidence: data.evidence, scenario } : data);
+  showExplorer(data.evidence, scenario);
   const nextReceipt = result._meta?.[receiptKey];
   if (data.search || (data.evidence?.parcel?.acct && data.evidence.parcel.acct !== account)) {
     account = undefined;

@@ -13,7 +13,8 @@
 - Standalone integration in `chatgpt-app/`. `api/mcp.js` serves Streamable HTTP, `src/mcp.js` registers the three tools and widget, `src/upstream.js` relays the existing API, and `src/documents.js` limits synthetic source input to actual relevant source rows.
 - `src/widget.js` reuses Claude’s renderer and supplies the scenario confirmation control. The app-only tool checks the signed widget receipt and rejects the unchanged area before contacting the scorer.
 - Run `npm ci`, `npm run build`, `npm test`, and `npm start` from `chatgpt-app/`. [Local, deploy, and ChatGPT setup](../chatgpt-app/README.md)
-- Registered the dedicated HTTPS endpoint `https://second-look-chatgpt.vercel.app/mcp` as the personal Second Look plugin in ChatGPT. [Vercel deployment](https://vercel.com/suhrudh-chivukulas-projects/second-look-chatgpt/373Jx91nyPyHXhvyyC8vCGdBv7qi) · [ChatGPT plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6b148e545aac8191b7702d095bcf4fd9)
+- Registered the dedicated HTTPS endpoint `https://second-look-chatgpt.vercel.app/mcp` as the personal Second Look plugin in ChatGPT. [ChatGPT plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6b148e545aac8191b7702d095bcf4fd9)
+- The follow-up adds an optional evidence explorer to the ChatGPT wrapper. Its aligned 2D intervals and rotating 3D sale view use the original evidence/scenario response, including the actual sale locations and prices at the valuation date. The normal card, tool shapes, and website remain the same. [Design rationale and deployed references](../chatgpt-app/evidence/VISUAL_DESIGN.md)
 
 # 4. Parity results
 
