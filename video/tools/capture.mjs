@@ -193,11 +193,13 @@ if (!only || only === 'main') await record(browser, 'main', {
     await focus(input, {zoom: 1.45, dur: 1.0});
     await click(input, 550);
     await page.keyboard.type(address, {delay: 52});
-    const hit = page.getByRole('option').first();
+    const hit = page.getByRole('option', {name: new RegExp(address.split(' ').slice(1).join(' '), 'i')}).first();
     await hit.waitFor({state: 'visible', timeout: 8000});
     await sleep(220);
-    await click(hit, 480);
+    await moveTo(hit, 420);                                         // glide onto the option, then Enter (a click lets the list close under the cursor)
+    await page.evaluate(() => window.__press(true)); await page.keyboard.press('Enter'); await page.evaluate(() => window.__press(false));
     await page.waitForURL(/\/home\//, {timeout: 15000});
+    if (!/17141671882|whitehall/i.test(page.url()) && /whitehall/i.test(address)) console.warn('  ⚠ opened', page.url());
     const pa = page.locator('section[aria-labelledby="pa"]');
     await pa.waitFor({state: 'visible', timeout: 15000});
     rest();
