@@ -16,6 +16,49 @@ the site comes from a file this repo downloads from the State of Maryland. None 
 
 Built for the UMD × Startup Shell Hackathon (OpenAI Student Collective), December 2026. Track: **AI for Social Good**.
 
+**Live site:** https://web-pi-plum-12.vercel.app · **ChatGPT plugin (MCP):** https://second-look-chatgpt.vercel.app/mcp
+
+---
+
+## Built with OpenAI: what Codex and ChatGPT did
+
+### 1. Codex built Second Look into ChatGPT ([`chatgpt-app/`](chatgpt-app/))
+Codex wrote the ChatGPT plugin end to end on branch `codex/chatgpt-integration` (commits `4f8681b`, `668d7e4`, `525eddb`,
+`e8f6c2b`, `dbe74db`), against the contract in [`docs/V1_CONTRACT.md`](docs/V1_CONTRACT.md):
+- **A read-only MCP server** with three tools: `find_home` (address search), `check_home` (the state's value, our estimate
+  and range, five comparable sales, the official appeal route and deadline) and `test_living_area` (re-runs the
+  valuation model with a corrected living area).
+- **A guarded scenario:** `test_living_area` only runs after the homeowner confirms a value in the card. A short-lived
+  signed receipt ties the run to that home, so ChatGPT can't run it on its own.
+- **A ChatGPT card widget** (it reuses the website's card renderer) **and an evidence explorer:** a 2D view of the two
+  value ranges and a rotatable 3D view of the nearby sales.
+- **Deployment:** its own Vercel project, registered in ChatGPT as the Second Look plugin.
+
+**Prompt → output (a real ChatGPT run, [`chatgpt-app/evidence/NATIVE.md`](chatgpt-app/evidence/NATIVE.md)):**
+- A homeowner asks `@Second Look` about 7113 Sunrise Dr and shares a sample (synthetic) measurement sheet.
+- ChatGPT cites the sheet: 1,100 sq ft above grade, against 1,364 sq ft on the state's record. It asks before using
+  that number.
+- After the homeowner confirms, the card shows the estimate moving from $443,500 to $417,300 (−$26,200).
+- The exact prompts are in [`chatgpt-app/evidence/PROMPTS.md`](chatgpt-app/evidence/PROMPTS.md).
+
+**How we verified it:** 12 live MCP calls over HTTPS each returned exactly what the site's own API returns for the same
+request ([`chatgpt-app/evidence/mcp-http-parity.json`](chatgpt-app/evidence/mcp-http-parity.json)). The plugin's tests
+are in `chatgpt-app/test/`.
+
+### 2. Codex reviewed the live site as independent judges
+Codex ran cold, read-only review passes on the deployed site, each from a different perspective: a homeowner, a
+designer, an engineer, Maryland tax rules, and OpenAI integration. They reported 11 findings (J1–J11), each with steps
+and evidence ([`docs/CODEX_INTEGRATION_REPORT.md`](docs/CODEX_INTEGRATION_REPORT.md) §6). The blocker, J7, was that
+appeal deadlines falling on a weekend or state holiday were not rolled to the next working day as Tax–Property
+§1-303 requires. We fixed it, along with J1, J2, J4, J5, J10 and J11, in `fc71a49`, with regression tests.
+
+### 3. ChatGPT is the product's second front door
+Inside ChatGPT, a homeowner gets the same verdict, range, comparable sales and deadline as on the website. ChatGPT words
+the answer, but every figure comes from the tools' output, and it asks before using any number taken from a document.
+
+*How the rest was built:* the data pipeline, the valuation model, the website and the demo film were built by our team
+with AI coding assistants, Codex and Claude Code. The commit history shows which tool helped where.
+
 ---
 
 ## 1. The problem
@@ -202,14 +245,18 @@ appeals, splits and new construction happened in between, so an exact match is n
 
 ## 5. OpenAI tools: what they did, and how we checked
 
-Three jobs, each with a prompt, an output and a check. Full steps are in `docs/OPENAI_RUNBOOK.md`; the results are
-filled in from the actual runs.
+See [**Built with OpenAI**](#built-with-openai-what-codex-and-chatgpt-did) at the top: Codex built the ChatGPT plugin
+and reviewed the live site, and every plugin answer is checked against the site's API.
 
 | Tool | Job | What it changed | How we verified it |
 |---|---|---|---|
-| ChatGPT + **Google Drive plugin** | Read SDAT's three source PDFs: the published county total, the 2026-27 tax rates and the petition deadline rule | The excess-tax estimate and the deadline ship only because two independent reads agree | `verify/check_drive_answers.py` diffs the plugin's answers against the pipeline's parse |
-| **Codex** | Re-implement the IAAO ratio statistics from the standard alone, without reading our code | It earns the "sales chasing" claim (COD 3.9 vs 8.9) | `verify/test_cross_check.py`: both implementations agree within 0.001 on the same samples |
-| **Codex** → ChatGPT plugin | Build Second Look's MCP server, so a homeowner can ask ChatGPT "@Second Look, is my home over-assessed?" | The product works inside ChatGPT | The same address in ChatGPT and on the site gives the same value, flag and deadline |
+| **Codex** → ChatGPT plugin | Built the MCP server, the card widget and the evidence explorer in `chatgpt-app/` | The product works inside ChatGPT | 12 live MCP calls returned exactly what the site's API returns ([parity JSON](chatgpt-app/evidence/mcp-http-parity.json)); real ChatGPT runs in [NATIVE.md](chatgpt-app/evidence/NATIVE.md) |
+| **Codex** as reviewer | Ran independent review passes on the deployed site (homeowner, design, engineering, Maryland rules, OpenAI) | 11 findings, including a deadline-rollover blocker, fixed in `fc71a49` | Findings, steps and evidence in [CODEX_INTEGRATION_REPORT.md](docs/CODEX_INTEGRATION_REPORT.md) §6; regression tests |
+| **ChatGPT** | Reads a homeowner's document, asks before using a figure, and words the answer | A homeowner never has to leave ChatGPT | Every number in the answer comes from the tool output, not from ChatGPT |
+
+Two further checks were planned in [`docs/OPENAI_RUNBOOK.md`](docs/OPENAI_RUNBOOK.md) but have not been run yet: a
+ChatGPT Google Drive read of SDAT's PDFs, and a Codex re-implementation of the IAAO ratio statistics. They are not
+claimed here.
 
 ---
 
