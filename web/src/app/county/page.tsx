@@ -5,6 +5,11 @@ import Link from "next/link";
 import { meta } from "@/lib/server/store";
 import PageHead from "@/components/PageHead";
 import CountyMark from "@/components/CountyMark";
+import ZipGrid from "./ZipGrid";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const metadata: Metadata = { title: "Prince George's County by ZIP: Second Look" };
 
@@ -47,8 +52,8 @@ function ZipMap({ geo, value, thin, ramp, cuts, label, fmt, title, id }: { geo: 
   const px = (lon: number) => ((lon - x0) / (x1 - x0)) * (W - 8) + 4;
   const py = (lat: number) => H - 4 - ((lat - y0) / (y1 - y0)) * (H - 8);
   return (
-    <figure style={{ margin: 0 }} className="plate zipmap" aria-labelledby={`zm-${id}`}>
-      <h3 id={`zm-${id}`} className="zipmap-title">
+    <figure className="zipmap m-0 flex flex-col gap-4" aria-labelledby={`zm-${id}`}>
+      <h3 id={`zm-${id}`} className="m-0 text-base font-semibold text-foreground">
         {title}
       </h3>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. Hatched ZIPs have too little data to compare. The table below lists every value.`}>
@@ -73,12 +78,12 @@ function ZipMap({ geo, value, thin, ramp, cuts, label, fmt, title, id }: { geo: 
         <span className="legend" aria-hidden="true">
           {ramp.map((c, i) => (
             <span key={c}>
-              <i style={{ background: c, borderRadius: 0, outline: "1px solid var(--hair-2)" }} />
+              <i style={{ background: c, outline: "1px solid var(--hair-2)" }} />
               {i === 0 ? `≤ ${fmt(cuts[0])}` : i === ramp.length - 1 ? `> ${fmt(cuts[cuts.length - 1])}` : `${fmt(cuts[i - 1])} to ${fmt(cuts[i])}`}
             </span>
           ))}
           <span>
-            <i style={{ background: `repeating-linear-gradient(45deg, var(--bg) 0 2px, var(--hair-2) 2px 4px)`, borderRadius: 0, outline: "1px solid var(--hair-2)" }} />
+            <i style={{ background: `repeating-linear-gradient(45deg, var(--bg) 0 2px, var(--hair-2) 2px 4px)`, outline: "1px solid var(--hair-2)" }} />
             Too little data
           </span>
         </span>
@@ -122,42 +127,45 @@ export default function County() {
       />
       <div className="wrap county">
       <article className="prose" style={{ maxWidth: "none" }}>
-        <nav className="zipgrid" aria-label="ZIP code pages">
-          {sorted
+        <ZipGrid
+          zips={sorted
             .filter((z) => !isThin(z))
-            .map((z) => (
-              <Link key={z.zip} href={`/county/${z.zip}`} style={{ ["--f" as string]: Math.min(1, (z.pct_flag2 ?? 0) / 0.1) }}>
-                <b className="ink">{z.zip}</b>
-                <span>{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</span>
-                <i aria-hidden="true" />
-                <small className="ink">{p(z.pct_flag2)} flagged</small>
-              </Link>
-            ))}
-        </nav>
-        <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 32 }}>
-          <ZipMap
-            id="flag"
-            geo={geo}
-            value={flagMap}
-            thin={thin}
-            ramp={RAMP_HIGH}
-            cuts={[0.01, 0.02, 0.04, 0.06, 0.1]}
-            fmt={(v) => `${Math.round(v * 100)}%`}
-            title="Share of modeled homes flagged “looks high”"
-            label="Flag = state value more than 7.3% above Second Look's estimate. County-wide: 3.9%."
-          />
-          <ZipMap
-            id="hs"
-            geo={geo}
-            value={hsMap}
-            thin={thin}
-            ramp={RAMP_HS}
-            cuts={[0.25, 0.32, 0.38, 0.44, 0.5]}
-            fmt={(v) => `${Math.round(v * 100)}%`}
-            title="Owner-occupied homes with no Homestead application on file"
-            label={`County-wide: ${p(hs.share)} (${hs.no_application.toLocaleString()} of ${hs.owner_occupied.toLocaleString()}). Code meanings are inferred, not official.`}
-          />
-        </div>
+            .map((z) => ({ zip: z.zip, place: z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), flag: z.pct_flag2, label: p(z.pct_flag2) }))}
+        />
+        <Card className="mt-8 gap-0 px-5 py-5">
+          <Tabs defaultValue="flag">
+            <TabsList aria-label="Which county map">
+              <TabsTrigger value="flag">Flagged &ldquo;looks high&rdquo;</TabsTrigger>
+              <TabsTrigger value="hs">No Homestead application</TabsTrigger>
+            </TabsList>
+            <TabsContent value="flag" keepMounted className="data-hidden:hidden">
+              <ZipMap
+                id="flag"
+                geo={geo}
+                value={flagMap}
+                thin={thin}
+                ramp={RAMP_HIGH}
+                cuts={[0.01, 0.02, 0.04, 0.06, 0.1]}
+                fmt={(v) => `${Math.round(v * 100)}%`}
+                title="Share of modeled homes flagged “looks high”"
+                label="Flag = state value more than 7.3% above Second Look's estimate. County-wide: 3.9%."
+              />
+            </TabsContent>
+            <TabsContent value="hs" keepMounted className="data-hidden:hidden">
+              <ZipMap
+                id="hs"
+                geo={geo}
+                value={hsMap}
+                thin={thin}
+                ramp={RAMP_HS}
+                cuts={[0.25, 0.32, 0.38, 0.44, 0.5]}
+                fmt={(v) => `${Math.round(v * 100)}%`}
+                title="Owner-occupied homes with no Homestead application on file"
+                label={`County-wide: ${p(hs.share)} (${hs.no_application.toLocaleString()} of ${hs.owner_occupied.toLocaleString()}). Code meanings are inferred, not official.`}
+              />
+            </TabsContent>
+          </Tabs>
+        </Card>
 
         <h2>Check your own Homestead credit</h2>
         <p>
@@ -180,36 +188,42 @@ export default function County() {
           {THIN_MEDIAN.toLocaleString()} (mostly land, not houses), are marked &ldquo;thin&rdquo;, hatched on the maps and listed last: their shares swing on a
           handful of parcels.
         </p>
-        <div className="table-wrap" style={{ marginTop: 16 }} tabIndex={0} role="region" aria-label="Figures for every ZIP (scrolls sideways on narrow screens)">
-          <table className="data" style={{ marginTop: 0 }}>
+        <Card className="not-prose mt-4 gap-0 py-0">
+          <Table
+            wrapperProps={{ tabIndex: 0, role: "region", "aria-label": "Figures for every ZIP (scrolls sideways on narrow screens)" }}
+            wrapperClassName="max-h-[640px] overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="min-w-[720px]"
+          >
             <caption className="visually-hidden">Second Look figures by ZIP code, sorted by share flagged; small ZIPs last</caption>
-            <thead>
-              <tr>
-                <th>ZIP</th>
-                <th>Place</th>
-                <th className="num">Residential parcels</th>
-                <th className="num">Median state value</th>
-                <th className="num">Flagged &ldquo;looks high&rdquo;</th>
-                <th className="num">No Homestead application (owner-occupied)</th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader className="sticky top-0 z-[1] bg-card">
+              <TableRow className="hover:bg-transparent">
+                <TableHead scope="col" className="px-5">ZIP</TableHead>
+                <TableHead scope="col">Place</TableHead>
+                <TableHead scope="col" className="text-right">Residential parcels</TableHead>
+                <TableHead scope="col" className="text-right">Median state value</TableHead>
+                <TableHead scope="col" className="text-right">Flagged &ldquo;looks high&rdquo;</TableHead>
+                <TableHead scope="col" className="px-5 text-right whitespace-normal">No Homestead application (owner-occupied)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sorted.map((z) => (
-                <tr key={z.zip}>
-                  <td className="ink">
-                    {isThin(z) ? z.zip : <Link href={`/county/${z.zip}`}>{z.zip}</Link>}
-                    {thin.has(z.zip) && <span className="thin-tag"> thin</span>}
-                  </td>
-                  <td>{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</td>
-                  <td className="num">{z.n_residential.toLocaleString()}</td>
-                  <td className="num">{z.median_assessment ? "$" + Math.round(z.median_assessment).toLocaleString() : "n/a"}</td>
-                  <td className="num">{p(z.pct_flag2)}</td>
-                  <td className="num">{p(z.homestead_gap_share)}</td>
-                </tr>
+                <TableRow key={z.zip} className={thin.has(z.zip) ? "text-muted-foreground" : undefined}>
+                  <TableCell className="px-5 font-medium tabular">
+                    <span className="inline-flex items-center gap-2">
+                      {isThin(z) ? z.zip : <Link href={`/county/${z.zip}`}>{z.zip}</Link>}
+                      {thin.has(z.zip) && <Badge variant="outline" className="text-muted-foreground">thin</Badge>}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-fg-2">{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</TableCell>
+                  <TableCell className="text-right tabular">{z.n_residential.toLocaleString()}</TableCell>
+                  <TableCell className="text-right tabular">{z.median_assessment ? "$" + Math.round(z.median_assessment).toLocaleString() : "n/a"}</TableCell>
+                  <TableCell className="text-right tabular text-[var(--high)]">{p(z.pct_flag2)}</TableCell>
+                  <TableCell className="px-5 text-right tabular">{p(z.homestead_gap_share)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
         <p className="def" style={{ marginTop: 12 }}>
           ZIP shapes: Census TIGER/Line ZCTAs (public domain), simplified. ZIPs with fewer than 50 residential parcels are left out. Source data: SDAT open
           data, pulled December 5, 2026.

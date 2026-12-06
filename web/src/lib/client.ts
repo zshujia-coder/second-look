@@ -49,11 +49,11 @@ export type SearchResult =
   | { kind: "streets"; items: { street: string; zip: string; city: string | null; n: number }[]; numberMissing?: string }
   | { kind: "none"; reason: "no_street" | "no_number" | "outside" };
 
-export async function searchAddress(q: string): Promise<SearchResult> {
+export async function searchAddress(q: string, signal?: AbortSignal): Promise<SearchResult> {
   // an SDAT account number: the browser has no account index, so ask the server (only the number is sent)
   const digits = q.replace(/[\s-]/g, "");
   if (/^\d{11}$/.test(digits)) {
-    const r = (await fetch(`/api/search?q=${digits}`).then((x) => x.json())) as { candidates?: { acct: string; addr: string; zip: string; city: string | null; use: string | null }[] };
+    const r = (await fetch(`/api/search?q=${digits}`, { signal }).then((x) => x.json())) as { candidates?: { acct: string; addr: string; zip: string; city: string | null; use: string | null }[] };
     const c = r.candidates ?? [];
     return c.length ? { kind: "homes", items: c.map((x) => ({ ...x, modeled: true })) } : { kind: "none", reason: "no_street" };
   }
@@ -82,7 +82,7 @@ export async function searchAddress(q: string): Promise<SearchResult> {
     if (exact.length) return { kind: "homes", items: exact.slice(0, 12) };
     // a mailing ZIP that SDAT files the unit under differently: try again without the ZIP
     if (pq.zip) {
-      const again = await searchAddress(q.replace(new RegExp(`\\b${pq.zip}(-\\d{4})?\\b`), " "));
+      const again = await searchAddress(q.replace(new RegExp(`\\b${pq.zip}(-\\d{4})?\\b`), " "), signal);
       if (again.kind === "homes" && again.items.some((c) => unitMatches(c.addr, pq.unit as string))) return again;
     }
   }

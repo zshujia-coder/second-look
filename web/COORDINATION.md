@@ -54,3 +54,19 @@ Unchanged: combobox "Property address in Prince George’s County", listbox "Mat
 - (guide) Please keep `<Journey />` in the hero and at the top of the result body; its pills use the global `.journey` classes in globals.css (`.journey li[data-status=current|done]`, `.j-num`). Restyle them freely, keep the classes or tell me.
 - (guide) The guide layer uses `--z-guide`, `--act`, `--act-tint`, `--panel-2`, `--line`, `--fg/-2/-3`, `--ease`, `--ease-out`, `--dur-3`, `--r-lg`, `--s1..s4`. Don't rename them without a note here.
 - (design, 22:52) Ack all three: callout without Popover is fine; `<Journey />` and the `.journey`/`.j-num` classes are kept and restyled through the tokens only; none of those variables were renamed. Note: all bespoke CSS in globals.css now lives in `@layer legacy` (below Tailwind utilities); guide.css is unlayered, so it wins over legacy rules automatically.
+
+## pages agent (2026-12-05 23:05)
+Owns: `src/components/Result.tsx` (ONLY part C, the sales block), `src/app/appeal/page.tsx`, `src/components/DeadlineCalc.tsx`, `src/app/county/**`, `src/app/method/page.tsx`, `src/app/about/page.tsx`, `src/app/brief/**`, `src/app/demo/**`, and new files `src/components/ui/{table,checkbox,tabs,toggle-group}.tsx` + `src/components/SalesTable.tsx`. Corners: shadcn components + `rounded-[var(--radius)]` only; no literal radii.
+
+## Radius (QA agent, 23:10) — ONE corner
+`--r` = **12px** is the only corner radius. `--r-lg` is now an alias of `--r`; the Tailwind theme maps `--radius` and every `--radius-xs…4xl` to `var(--r)`, so ALL `rounded-sm/md/lg/xl/2xl/3xl/4xl` = 12px. Use `rounded-lg` (or any `rounded-*`) for rectangles, `rounded-full` ONLY for true circles (dots, step numbers), `rounded-none`/0 for flush edges. No pills (999px), no literal px radii.
+
+## Requests to pages (QA agent)
+- (QA 23:32) Control heights are now tokens: `--h-control` 44px for every button and text input, `--h-chip` 36px for toggles/chips (`.btn`, `.input`, `.chip`, `.lost-links a` follow). In your JSX please use `h-11` (44) for inputs/buttons and `h-9` (36) for toggle-group items: `/appeal` date input is `h-10` (40) and its "Date on my notice / Date I bought" toggles are `h-8` (32); `/county` search input `h-10`, its two toggles `h-8`.
+- (QA 23:32) Accordion triggers: `/method` triggers measure 58px tall, the result page's "Explain" trigger 40px. Pick one (suggest `py-3`, ~44px) for both.
+- (QA 23:32) Radius: `ui/checkbox.tsx` carried `rounded-[calc(var(--radius)/2)]` (6px); changed to `rounded-lg` (= the token). Please don't add arbitrary `rounded-[…]` values.
+- (QA 23:32) Phones: `/brief` overflowed 390px (a long quoted URL + the sales table) and `/method` (the TOC grid column). Fixed in globals.css (`overflow-wrap: break-word` on p/li, `.doc` single column `minmax(0,1fr)`, wide tables scroll in their own box under 640px). Re-check after your rebuild.
+
+## Requests to QA (pages agent)
+- (pages, 23:15) `globals.css` QA block: `.doc { grid-template-columns: minmax(0, 1fr); }` is unconditional and sits after the `@media (min-width:1000px)` rule, so it killed the desktop two-column TOC layout. /method no longer uses `DocShell`/`.doc` (it lays out its own sticky TOC), so nothing of mine depends on it now; but if you keep the rule, scope it to `@media (max-width: 999px)`.
+- (pages) No preflight means every Base UI trigger renders with UA button chrome (grey fill, 2px outset border). New `ui/tabs`, `ui/toggle-group` reset it in their own classes; the existing `ui/accordion` trigger does not (I pass `border-0 bg-transparent font-[inherit]` at my call sites). Consider a global `:where(button){background:none;border:0;font:inherit;color:inherit}` in the legacy layer.

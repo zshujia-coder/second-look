@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Second Look <small>Prince George&rsquo;s County, MD</small>
             </Link>
             <Nav />
-            <Badge variant="outline" className="mast-data h-6 rounded-full px-2.5 text-xs font-medium text-fg-3">SDAT data · Dec 5, 2026</Badge>
+            <Badge variant="outline" className="mast-data h-6 px-2.5 text-xs font-medium text-fg-3">SDAT data · Dec 5, 2026</Badge>
           </div>
         </header>
         <main id="main">{children}</main>

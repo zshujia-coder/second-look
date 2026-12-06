@@ -18,6 +18,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import type { Comp } from "@/lib/types";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { cn } from "@/lib/utils";
 
@@ -398,78 +402,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             Words: <Term k="comps" />
           </p>
           <div className="comps-grid">
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="Nearby sales table (scrolls sideways on narrow screens)">
-              <table className="sales">
-                <caption>
-                  Sold price is what the buyer paid. &ldquo;At {dShort(v.val_date)}&rdquo; moves it to the date the state valued your home, using the county
-                  repeat-sales price index (the same one the model uses). Uncheck a sale to leave it out.
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <span className="visually-hidden">Sale</span>
-                    </th>
-                    <th scope="col">Address and why it&rsquo;s similar</th>
-                    <th scope="col">Sold</th>
-                    <th scope="col" className="num">
-                      Sold price
-                    </th>
-                    <th scope="col" className="num">
-                      At {dShort(v.val_date)}
-                    </th>
-                    <th scope="col" className="num">
-                      Living area
-                    </th>
-                    <th scope="col">Use</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ev.comps.map((c) => {
-                    const isOff = off.has(c.letter);
-                    return (
-                      <tr
-                        key={c.letter}
-                        className={isOff ? "off" : ""}
-                        onMouseEnter={() => setHot(c.letter)}
-                        onMouseLeave={() => setHot((h) => (h === c.letter ? null : h))}
-                        onFocus={() => setHot(c.letter)}
-                        onBlur={() => setHot((h) => (h === c.letter ? null : h))}
-                      >
-                        <td className="c-pin">
-                          <span className="pin" aria-hidden="true">
-                            {c.letter}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="ink">{titleAddr(c.addr)}</span>
-                          <ul className="why">
-                            {c.reasons.map((r) => (
-                              <li key={r}>{r}</li>
-                            ))}
-                          </ul>
-                        </td>
-                        <td data-label="Sold">{dShort(c.sale_date)}</td>
-                        <td className="num" data-label="Paid">
-                          <span className="ink">{$(c.sale_price)}</span>
-                        </td>
-                        <td className="num" data-label={`At ${dShort(v.val_date)}`}>
-                          <span className="ink">{$(c.price_at_val_date)}</span>
-                        </td>
-                        <td className="num" data-label="Area">
-                          {num(c.sqft, " sq ft") ?? "n/a"}
-                        </td>
-                        <td className="c-use">
-                          <label className="check">
-                            <input type="checkbox" checked={!excluded.has(c.letter)} onChange={() => toggle(c.letter)} aria-label={`Use sale ${c.letter}, ${titleAddr(c.addr)}`} />
-                            <span className="visually-hidden">Use</span>
-                          </label>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <SalesTable
+              comps={ev.comps}
+              valDate={v.val_date}
+              excluded={excluded}
+              off={off}
+              onToggle={toggle}
+              onHot={setHot}
+            />
             <CompMap lat={p.lat as number} lon={p.lon as number} comps={ev.comps} excluded={off} />
           </div>
           <div className="checkbar" key={flashKey} aria-live="polite">
@@ -490,14 +430,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               </p>
             </div>
             <div className="actions">
-              <label className="check">
-                <input type="checkbox" checked={tight} onChange={(e) => (setTight(e.target.checked), setFlashKey((k) => k + 1))} />
+              <label className="flex cursor-pointer items-center gap-3 text-sm text-fg-2">
+                <Checkbox checked={tight} onCheckedChange={(c) => (setTight(c), setFlashKey((k) => k + 1))} />
                 Only sales within 15% of this home&rsquo;s size
               </label>
               {(excluded.size > 0 || tight) && (
-                <button type="button" className="linkbtn" onClick={() => (setExcluded(new Set()), setTight(false), setFlashKey((k) => k + 1))}>
+                <Button type="button" variant="outline" size="sm" onClick={() => (setExcluded(new Set()), setTight(false), setFlashKey((k) => k + 1))}>
                   Use all {ev.comps.length}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -541,14 +481,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                   aria-invalid={!!scenErr}
                   aria-describedby="sqft-help sqft-err"
                 />
-                <Button type="submit" data-guide="rerun" disabled={scenBusy} className="h-11 rounded-full px-5 text-[15px] font-semibold">
+                <Button type="submit" data-guide="rerun" disabled={scenBusy} className="h-11 px-5 text-[15px] font-semibold">
                   {scenBusy ? "Re-running…" : "Re-run the estimate"}
                 </Button>
               </div>
               <p id="sqft-help" className="def">
                 Count the same thing SDAT counts: finished living space above ground.
               </p>
-              <Accordion className="mt-1 rounded-xl border border-border bg-card/60 px-4">
+              <Accordion className="mt-1 border border-border bg-card/60 px-4">
                 <AccordionItem value="explain-sqft">
                   <AccordionTrigger className="rounded-none border-0 bg-transparent px-0 py-3 text-[14px] font-medium text-fg-2 hover:bg-transparent hover:text-foreground hover:no-underline">Explain: what to count, and where to find it</AccordionTrigger>
                   <AccordionContent className="pb-4 text-[14px] leading-6 text-fg-2">
@@ -575,11 +515,11 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             <div aria-live="polite">
               {scen ? (
                 <div style={{ display: "grid", gap: 12 }}>
-                  <Card className="gap-1 rounded-xl border border-border bg-muted/40 px-5 py-4 ring-0">
+                  <Card className="gap-1 border border-border bg-muted/40 px-5 py-4 ring-0">
                     <span className="text-[13px] font-medium text-fg-3">Our estimate with your living area</span>
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <NumberTicker value={scen.scenario.model_value} format={(n) => $(n)} className="text-[40px] leading-none font-semibold tracking-[-0.03em] text-foreground" />
-                      <Badge variant="outline" className="h-6 rounded-full px-2.5 text-[13px] tabular">
+                      <Badge variant="outline" className="h-6 px-2.5 text-[13px] tabular">
                         {scen.change.value === 0 ? "No change" : `${scen.change.value > 0 ? "+" : "−"}${$(Math.abs(scen.change.value))} vs. the record`}
                       </Badge>
                     </div>
@@ -691,7 +631,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
         <PartHead letter={v ? "F" : "D"} id="pf" title="Take it with you" />
         <p>A short printout with your deadline at the top, then the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
         <div className="actions" style={{ marginTop: 16 }}>
-          <Link className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-5 text-[15px] font-semibold no-underline shimmer")} data-guide="brief" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
+          <Link className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-[15px] font-semibold no-underline shimmer")} data-guide="brief" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
             Open the printable brief
           </Link>
         </div>
@@ -717,12 +657,12 @@ function StepBody({ step }: { step: RouteStep }) {
       {(step.form_url || step.file_url) && (
         <div className="actions">
           {step.form_url && (
-            <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.form_url} target="_blank" rel="noreferrer">
+            <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.form_url} target="_blank" rel="noreferrer">
               Get form 0726-A (PDF)
             </a>
           )}
           {step.file_url && (
-            <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.file_url} target="_blank" rel="noreferrer">
+            <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.file_url} target="_blank" rel="noreferrer">
               File an appeal online
             </a>
           )}
@@ -795,6 +735,139 @@ function Deadline({ step }: { step: RouteStep }) {
       <div className="body">
         <StepBody step={step} />
       </div>
+    </div>
+  );
+}
+
+// on phones each row becomes a small card: the cell's column name sits above its figure
+const MOBILE_LABEL = "max-sm:before:mb-1 max-sm:before:block max-sm:before:text-xs max-sm:before:font-normal max-sm:before:text-muted-foreground max-sm:before:no-underline max-sm:before:content-[attr(data-label)]";
+
+type SortKey = "letter" | "sale_date" | "sale_price" | "price_at_val_date" | "sqft";
+
+/** Part C: the nearby sales as a sortable table. The checkbox column drives the median exactly as before (toggle → compCheck). */
+function SalesTable({
+  comps,
+  valDate,
+  excluded,
+  off,
+  onToggle,
+  onHot,
+}: {
+  comps: Comp[];
+  valDate: string;
+  excluded: Set<string>;
+  off: Set<string>;
+  onToggle: (l: string) => void;
+  onHot: React.Dispatch<React.SetStateAction<string | null>>;
+}) {
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "letter", dir: 1 });
+  const rows = useMemo(() => {
+    const val = (c: Comp): string | number => (sort.key === "letter" ? c.letter : sort.key === "sale_date" ? c.sale_date : (c[sort.key] ?? -Infinity));
+    return [...comps].sort((a, b) => {
+      const x = val(a);
+      const y = val(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+    });
+  }, [comps, sort]);
+  const head = (key: SortKey, label: React.ReactNode, right = false, extra?: string) => {
+    const on = sort.key === key;
+    const Icon = !on ? ChevronsUpDownIcon : sort.dir === 1 ? ArrowUpIcon : ArrowDownIcon;
+    return (
+      <TableHead scope="col" aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className={cn(right && "text-right", extra)}>
+        <button
+          type="button"
+          onClick={() => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "letter" ? 1 : -1 }))}
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-1 font-[inherit] text-[inherit] outline-none transition-colors duration-(--dur-2) hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+            on && "text-foreground",
+            right && "flex-row-reverse",
+          )}
+        >
+          {label}
+          <Icon aria-hidden="true" className={cn("size-3.5", !on && "opacity-50")} />
+        </button>
+      </TableHead>
+    );
+  };
+  return (
+    <div className="min-w-0 overflow-hidden rounded-lg bg-card ring-1 ring-border">
+      <Table
+        wrapperClassName="max-w-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        wrapperProps={{ tabIndex: 0, role: "region", "aria-label": "Nearby sales table (scrolls sideways on narrow screens)" }}
+        className="sm:min-w-[560px] max-sm:block"
+      >
+        <TableCaption className="mt-0 caption-top border-b border-border px-4 py-3 text-left text-xs leading-relaxed max-sm:block">
+          Sold price is what the buyer paid. &ldquo;At {dShort(valDate)}&rdquo; moves it to the date the state valued your home, using the county
+          repeat-sales price index (the same one the model uses). Uncheck a sale to leave it out. Click a column to sort.
+        </TableCaption>
+        <TableHeader className="max-sm:hidden">
+          <TableRow className="hover:bg-transparent [&>th]:px-2 [&>th]:leading-tight [&>th]:whitespace-normal">
+            {head("letter", <span aria-label="Sale">#</span>, false, "sticky left-0 z-[1] w-12 bg-card")}
+            <TableHead scope="col">Address and why it&rsquo;s similar</TableHead>
+            {head("sale_date", "Sold")}
+            {head("sale_price", "Sold price", true)}
+            {head("price_at_val_date", <>At {dShort(valDate)}</>, true)}
+            {head("sqft", "Area (sq ft)", true)}
+            <TableHead scope="col" className="w-14 text-center">
+              Use
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="max-sm:block">
+          {rows.map((c) => {
+            const isOff = off.has(c.letter);
+            const name = titleAddr(c.addr);
+            return (
+              <TableRow
+                key={c.letter}
+                data-off={isOff || undefined}
+                className={cn(
+                  "group/row [&>td]:px-2 max-sm:grid max-sm:grid-cols-[2.5rem_1fr_1fr_2.5rem] max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-2 max-sm:py-3 max-sm:[&>td]:p-0",
+                  isOff && "off",
+                )}
+                onMouseEnter={() => onHot(c.letter)}
+                onMouseLeave={() => onHot((h) => (h === c.letter ? null : h))}
+                onFocus={() => onHot(c.letter)}
+                onBlur={() => onHot((h) => (h === c.letter ? null : h))}
+              >
+                <TableCell className="sticky left-0 z-[1] bg-card transition-colors group-hover/row:bg-muted max-sm:static max-sm:col-start-1 max-sm:row-start-1 max-sm:bg-transparent max-sm:group-hover/row:bg-transparent">
+                  <span className="pin" aria-hidden="true">
+                    {c.letter}
+                  </span>
+                </TableCell>
+                <TableCell className="sm:min-w-[150px] max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-1">
+                  <span className={cn("font-medium text-foreground", isOff && "text-fg-3 line-through")}>{name}</span>
+                  {c.reasons.length > 0 && (
+                    <ul className="m-0 mt-1 list-none p-0 text-xs leading-snug text-muted-foreground">
+                      {c.reasons.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  )}
+                </TableCell>
+                <TableCell data-label="Sold" className={cn(MOBILE_LABEL, "whitespace-nowrap tabular max-sm:col-start-2 max-sm:row-start-2", isOff ? "text-fg-3" : "text-fg-2")}>
+                  {dShort(c.sale_date)}
+                </TableCell>
+                <TableCell data-label="Sold price" className={cn(MOBILE_LABEL, "text-right whitespace-nowrap tabular max-sm:col-start-3 max-sm:row-start-2 max-sm:text-left", isOff ? "text-fg-3" : "text-foreground")}>
+                  <span className={cn(isOff && "line-through")}>{$(c.sale_price)}</span>
+                </TableCell>
+                <TableCell
+                  data-label={`At ${dShort(valDate)}`}
+                  className={cn(MOBILE_LABEL, "text-right whitespace-nowrap tabular font-medium max-sm:col-start-2 max-sm:row-start-3 max-sm:text-left", isOff ? "text-fg-3" : "text-foreground")}
+                >
+                  <span className={cn(isOff && "line-through")}>{$(c.price_at_val_date)}</span>
+                </TableCell>
+                <TableCell data-label="Living area (sq ft)" className={cn(MOBILE_LABEL, "text-right whitespace-nowrap tabular max-sm:col-start-3 max-sm:row-start-3 max-sm:text-left", isOff ? "text-fg-3" : "text-fg-2")}>
+                  {num(c.sqft) ?? "n/a"}
+                </TableCell>
+                <TableCell className="text-center max-sm:col-start-4 max-sm:row-start-1 max-sm:justify-self-center">
+                  <Checkbox checked={!excluded.has(c.letter)} onCheckedChange={() => onToggle(c.letter)} aria-label={`Use sale ${c.letter}, ${name}`} />
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
     </div>
   );
 }

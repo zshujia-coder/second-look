@@ -4,6 +4,12 @@ import { getScenario } from "@/lib/server/api";
 import { titleAddr } from "@/lib/parcel";
 import PageHead from "@/components/PageHead";
 import { GapEquation, RangeCompare } from "@/components/EvidenceMath";
+import { ArrowRightIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Demo cases: the living-area scenario, Second Look" };
 
@@ -47,15 +53,21 @@ export default function Demo() {
           </>
         }
       />
-      <div className="wrap cases">
+      <div className="wrap cases min-[1100px]:grid-cols-1">
         {CASES.map((c) => {
           const r = getScenario(c.acct, c.sqft);
           if (!r.ok) return <p key={c.key}>Scenario unavailable: {r.message}</p>;
           const gapBefore = r.gap.state_minus_record;
           const gapAfter = r.gap.state_minus_scenario;
           return (
-            <section key={c.key} className="case panel" aria-labelledby={`h-${c.key}`}>
-              <p className="crumbs ink">
+            <section key={c.key} className="case mb-6" aria-labelledby={`h-${c.key}`}>
+            <Card className="gap-6 px-6 py-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8">
+              <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">real SDAT record</Badge>
+                <Badge variant="outline" className="border-[var(--look)] text-[var(--look)]">synthetic worksheet</Badge>
+              </div>
+              <p className="crumbs ink m-0">
                 <span>{c.zip}</span>
                 <span className="sep" aria-hidden="true">/</span>
                 <span>{titleAddr(r.addr)}</span>
@@ -64,6 +76,36 @@ export default function Demo() {
                 {c.title}
               </h2>
               <p className="ch-lede">{c.story}</p>
+              <p>
+                Change in the estimate: <b className="ink">{r.change.value >= 0 ? "+" : "−"}{$(Math.abs(r.change.value))} ({r.change.pct > 0 ? "+" : r.change.pct < 0 ? "−" : ""}{Math.abs(r.change.pct)}%)</b>.
+                The state&rsquo;s value stays {$(r.state_value.full_cash_value)} (valued as of {day(r.val_date)}).{" "}
+                {r.reading.text}
+              </p>
+              {r.warnings.map((w) => (
+                <p key={w} className="conflict">
+                  {w}
+                </p>
+              ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <Link className={cn(buttonVariants(), "no-underline")} href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>
+                  Open on the result page
+                  <ArrowRightIcon aria-hidden="true" />
+                </Link>
+                <a className={cn(buttonVariants({ variant: "outline" }), "no-underline")} href={c.doc}>
+                  Synthetic worksheet
+                </a>
+                {"doc2" in c && (
+                  <a className={cn(buttonVariants({ variant: "outline" }), "no-underline")} href={c.doc2}>
+                    Synthetic appraisal excerpt
+                  </a>
+                )}
+                <a className={cn(buttonVariants({ variant: "ghost" }), "no-underline")} href={`/api/scenario?acct=${c.acct}&living_area_sqft=${c.sqft}`}>
+                  Raw API result
+                </a>
+              </div>
+              <p className="muted m-0 text-xs text-muted-foreground">Baseline check: the model run on the unchanged record gives {$(r.record.model_value)}, the value published in the data ({r.baseline_matches_published ? "matches" : "does not match"}). Model {r.model_version}.</p>
+              </div>
+              <div className="flex min-w-0 flex-col gap-4">
               <GapEquation
                 state={r.state_value.full_cash_value}
                 model={r.record.model_value}
@@ -77,67 +119,48 @@ export default function Demo() {
                   { name: "Model, worksheet area", value: r.scenario.model_value, lo: r.scenario.model_lo, hi: r.scenario.model_hi, alt: true },
                 ]}
               />
-              <table className="compare">
-                <thead>
-                  <tr>
-                    <th scope="col"></th>
-                    <th scope="col" className="n">SDAT record</th>
-                    <th scope="col" className="n">Scenario</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="changed">
-                    <th scope="row">Living area</th>
-                    <td className="n ink">{sq(r.record.living_area_sqft)}</td>
-                    <td className="n ink">{sq(r.scenario.living_area_sqft)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Second Look estimate</th>
-                    <td className="n ink">{$(r.record.model_value)}</td>
-                    <td className="n ink">{$(r.scenario.model_value)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Likely range (80%)</th>
-                    <td className="n ink">{$(r.record.model_lo)} to {$(r.record.model_hi)}</td>
-                    <td className="n ink">{$(r.scenario.model_lo)} to {$(r.scenario.model_hi)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">State value minus estimate</th>
-                    <td className="n ink">{$(gapBefore)}</td>
-                    <td className="n ink">{$(gapAfter)}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p>
-                Change in the estimate: <b className="ink">{r.change.value >= 0 ? "+" : "−"}{$(Math.abs(r.change.value))} ({r.change.pct > 0 ? "+" : r.change.pct < 0 ? "−" : ""}{Math.abs(r.change.pct)}%)</b>.
-                The state&rsquo;s value stays {$(r.state_value.full_cash_value)} (valued as of {day(r.val_date)}).{" "}
-                {r.reading.text}
-              </p>
-              {r.warnings.map((w) => (
-                <p key={w} className="conflict">
-                  {w}
-                </p>
-              ))}
-              <p className="case-links">
-                <Link className="btn" href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>Open on the result page</Link>{" "}
-                <a href={c.doc}>Synthetic worksheet</a>{" "}
-                {"doc2" in c && (
-                  <>
-                    <a href={c.doc2}>Synthetic appraisal excerpt</a>{" "}
-                  </>
-                )} <a href={`/api/scenario?acct=${c.acct}&living_area_sqft=${c.sqft}`}>Raw API result</a>
-              </p>
-              <p className="muted">Baseline check: the model run on the unchanged record gives {$(r.record.model_value)}, the value published in the data ({r.baseline_matches_published ? "matches" : "does not match"}). Model {r.model_version}.</p>
+              <div className="overflow-hidden rounded-lg ring-1 ring-border">
+                <Table className="min-w-[440px]">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead scope="col" className="px-4"><span className="visually-hidden">Figure</span></TableHead>
+                      <TableHead scope="col" className="text-right">SDAT record</TableHead>
+                      <TableHead scope="col" className="px-4 text-right">Scenario</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {[
+                      { k: "Living area", a: sq(r.record.living_area_sqft), b: sq(r.scenario.living_area_sqft), changed: true },
+                      { k: "Second Look estimate", a: $(r.record.model_value), b: $(r.scenario.model_value) },
+                      { k: "Likely range (80%)", a: `${$(r.record.model_lo)} to ${$(r.record.model_hi)}`, b: `${$(r.scenario.model_lo)} to ${$(r.scenario.model_hi)}` },
+                      { k: "State value minus estimate", a: $(gapBefore), b: $(gapAfter) },
+                    ].map((row) => (
+                      <TableRow key={row.k} className={row.changed ? "bg-primary/5" : undefined}>
+                        <TableHead scope="row" className="px-4 font-medium text-fg-2">
+                          {row.k}
+                          {row.changed && <Badge className="ml-2">changed</Badge>}
+                        </TableHead>
+                        <TableCell className="text-right tabular text-fg-2">{row.a}</TableCell>
+                        <TableCell className="px-4 text-right font-medium tabular text-foreground">{row.b}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              </div>
+            </Card>
             </section>
           );
         })}
       </div>
-      <section className="wrap sec split" aria-labelledby="sup-h">
+      <section className="wrap sec" aria-labelledby="sup-h">
+        <Card className="gap-2 px-6 py-6">
         <h2 id="sup-h" className="section-title">What the scenario supports</h2>
-        <p className="ch-lede">
+        <p className="ch-lede m-0">
           One input, above-grade living area, as a whole number from 300 to 12,000 sq ft, on modeled residential parcels whose rebuilt baseline matches the published
           estimate (249,113 of 249,145). Everything else stays at the record. It never changes the state&rsquo;s value; it shows how the independent estimate responds.
         </p>
+        </Card>
       </section>
     </>
   );

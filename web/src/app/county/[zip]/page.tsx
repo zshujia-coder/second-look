@@ -3,6 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import PageHead from "@/components/PageHead";
 import CountyMark from "@/components/CountyMark";
 import AddressSearch from "@/components/AddressSearch";
@@ -79,7 +84,7 @@ export default async function ZipPage({ params }: Props) {
         id="z-h"
         title={
           <>
-            {city} <span className="ink zip-badge">{zip}</span>
+            {city} <Badge variant="outline" className="h-auto px-2 py-0.5 align-middle text-[0.5em] tabular">{zip}</Badge>
           </>
         }
         lede={
@@ -97,39 +102,48 @@ export default async function ZipPage({ params }: Props) {
         ]}
       />
 
-      <section className="wrap sec split" aria-labelledby="cmp-h">
-        <div>
-          <h2 id="cmp-h" className="section-title">
-            {city} next to the county
-          </h2>
-          {ratio != null && (
-            <p className="ch-lede">
-              For the median home here, the state&rsquo;s value is{" "}
-              <b>
-                {Math.abs(Math.round((ratio - 1) * 100))}% {ratio >= 1 ? "above" : "below"}
-              </b>{" "}
-              Second Look&rsquo;s estimate (median ratio {ratio.toFixed(3)}). A low median doesn&rsquo;t clear any one home: flagged homes sit in almost every ZIP.
-            </p>
-          )}
+      <section className="wrap sec" aria-labelledby="cmp-h">
+        <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
+          <div>
+            <h2 id="cmp-h" className="section-title">
+              {city} next to the county
+            </h2>
+            {ratio != null && (
+              <p className="ch-lede">
+                For the median home here, the state&rsquo;s value is{" "}
+                <b>
+                  {Math.abs(Math.round((ratio - 1) * 100))}% {ratio >= 1 ? "above" : "below"}
+                </b>{" "}
+                Second Look&rsquo;s estimate (median ratio {ratio.toFixed(3)}). A low median doesn&rsquo;t clear any one home: flagged homes sit in almost every ZIP.
+              </p>
+            )}
+          </div>
+          <Card className="gap-0 py-0">
+            <figure className="m-0">
+              {rows.map((r, i) => (
+                <div key={r.k} style={{ ["--tone" as string]: r.tone }}>
+                  {i > 0 && <Separator />}
+                  <div className="flex flex-col gap-3 px-5 py-4">
+                    <p className="m-0 text-sm text-fg-2">{r.k}</p>
+                    {[
+                      { l: zip, v: r.zip, me: true },
+                      { l: "County", v: r.county ?? null, me: false },
+                    ].map((b) => (
+                      <div key={b.l} className="grid grid-cols-[4rem_1fr_4rem] items-center gap-3 text-xs">
+                        <span className={b.me ? "font-medium text-foreground tabular" : "text-muted-foreground"}>{b.l}</span>
+                        <Progress value={((b.v ?? 0) / top) * 100} aria-hidden="true" className={b.me ? "[&_div_div]:bg-(--tone)" : "[&_div_div]:bg-fg-3"} />
+                        <b className={b.me ? "text-right text-sm font-semibold text-(--tone) tabular" : "text-right text-sm font-medium text-fg-2 tabular"}>{pc(b.v)}</b>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <figcaption className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+                County flag shares weight each comparable ZIP by its residential parcels. Homestead codes are read as explained on the county page.
+              </figcaption>
+            </figure>
+          </Card>
         </div>
-        <figure className="zcmp">
-          {rows.map((r) => (
-            <div key={r.k} className="zcmp-row" style={{ ["--tone" as string]: r.tone }}>
-              <p>{r.k}</p>
-              <div className="zcmp-bar">
-                <span className="ink">{zip}</span>
-                <i style={{ width: `${((r.zip ?? 0) / top) * 100}%` }} />
-                <b className="ink">{pc(r.zip)}</b>
-              </div>
-              <div className="zcmp-bar county">
-                <span className="ink">County</span>
-                <i style={{ width: `${((r.county ?? 0) / top) * 100}%` }} />
-                <b className="ink">{pc(r.county ?? null)}</b>
-              </div>
-            </div>
-          ))}
-          <figcaption className="ink">County flag shares weight each comparable ZIP by its residential parcels. Homestead codes are read as explained on the county page.</figcaption>
-        </figure>
       </section>
 
       <section className="wrap sec cta" aria-labelledby="zs-h">
@@ -146,18 +160,27 @@ export default async function ZipPage({ params }: Props) {
         <h2 id="nb-h" className="section-title">
           Nearby ZIP codes
         </h2>
-        <nav className="zipgrid" aria-label="Nearby ZIP code pages">
+        <nav className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Nearby ZIP code pages">
           {near.map((r) => (
-            <Link key={r.zip} href={`/county/${r.zip}`} style={{ ["--f" as string]: Math.min(1, (r.pct_flag2 ?? 0) / 0.1) }}>
-              <b className="ink">{r.zip}</b>
-              <span>{title(r.city)}</span>
-              <i aria-hidden="true" />
-              <small className="ink">{pc(r.pct_flag2)} flagged</small>
+            <Link key={r.zip} href={`/county/${r.zip}`} className="group/zip no-underline">
+              <Card size="sm" className="h-full gap-2 px-3 py-3 transition-[box-shadow,background-color] duration-(--dur-2) group-hover/zip:bg-muted group-hover/zip:ring-input">
+                <div className="flex items-center justify-between">
+                  <b className="text-base font-semibold text-foreground tabular">{r.zip}</b>
+                  <ArrowUpRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground transition-colors group-hover/zip:text-primary" />
+                </div>
+                <span className="truncate text-xs text-fg-2">{title(r.city)}</span>
+                <Progress value={Math.min(100, ((r.pct_flag2 ?? 0) / 0.1) * 100)} aria-hidden="true" className="[&_div_div]:bg-[var(--high)]" />
+                <small className="text-xs text-muted-foreground tabular">{pc(r.pct_flag2)} flagged</small>
+              </Card>
             </Link>
           ))}
-          <Link href="/county" className="all">
-            <b className="ink">All ZIPs</b>
-            <span>Maps and the full table</span>
+          <Link href="/county" className="group/zip no-underline">
+            <Card size="sm" className="h-full justify-center gap-1 px-3 py-3 transition-colors duration-(--dur-2) group-hover/zip:bg-muted">
+              <b className="flex items-center gap-1 text-base font-semibold text-primary">
+                All ZIPs <ArrowRightIcon aria-hidden="true" className="size-4" />
+              </b>
+              <span className="text-xs text-fg-2">Maps and the full table</span>
+            </Card>
           </Link>
         </nav>
       </section>

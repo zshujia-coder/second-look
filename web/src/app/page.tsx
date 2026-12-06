@@ -111,10 +111,10 @@ export default function Home() {
             For Prince George&rsquo;s County homeowners. Type your address: Second Look checks the state&rsquo;s value against an independent estimate and
             the real sales around you, then names the official appeal and the date it&rsquo;s due. Free, no account.
           </p>
-          <div data-guide="search">
+          <div className="search-wrap" data-guide="search">
             <AddressSearch />
           </div>
-          <div className="mt-3 flex items-center justify-center gap-2 text-[13px] text-fg-3">
+          <div className="search-keys mt-3 flex items-center justify-center gap-2 text-[13px] text-fg-3">
             <span>Type a street address, then</span>
             <Kbd>↓</Kbd>
             <span>and</span>
@@ -123,7 +123,7 @@ export default function Home() {
           <div className="mt-8 grid gap-3 sm:grid-cols-3" data-guide="example" aria-label="Or open a real Prince George's County home">
             {EXAMPLES.map((e) => (
               <Link key={e.href} href={e.href} className="group block no-underline">
-                <Card className="h-full items-start gap-2 rounded-xl text-left border border-border bg-card px-4 py-4 ring-0 transition-colors duration-200 group-hover:border-input group-hover:bg-muted">
+                <Card className="h-full items-start gap-2 text-left border border-border bg-card px-4 py-4 ring-0 transition-colors duration-200 group-hover:border-input group-hover:bg-muted">
                   <span className="flex items-center gap-2 text-[13px] font-medium" style={{ color: e.tone }}>
                     <span className="size-1.5 rounded-full" style={{ background: e.tone }} aria-hidden="true" />
                     {e.what}
@@ -304,7 +304,7 @@ export default function Home() {
             </div>
             <ValueLine state={spv.state_full_cash_value} model={spv.model_value} lo={spv.model_lo} hi={spv.model_hi} valDate={spv.val_date} level={sp.verdict.level} comps={sp.comps} />
             <div className="actions">
-              <Link className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-5 text-[15px] font-semibold no-underline")} href="/home/20715/17141671882">
+              <Link className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-[15px] font-semibold no-underline")} href="/home/20715/17141671882">
                 Open this home
               </Link>
               <span className="def">The lettered pins in the county are its five sales.</span>
@@ -404,26 +404,26 @@ export default function Home() {
             Checked before it checks you
           </h2>
           <div className="proof-bento">
-            <Card className="pb-a justify-end gap-3 rounded-2xl border border-border bg-card px-6 py-6 ring-0">
+            <Card className="pb-a justify-end gap-3 border border-border bg-card px-6 py-6 ring-0">
               <b className="ink">83%</b>
               <span>
                 of 6,229 later 2026 sales landed inside the model&rsquo;s 80% range, in a backtest trained on sales through June 2025. The model never sees the
                 state&rsquo;s number.
               </span>
             </Card>
-            <Card className="pb-b justify-end gap-3 rounded-2xl border border-border bg-card px-6 py-6 ring-0">
+            <Card className="pb-b justify-end gap-3 border border-border bg-card px-6 py-6 ring-0">
               <b className="ink">SDAT&rsquo;s words</b>
               <span>Every route quotes the state&rsquo;s appeal pages and names the office, phone and form.</span>
             </Card>
-            <Card className="pb-c justify-end gap-3 rounded-2xl border border-border bg-card px-6 py-6 ring-0">
+            <Card className="pb-c justify-end gap-3 border border-border bg-card px-6 py-6 ring-0">
               <b className="ink">0</b>
               <span>accounts, saved searches or stored addresses.</span>
             </Card>
             <div className="pb-d">
-              <Link className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-5 text-[15px] font-semibold no-underline")} href="/about">
+              <Link className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-[15px] font-semibold no-underline")} href="/about">
                 What Second Look is
               </Link>
-              <Link className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5 text-foreground text-[15px] font-semibold no-underline")} href="/method">
+              <Link className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-foreground text-[15px] font-semibold no-underline")} href="/method">
                 Method, sources and limits
               </Link>
             </div>
