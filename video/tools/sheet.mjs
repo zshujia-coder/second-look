@@ -18,7 +18,7 @@ const FF = '/opt/homebrew/bin/ffmpeg';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slsheet-'));
 const serveUrl = await bundle({entryPoint: path.join(CODEPOP, 'src/index.ts'), publicDir: path.join(VIDEO, 'public'), outDir: path.join(tmp, 'bundle')});
 const props = {quality: arg('quality', 'draft'), silent: true};
-const comp = await selectComposition({serveUrl, id: 'SecondLookFilm', inputProps: props});
+const comp = await selectComposition({serveUrl, id: 'SecondLookFilm', inputProps: props, chromiumOptions: {gl: 'angle'}});
 const total = comp.durationInFrames / comp.fps;
 let times;
 if (arg('times')) times = arg('times').split(',').map(Number);
@@ -28,7 +28,7 @@ const scale = +arg('scale', arg('times') ? 1 : 0.5);
 const files = [];
 for (const s of times) {
   const f = path.join(arg('times') ? outDir : tmp, `t_${s.toFixed(2)}.png`);
-  await renderStill({composition: comp, serveUrl, output: f, frame: Math.min(comp.durationInFrames - 1, Math.round(s * comp.fps)), inputProps: props, scale, imageFormat: 'png'});
+  await renderStill({composition: comp, serveUrl, output: f, frame: Math.min(comp.durationInFrames - 1, Math.round(s * comp.fps)), inputProps: props, scale, imageFormat: 'png', chromiumOptions: {gl: 'angle'}});
   files.push([s, f]);
 }
 if (!arg('times') || arg('tile')) {

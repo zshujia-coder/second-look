@@ -8,92 +8,97 @@
  "licence": "CC BY 4.0",
  "credit": "\"Investigations\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/",
  "bed": "secondlook_sound/bed.wav",
- "offset": 4.512,
- "tempo_nudge": 0.98,
- "dur": 108.983,
- "rms_db": -21.6,
- "bpm": 92.6,
+ "offset": 34.784,
+ "tempo_nudge": 1.0025,
+ "dur": 96.717,
+ "rms_db": -22.0,
+ "bpm": 94.8,
  "key": "C major",
  "cuts": [
   {
-   "cut": 6.383,
-   "bar_ms": 1279,
-   "beat_ms": 38
-  },
-  {
-   "cut": 13.183,
-   "bar_ms": 329,
-   "beat_ms": 226
-  },
-  {
-   "cut": 20.167,
-   "bar_ms": 427,
-   "beat_ms": 216
-  },
-  {
-   "cut": 23.067,
-   "bar_ms": 95,
-   "beat_ms": 95
-  },
-  {
-   "cut": 29.567,
+   "cut": 6.3,
    "bar_ms": 1235,
-   "beat_ms": 61
+   "beat_ms": 20
   },
   {
-   "cut": 35.567,
-   "bar_ms": 504,
-   "beat_ms": 138
+   "cut": 9.5,
+   "bar_ms": 566,
+   "beat_ms": 84
   },
   {
-   "cut": 40.567,
-   "bar_ms": 620,
-   "beat_ms": 44
+   "cut": 15.083,
+   "bar_ms": 15,
+   "beat_ms": 15
   },
   {
-   "cut": 46.95,
-   "bar_ms": 615,
-   "beat_ms": 5
+   "cut": 17.233,
+   "bar_ms": 397,
+   "beat_ms": 262
   },
   {
-   "cut": 52.75,
-   "bar_ms": 1245,
+   "cut": 22.733,
+   "bar_ms": 49,
+   "beat_ms": 49
+  },
+  {
+   "cut": 28.433,
+   "bar_ms": 695,
+   "beat_ms": 78
+  },
+  {
+   "cut": 33.0,
+   "bar_ms": 229,
+   "beat_ms": 229
+  },
+  {
+   "cut": 39.033,
+   "bar_ms": 1219,
+   "beat_ms": 26
+  },
+  {
+   "cut": 46.15,
+   "bar_ms": 770,
+   "beat_ms": 185
+  },
+  {
+   "cut": 51.6,
+   "bar_ms": 1198,
    "beat_ms": 4
   },
   {
-   "cut": 63.167,
-   "bar_ms": 1247,
-   "beat_ms": 5
+   "cut": 59.783,
+   "bar_ms": 716,
+   "beat_ms": 88
   },
   {
-   "cut": 70.333,
-   "bar_ms": 761,
-   "beat_ms": 140
+   "cut": 65.783,
+   "bar_ms": 230,
+   "beat_ms": 230
   },
   {
-   "cut": 78.55,
-   "bar_ms": 1238,
-   "beat_ms": 2
+   "cut": 73.133,
+   "bar_ms": 47,
+   "beat_ms": 47
   },
   {
-   "cut": 83.25,
-   "bar_ms": 801,
-   "beat_ms": 191
+   "cut": 78.667,
+   "bar_ms": 547,
+   "beat_ms": 70
   },
   {
-   "cut": 93.483,
-   "bar_ms": 705,
-   "beat_ms": 74
+   "cut": 84.467,
+   "bar_ms": 1197,
+   "beat_ms": 38
   },
   {
-   "cut": 97.983,
-   "bar_ms": 35,
-   "beat_ms": 35
+   "cut": 88.067,
+   "bar_ms": 129,
+   "beat_ms": 129
   },
   {
-   "cut": 103.083,
-   "bar_ms": 9,
-   "beat_ms": 9
+   "cut": 91.567,
+   "bar_ms": 849,
+   "beat_ms": 222
   }
  ],
  "palette": {
@@ -200,8 +205,8 @@
    "why": "a soft hollow thump, 0.1 kHz: a lighter weight"
   }
  },
- "vo_lufs": -21.2,
- "bed_lufs": -19.09,
+ "vo_lufs": -21.05,
+ "bed_lufs": -18.93,
  "mix": {
   "music_speech_lu": 12,
   "music_gap_lu": 7,

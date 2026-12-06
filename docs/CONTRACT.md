@@ -73,7 +73,7 @@ Each row is street label (upper case, normalized suffix), zip, and parcel count.
   "zip": "20740",
   "cols": ["acct","addr","lat","lon","use","year_built","sqft","land_sqft","dwelling","grade",
            "assess_cur","assess_prior","model_value","model_lo","model_hi","ratio","flag",
-           "est_excess_value","est_excess_tax_yr","last_sale_price","last_sale_date","comps","sdat_url","val_date"],
+           "est_excess_value","est_excess_tax_yr","last_sale_price","last_sale_date","comps","val_date"],
   "rows": [[ ... ]],
   "sales_cols": ["addr","lat","lon","price","date","sqft","year_built","assess_at_sale","time_adj_price"],
   "sales": [[ ... ]]
@@ -83,7 +83,7 @@ Each row is street label (upper case, normalized suffix), zip, and parcel count.
 - `comps`: up to 5 indices into this shard's `sales` array: similar nearby arm's-length sales, time-adjusted.
 - Residential parcels only get model fields. Other parcels have `null` model fields.
 - `val_date`: SDAT valuation date of `assess_cur` (`"2024-01-01"`, `"2025-01-01"` or `"2026-01-01"`). `model_value`, `model_lo`, `model_hi` and `ratio` are stated at this same date. It also picks the appeal route (see `meta.tax.appeal.routes`).
-- `sdat_url` is SDAT's own deep link; it needs an SDAT login (see `meta.sdat_link` for the anonymous search route).
+- `sdat_url` was dropped 2026-12-05 (login-only deep link, 30 MB): use `meta.sdat_link` (anonymous search route + account number).
 
 ### `points.bin` + `points.json`
 For the WebGL hero:

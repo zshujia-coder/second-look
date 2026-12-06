@@ -60,6 +60,54 @@ const CURSOR = () => {
   });
 };
 
+// ── privacy (owner, 2026-12-05: "blur the address"): every house number on screen is blurred: the subject home AND the comps.
+// The page's own DOM is NEVER modified (editing React-owned text nodes crashed the app): every frame, each text run that reads
+// like a street address ("4806 NANTUCKET RD") is measured with a Range, and a frosted patch (backdrop blur) is laid over just
+// its number in a fixed layer outside the app. The search input gets a patch over its leading digits while it holds a number.
+// The street name stays readable, so the shot still reads as a real home.
+const BLUR = () => {
+  const SFX = '(RD|ROAD|DR|DRIVE|ST|STREET|AVE?|AVENUE|LN|LANE|CT|COURT|PL|PLACE|WAY|TER|TERR?ACE|BLVD|CIR|CIRCLE|PKWY|PARKWAY|HWY|TRL|TRAIL|SQ|LOOP|PIKE|RUN|ROW|XING|CV|PT|BND|GRN|WALK)';
+  // group 2 of each pattern is what gets covered: a street address's house number ("8700 49th Ave"), and any bare 7–11 digit
+  // run (the SDAT account number: "Account 17212372027", "Account 2372027"), which identifies the home as well as an address does
+  const RES = [
+    new RegExp(`(^|[^\\d$.,])(\\d{1,6}[A-Z]?)(\\s+(?:[NSEW]\\.?\\s+)?[A-Za-z0-9][A-Za-z0-9'.-]*(?:\\s+[A-Za-z0-9][A-Za-z0-9'.-]*){0,3}\\s+${SFX}\\b)`, 'gi'),
+    /(^|[^\d,.$])(\d{7,11})(?![\d,])/g,
+  ];
+  let layer, pool = [], ctx2d;
+  const patch = (i, r) => {
+    let d = pool[i];
+    if (!d) { d = document.createElement('div'); d.style.cssText = 'position:fixed;pointer-events:none;border-radius:4px;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:rgba(20,22,26,.18)'; layer.appendChild(d); pool[i] = d; }
+    const p = 3; d.style.display = 'block'; d.style.left = `${r.left - p}px`; d.style.top = `${r.top - p}px`; d.style.width = `${r.width + 2 * p}px`; d.style.height = `${r.height + 2 * p}px`;
+  };
+  const tick = () => {
+    let n = 0;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: (t) => (t.parentElement?.closest('script,style,#__blur') ? 2 : 1)});
+    while (w.nextNode()) {
+      const t = w.currentNode, s = t.nodeValue; if (!s || !/\d/.test(s)) continue;
+      const lone = /^(\s*)(\d{1,6}[A-Z]?)\s*$/i.exec(s);                     // a house number in its own span (the search suggestions)
+      if (lone && t.parentElement?.closest('[cmdk-item],[cmdk-list]')) { const rg = document.createRange(); rg.setStart(t, lone[1].length); rg.setEnd(t, lone[1].length + lone[2].length);
+        for (const r of rg.getClientRects()) if (r.width) patch(n++, r); continue; }
+      for (const RE of RES) { RE.lastIndex = 0; let m;
+        while ((m = RE.exec(s))) {
+          const a = m.index + m[1].length, rg = document.createRange(); rg.setStart(t, a); rg.setEnd(t, a + m[2].length);
+          for (const r of rg.getClientRects()) if (r.width && r.bottom > 0 && r.top < innerHeight) patch(n++, r);
+        } }
+    }
+    document.querySelectorAll('input[cmdk-input], input[placeholder*="address" i]').forEach((el) => {   // the search box only
+      const m = el.value.match(/^\s*(\d{1,6}[A-Z]?)/i); if (!m) return;
+      const cs = getComputedStyle(el), b = el.getBoundingClientRect();
+      ctx2d ??= document.createElement('canvas').getContext('2d'); ctx2d.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const x = b.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) - el.scrollLeft, fs = parseFloat(cs.fontSize);
+      patch(n++, {left: x, top: b.top + (b.height - fs * 1.25) / 2, width: ctx2d.measureText(m[0]).width, height: fs * 1.25});
+    });
+    for (let i = n; i < pool.length; i++) pool[i].style.display = 'none';
+    requestAnimationFrame(tick);
+  };
+  const start = () => { layer = document.createElement('div'); layer.id = '__blur'; layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646';
+    document.documentElement.appendChild(layer); requestAnimationFrame(tick); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+};
+
 const launch = async () => {
   const opts = {headless: !process.argv.includes('--headed'), args: ['--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none']};
   try { return await chromium.launch(opts); } catch { return chromium.launch({...opts, channel: 'chrome'}); }
@@ -82,6 +130,7 @@ const exampleAddress = async (browser) => {
 async function record(browser, seg, {film_t0, prepare, script}) {
   const ctx = await browser.newContext({viewport: {width: VW, height: VH}, deviceScaleFactor: DPR, colorScheme: 'dark', reducedMotion: 'no-preference'});
   await ctx.addInitScript(CURSOR);
+  if (!process.argv.includes('--no-blur')) await ctx.addInitScript(BLUR);
   const page = await ctx.newPage();
   await prepare(page);
   const cdp = await ctx.newCDPSession(page);
@@ -132,15 +181,14 @@ if (!only || only === 'main') await record(browser, 'main', {
   film_t0: B.search.start - 0.8,
   prepare: async (page) => {
     await page.goto(BASE, {waitUntil: 'networkidle'});
-    const input = page.getByPlaceholder(/your address/i).first();
+    const input = page.getByPlaceholder(/address/i).first();
     await input.waitFor({state: 'visible', timeout: 20000});
     await input.evaluate((el) => el.scrollIntoView({block: 'center'}));
     await page.waitForTimeout(1200);                                // the hero's entrance animation settles before the cut
   },
   script: async ({page, at, focus, rest, moveTo, click, scrollTo, sleep}) => {
-    const input = page.getByPlaceholder(/your address/i).first();
+    const input = page.getByPlaceholder(/address/i).first();
     await at(A('search', 'type') - 0.55);
-    await focus(input.locator('xpath=..'), {zoom: 1.45, dur: 1.0});
     await click(input, 550);
     await page.keyboard.type(address, {delay: 52});
     const hit = page.locator('[cmdk-item]').first();
@@ -150,15 +198,16 @@ if (!only || only === 'main') await record(browser, 'main', {
     await page.waitForURL(/\/home\//, {timeout: 15000});
     const gauge = page.getByRole('heading', {name: /state.s value vs our estimate/i}).first();
     await gauge.waitFor({state: 'visible', timeout: 15000});
-    rest();
     await page.evaluate(() => window.__move(innerWidth * 0.82, innerHeight * 0.78, 700));
     const panel = gauge.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('search', 'state', 0, 0.45)); await focus(panel, {dur: 1.2});
-    await at(A('search', 'range', 0, 0.85)); await focus(page.getByRole('img').first(), {dur: 1.0});
+    // v2 (reelgorithm camera rule): ONE push for the whole site scene (to Z on "state"), then only ease-out pans at that scale
+    const Z = 1.3;
+    await at(A('search', 'state', 0, 0.45)); await focus(panel, {zoom: Z, dur: 1.2});
+    await at(A('search', 'range', 0, 0.85)); await focus(page.getByRole('img').first(), {zoom: Z, dur: 1.0});
     // the what-if slider
     const thumb = page.getByRole('slider', {name: /if my home is really worth/i}).first();
     const whatif = thumb.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('comps', 'drag') - 0.9); await scrollTo(whatif, 850, 0.2); await focus(whatif, {dur: 1.1});
+    await at(A('comps', 'drag') - 0.9); await scrollTo(whatif, 850, 0.2); await focus(whatif, {zoom: Z, dur: 1.1});
     await at(A('comps', 'drag')); const p0 = await moveTo(thumb, 520);
     await page.evaluate(() => window.__press(true)); await page.mouse.down();
     const track = await thumb.locator('xpath=ancestor::*[@data-orientation or contains(@class,"touch-none")][1]').boundingBox().catch(() => null);
@@ -168,17 +217,17 @@ if (!only || only === 'main') await record(browser, 'main', {
     await page.mouse.up(); await page.evaluate(() => window.__press(false));
     // the comps
     const comps = page.getByRole('heading', {name: /comparable sales/i}).first().locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('comps', 'below', 0, 0.62) - 0.4); await scrollTo(comps, 950, 0.12); await focus(comps, {dur: 1.2});
+    await at(A('comps', 'below', 0, 0.62) - 0.4); await scrollTo(comps, 950, 0.12); await focus(comps, {zoom: Z, dur: 1.2});
     // how to appeal
     const appeal = page.locator('#appeal');
-    await at(A('appeal', 'walks', 0, 0.1) - 0.5); await scrollTo(appeal, 1000, 0.1); await focus(appeal, {dur: 1.2});
+    await at(A('appeal', 'walks', 0, 0.1) - 0.5); await scrollTo(appeal, 1000, 0.1); await focus(appeal, {zoom: Z, dur: 1.2});
     const dl = appeal.getByText(/January 4|Jan\.? 4|2027-01-04/).first();
-    await at(A('appeal', 'deadline', 0, 0.6)); if (await dl.count()) await focus(dl, {zoom: 1.5, dur: 1.0});
+    await at(A('appeal', 'deadline', 0, 0.6)); if (await dl.count()) await focus(dl, {zoom: Z, dur: 1.0});
     await at(B.appeal.end + 0.4);
   },
 });
 
-if (!only || only === 'evidence') await record(browser, 'evidence', {
+if (only === 'evidence' && B.evidence) await record(browser, 'evidence', {
   film_t0: B.evidence.start - 0.3,
   prepare: async (page) => { await page.goto(`${BASE}/evidence`, {waitUntil: 'networkidle'}); await page.waitForTimeout(1000); },
   script: async ({page, at, click, rest, sleep}) => {

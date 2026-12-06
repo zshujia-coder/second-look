@@ -27,7 +27,7 @@ POINTS_MAX = 150000
 
 COLS = ["acct", "addr", "lat", "lon", "use", "year_built", "sqft", "land_sqft", "dwelling", "grade",
         "assess_cur", "assess_prior", "model_value", "model_lo", "model_hi", "ratio", "flag",
-        "est_excess_value", "est_excess_tax_yr", "last_sale_price", "last_sale_date", "comps", "sdat_url",
+        "est_excess_value", "est_excess_tax_yr", "last_sale_price", "last_sale_date", "comps",
         "val_date"]
 SALES_COLS = ["addr", "lat", "lon", "price", "date", "sqft", "year_built", "assess_at_sale", "time_adj_price"]
 

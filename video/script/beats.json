@@ -1,5 +1,5 @@
 {
- "_": "THE SCRIPT, one entry per beat. This file is the source of truth for the VO text: tools/vo.py voices it (Kokoro draft) or cuts the owner's raw/vo_final.wav at these beats. SCRIPT.md is the readable version. pre = silence before the beat's first word (s), post = hold after its last word (s), min = the shortest the scene may run (s). Numbers in the text are rounded for the ear; every one is traced to meta.json in SCRIPT.md.",
+ "_": "THE SCRIPT (v2, 2026-12-05: the reelgorithm-process rebuild), one entry per beat. This file is the source of truth for the VO text: tools/vo.py voices it (Kokoro draft am_puck @1.22) or cuts the owner's raw/vo_final.wav at these beats. SCRIPT.md is the readable version. pre = silence before the beat's first word (s; open = 0: the voice starts on frame 0), post = hold after its last word (s), min = the shortest the scene may run (s). Numbers in the text are rounded for the ear; every one is checked against meta.json by tools/data.py (CLAIMS).",
  "voice": {
   "engine": "kokoro",
   "voice": "am_puck",
@@ -8,114 +8,129 @@
  "beats": [
   {
    "id": "open",
-   "pre": 1.6,
-   "post": 0.5,
-   "min": 9.0,
-   "text": "This is Prince George's County, Maryland. Every home here has a value set by the state, and a tax bill that follows from it."
+   "pre": 0.0,
+   "post": 0.25,
+   "min": 6.2,
+   "text": "This is Prince George's County, Maryland. Every home here gets a value from the state, and that value sets your tax bill."
+  },
+  {
+   "id": "question",
+   "pre": 0.1,
+   "post": 0.35,
+   "min": 3.2,
+   "text": "But what if the state got yours wrong? Would you even know?"
   },
   {
    "id": "stakes",
-   "pre": 0.2,
-   "post": 0.6,
-   "min": 6.0,
-   "text": "If that value is too high, you overpay every year, and checking it means digging through sales records most people never see."
+   "pre": 0.1,
+   "post": 0.35,
+   "min": 5.0,
+   "text": "Most people never check. The appeal is free, but the proof is buried in sales records nobody reads."
   },
   {
    "id": "reveal",
-   "pre": 0.3,
-   "post": 0.9,
-   "min": 3.0,
+   "pre": 0.15,
+   "post": 0.5,
+   "min": 2.2,
    "text": "So we built Second Look."
   },
   {
    "id": "search",
-   "pre": 0.2,
-   "post": 0.4,
-   "min": 6.5,
-   "text": "Type your address. It puts the state's value next to our model's estimate, with an honest range."
+   "pre": 0.1,
+   "post": 0.3,
+   "min": 5.5,
+   "text": "Type your address. You get the state's value next to our model's estimate, with an honest range."
   },
   {
    "id": "comps",
-   "pre": 0.2,
-   "post": 0.4,
-   "min": 6.0,
-   "text": "Drag the slider to see what a fair value would save you each year. Below are the real sales behind the estimate."
+   "pre": 0.1,
+   "post": 0.3,
+   "min": 5.5,
+   "text": "Drag the slider to see what a fair value would save you each year. Below it, the real sales behind the estimate."
   },
   {
    "id": "appeal",
-   "pre": 0.2,
-   "post": 0.3,
-   "min": 5.0,
-   "text": "Then it walks you through a free appeal. For most homes here, the deadline is January fourth."
+   "pre": 0.1,
+   "post": 0.35,
+   "min": 4.5,
+   "text": "Then it walks you through the free appeal. For most homes, the deadline is January fourth."
   },
   {
    "id": "homestead",
-   "pre": 0.2,
-   "post": 0.5,
+   "pre": 0.15,
+   "post": 0.35,
    "min": 5.0,
-   "text": "It also checks the homestead credit: thirty-nine percent of owner-occupied homes have no application on file."
+   "text": "It also checks the homestead credit. Thirty-nine percent of owner-occupied homes have no application on file."
+  },
+  {
+   "id": "model",
+   "pre": 0.15,
+   "post": 0.4,
+   "min": 7.0,
+   "text": "Under the hood, a gradient-boosted model learned from thirty-three thousand real sales, and every estimate gets an eighty percent range."
   },
   {
    "id": "replicate",
-   "pre": 0.4,
-   "post": 0.5,
-   "min": 6.0,
-   "text": "Why trust it? We rebuilt the state's own published total from raw records, to within half a percent."
+   "pre": 0.15,
+   "post": 0.35,
+   "min": 5.5,
+   "text": "Why trust it? First, we rebuilt the state's own published total from raw records, to within half a percent."
   },
   {
    "id": "backtest",
-   "pre": 0.2,
-   "post": 0.5,
-   "min": 8.0,
-   "text": "On sixty-two hundred sales it never saw, our model lands within ten percent two times in three. The state's value, just over half. And its eighty percent ranges cover eighty-three percent."
+   "pre": 0.1,
+   "post": 0.4,
+   "min": 7.5,
+   "text": "Then we tested it on sixty-two hundred sales it never saw. It lands within ten percent two times in three. The state's value, just over half."
   },
   {
    "id": "flag",
-   "pre": 0.2,
-   "post": 0.5,
-   "min": 6.5,
-   "text": "When it flags a home, it's right three times in four, against one in three by chance. It misses most, so it's a screen, not a verdict."
+   "pre": 0.1,
+   "post": 0.4,
+   "min": 6.0,
+   "text": "When it flags a home, it's right three times in four. It misses most, so it's a screen, not a verdict."
   },
   {
    "id": "chase",
-   "pre": 0.2,
-   "post": 0.7,
+   "pre": 0.1,
+   "post": 0.45,
    "min": 7.0,
-   "text": "And the state's accuracy score looks almost too good, but only on sales the assessor already saw. On later sales, its error more than doubles."
+   "text": "And the state's accuracy score looks almost too good, but only on sales it already saw. On later sales, its error more than doubles."
   },
   {
-   "id": "evidence",
+   "id": "openai",
    "pre": 0.2,
-   "post": 0.5,
+   "post": 0.3,
    "min": 4.5,
-   "text": "Every number, and every limitation, is on the evidence page."
+   "text": "We used OpenAI's tools wherever the work had to be checked. ChatGPT built the part Shrub picks.",
+   "todo": "SHRUB_PART: the teammate (Shrub) names what ChatGPT built. Replace 'the part Shrub picks' with it (keep it ~4 s read), then re-run tools/build.sh. The visual is the recording slot video/raw/openai/0_chatgpt_build.mov."
   },
   {
    "id": "drive",
-   "pre": 0.4,
-   "post": 0.4,
-   "min": 7.0,
-   "text": "We used OpenAI's tools for three jobs, and checked their work. ChatGPT's Google Drive plugin read the tax rates and appeal rules from the state's PDFs. They match our pipeline."
+   "pre": 0.1,
+   "post": 0.3,
+   "min": 5.0,
+   "text": "ChatGPT's Google Drive plugin read the tax rates from the state's PDFs, and they match our pipeline."
   },
   {
    "id": "codex",
-   "pre": 0.2,
-   "post": 0.4,
-   "min": 4.5,
-   "text": "Codex rebuilt the ratio statistics on its own. Both agree."
+   "pre": 0.1,
+   "post": 0.3,
+   "min": 3.6,
+   "text": "Codex rebuilt the fairness math on its own, and both agree."
   },
   {
    "id": "plugin",
-   "pre": 0.2,
-   "post": 0.4,
-   "min": 5.0,
-   "text": "And Second Look works inside ChatGPT."
+   "pre": 0.1,
+   "post": 0.3,
+   "min": 3.4,
+   "text": "And Second Look works right inside ChatGPT."
   },
   {
    "id": "close",
-   "pre": 0.3,
-   "post": 2.4,
-   "min": 5.0,
+   "pre": 0.2,
+   "post": 1.6,
+   "min": 4.6,
    "text": "Second Look. A free second opinion, before January fourth."
   }
  ]

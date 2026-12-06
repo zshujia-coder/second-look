@@ -15,3 +15,4 @@ Newest last. Each line: date, what changed, why.
 - 2026-12-05 — `meta.homestead.code_meanings` is now filled with INFERRED meanings (each string starts "inferred" or "unknown" and gives the evidence); `codes_verified` stays **false**, `verification_note` lists every official source tried. `code_profile` added. UI must say "inferred".
 - 2026-12-05 — **M2 done**: `zips.geojson` (37 ZCTAs with ≥ 50 residential parcels, TIGERweb 2020 ZCTA, simplified 0.0002°, 111 KB). `zips.json` adds `pct_flag2`, `n_owner_occupied`.
 - 2026-12-05 — **M3**: `meta.equity` filled (shape now in CONTRACT.md). Descriptive, with cluster-bootstrap CIs; see `caveat`.
+- 2026-12-05 — `sdat_url` column DROPPED from parcels shards (unused by the site, needs an SDAT login, ~30 MB). Shards 112 → 82 MB so the deploy fits Vercel Hobby.
