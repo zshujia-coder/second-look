@@ -23,6 +23,16 @@ for (const d of ['takes', 'vo', 'cam']) fs.mkdirSync(path.join(RAW, d), {recursi
 
 const run = (args) => new Promise((res, rej) => execFile(FF, args, {maxBuffer: 64 << 20}, (e, so, se) => (e ? rej(new Error(se || e.message)) : res(se))));
 const beats = () => JSON.parse(fs.readFileSync(path.join(VIDEO, 'script', 'beats.json'), 'utf8')).beats.map((b) => ({id: b.id, text: b.text ?? b.vo}));
+// the three takes the owner reads (2026-12-05: "i can probably do the whole thing in like 3 takes")
+const SECTIONS = [
+  {n: 1, title: 'The problem and the product', from: 'open', to: 'appeal'},
+  {n: 2, title: 'Why trust it', from: 'homestead', to: 'chase'},
+  {n: 3, title: 'ChatGPT and the close', from: 'openai', to: 'close'},
+];
+const sections = () => { const bs = beats(); return SECTIONS.map((s) => { const a = bs.findIndex((b) => b.id === s.from), z = bs.findIndex((b) => b.id === s.to); return {...s, beats: bs.slice(a, z + 1)}; }); };
+const PY = [path.join(process.env.HOME, 'Desktop/untitled folder/.venv/bin/python'), 'python3'].find((p) => p === 'python3' || fs.existsSync(p));
+const split = (file, ids) => new Promise((res) => execFile(PY, [path.join(VIDEO, 'recorder', 'split.py'), file, ...ids], {maxBuffer: 64 << 20}, (e, so, se) => {
+  const last = String(so).trim().split('\n').pop(); try { res(JSON.parse(last)); } catch { res({ok: false, error: (se || e?.message || 'split failed').slice(-300)}); } }));
 const status = () => Object.fromEntries(beats().map((b) => [b.id, fs.existsSync(path.join(RAW, 'vo', `${b.id}.wav`))]));
 
 /** find the speech inside a take: first and last non-silent moments (silencedetect at −38 dB, 0.25 s) */
@@ -53,12 +63,25 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return res.end(fs.readFileSync(path.join(VIDEO, 'recorder', 'index.html')));
     }
-    if (req.method === 'GET' && url.pathname === '/beats') return json(200, {beats: beats(), done: status()});
+    if (req.method === 'GET' && url.pathname === '/beats') return json(200, {beats: beats(), sections: sections(), done: status()});
     if (req.method === 'GET' && url.pathname.startsWith('/take/')) {
       const id = url.pathname.slice(6).replace(/[^a-z0-9_-]/gi, ''), f = path.join(RAW, 'cam', `${id}.mp4`), w = path.join(RAW, 'vo', `${id}.wav`);
       const which = url.searchParams.get('kind') === 'audio' ? w : f;
       if (!fs.existsSync(which)) return json(404, {error: 'no take'});
       res.writeHead(200, {'content-type': which.endsWith('.wav') ? 'audio/wav' : 'video/mp4'}); return fs.createReadStream(which).pipe(res);
+    }
+    if (req.method === 'POST' && url.pathname === '/section') {
+      const n = Number(url.searchParams.get('n')), sec = sections().find((x) => x.n === n);
+      if (!sec) return json(400, {error: 'unknown section'});
+      const chunks = []; for await (const c of req) chunks.push(c);
+      const ext = (req.headers['content-type'] || '').includes('mp4') ? 'mp4' : 'webm';
+      const file = path.join(RAW, 'takes', `section${n}.${ext}`);
+      fs.writeFileSync(file, Buffer.concat(chunks));
+      console.log(`  … section ${n}: transcribing and splitting into ${sec.beats.length} lines`);
+      const r = await split(file, sec.beats.map((b) => b.id));
+      if (r.ok) for (const [id, [a, e, m]] of Object.entries(r.beats)) console.log(`  ✓ ${id.padEnd(10)} ${a.toFixed(2)} → ${e.toFixed(2)} s  (match ${m})`);
+      else console.log('  ✗', r.error);
+      return json(r.ok ? 200 : 422, r);
     }
     if (req.method === 'POST' && url.pathname === '/take') {
       const id = (url.searchParams.get('beat') || '').replace(/[^a-z0-9_-]/gi, '');

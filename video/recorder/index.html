@@ -5,29 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Second Look · narration recorder</title>
 <style>
-  :root { --bg:#0a0a0b; --panel:#131316; --line:#26262b; --ink:#f4f4f5; --ink2:#a1a1aa; --ink3:#71717a; --acc:#2bd576; --rec:#ff4d4d; --r:12px; }
+  :root { --bg:#0a0a0b; --panel:#131316; --line:#26262b; --ink:#f4f4f5; --ink2:#a1a1aa; --ink3:#5f5f68; --acc:#2bd576; --rec:#ff4d4d; --r:12px; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, -apple-system, system-ui, sans-serif; }
-  .app { display:grid; grid-template-columns:280px 1fr 380px; height:100vh; }
-  aside { border-right:1px solid var(--line); overflow:auto; padding:20px 12px; }
-  aside h1 { font-size:15px; font-weight:600; margin:0 8px 4px; }
-  aside p { color:var(--ink3); font-size:12px; margin:0 8px 16px; }
-  .seg { display:flex; gap:4px; margin:0 8px 14px; background:var(--panel); padding:4px; border-radius:var(--r); }
-  .seg button { flex:1; border:0; background:transparent; color:var(--ink2); padding:6px 0; border-radius:calc(var(--r) - 4px); font:inherit; font-size:12px; cursor:pointer; }
-  .seg button.on { background:#232328; color:var(--ink); }
-  .beat { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border-radius:var(--r); cursor:pointer; color:var(--ink2); }
-  .beat:hover { background:var(--panel); }
-  .beat.cur { background:#1b1b20; color:var(--ink); }
-  .beat .dot { width:18px; height:18px; border-radius:50%; border:1.5px solid var(--line); flex:none; margin-top:2px; display:grid; place-items:center; font-size:11px; }
-  .beat.done .dot { background:var(--acc); border-color:var(--acc); color:#04150b; }
-  .beat .t { font-size:12.5px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-  .beat .id { font-size:11px; color:var(--ink3); }
-  main { display:flex; flex-direction:column; justify-content:center; padding:48px 64px; position:relative; }
-  .prev, .next { color:var(--ink3); font-size:22px; line-height:1.4; max-width:900px; }
-  .prev { margin-bottom:28px; } .next { margin-top:28px; }
-  .cur-text { font-size:44px; line-height:1.28; font-weight:500; letter-spacing:-0.01em; max-width:980px; }
-  .meta { position:absolute; top:24px; left:64px; right:64px; display:flex; justify-content:space-between; color:var(--ink3); font-size:13px; }
-  .count { position:absolute; inset:0; display:none; place-items:center; font-size:140px; font-weight:600; background:rgba(10,10,11,.6); }
+  .app { display:grid; grid-template-columns:1fr 380px; height:100vh; }
+  main { overflow:auto; scroll-behavior:smooth; padding:34vh 72px 60vh; position:relative; }
+  .line { font-size:40px; line-height:1.3; font-weight:500; letter-spacing:-0.01em; max-width:1000px; color:var(--ink3); margin:0 0 34px; transition:color .25s ease; cursor:pointer; }
+  .line.cur { color:var(--ink); }
+  .line.past { color:#3a3a40; }
+  .line small { display:block; font-size:13px; font-weight:500; letter-spacing:0; color:var(--ink3); margin-bottom:4px; }
+  .line.done small::after { content:' · recorded ✓'; color:var(--acc); }
+  .top { position:fixed; top:0; left:0; right:380px; padding:18px 72px; background:linear-gradient(var(--bg) 70%, transparent); display:flex; gap:10px; align-items:center; z-index:2; }
+  .tab { border:1px solid var(--line); background:var(--panel); color:var(--ink2); padding:8px 14px; border-radius:var(--r); font:inherit; font-size:13px; cursor:pointer; }
+  .tab.on { color:var(--ink); border-color:#3a3a42; background:#1c1c21; }
+  .tab.ok::before { content:'✓ '; color:var(--acc); }
+  .count { position:fixed; left:0; right:380px; top:0; bottom:0; display:none; place-items:center; font-size:140px; font-weight:600; background:rgba(10,10,11,.55); z-index:3; }
   .side { border-left:1px solid var(--line); padding:20px; display:flex; flex-direction:column; gap:14px; overflow:auto; }
   .cam { position:relative; border-radius:var(--r); overflow:hidden; background:#000; aspect-ratio:16/9; }
   .cam video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
@@ -36,83 +28,55 @@
   @keyframes blink { 50% { opacity:.25; } }
   .meter { height:6px; border-radius:var(--r); background:var(--panel); overflow:hidden; }
   .meter b { display:block; height:100%; width:0; background:var(--acc); transition:width .06s linear; }
-  .btn { border:0; border-radius:var(--r); padding:12px 14px; font:inherit; font-weight:600; cursor:pointer; background:var(--panel); color:var(--ink); }
+  .btn { border:0; border-radius:var(--r); padding:13px 14px; font:inherit; font-weight:600; cursor:pointer; background:var(--panel); color:var(--ink); }
   .btn.primary { background:var(--acc); color:#04150b; }
   .btn.rec { background:var(--rec); color:#fff; }
-  .row { display:flex; gap:8px; } .row .btn { flex:1; }
+  .btn:disabled { opacity:.5; cursor:default; }
   select { width:100%; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:var(--r); padding:8px; font:inherit; font-size:13px; }
   label { font-size:12px; color:var(--ink3); display:block; margin-bottom:4px; }
-  .msg { font-size:13px; color:var(--ink2); min-height:20px; }
-  .tips { font-size:12.5px; color:var(--ink3); line-height:1.6; border-top:1px solid var(--line); padding-top:12px; }
+  .msg { font-size:13px; color:var(--ink2); min-height:20px; white-space:pre-line; }
+  .msg.err { color:#ff8a80; }
+  .tips { font-size:12.5px; color:var(--ink2); line-height:1.65; border-top:1px solid var(--line); padding-top:12px; }
   kbd { font:11px/1 Inter, system-ui; padding:3px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; color:var(--ink2); }
-  .done-all { color:var(--acc); }
+  h2 { font-size:14px; margin:0; font-weight:600; } .sub { font-size:12px; color:var(--ink3); margin-top:2px; }
 </style>
 </head>
 <body>
 <div class="app">
-  <aside>
-    <h1>Second Look narration</h1>
-    <p id="progress">loading…</p>
-    <div class="seg" role="tablist" aria-label="Which part">
-      <button data-part="all" class="on">All</button>
-      <button data-part="1">Part 1</button>
-      <button data-part="2">Part 2</button>
-    </div>
-    <div id="list"></div>
-  </aside>
-
-  <main>
-    <div class="meta"><span id="where"></span><span id="len"></span></div>
-    <div class="prev" id="prev"></div>
-    <div class="cur-text" id="cur"></div>
-    <div class="next" id="next"></div>
-    <div class="count" id="count"></div>
-  </main>
-
+  <main id="main"><div class="top" id="tabs"></div><div id="lines"></div><div class="count" id="count"></div></main>
   <section class="side">
+    <div><h2 id="secTitle">…</h2><div class="sub" id="secSub"></div></div>
     <div class="cam"><video id="preview" autoplay muted playsinline></video><div class="badge" id="badge"><i></i>REC <span id="clock">0.0</span>s</div></div>
     <div class="meter" aria-label="Mic level"><b id="level"></b></div>
-    <button class="btn primary" id="recBtn">Record this line <kbd>Space</kbd></button>
-    <div class="row">
-      <button class="btn" id="prevBtn">← Back</button>
-      <button class="btn" id="playBtn">Play take <kbd>P</kbd></button>
-      <button class="btn" id="nextBtn">Next →</button>
-    </div>
+    <button class="btn primary" id="recBtn">Record this section <kbd>Space</kbd></button>
+    <button class="btn" id="playBtn">Play back the section <kbd>P</kbd></button>
     <div class="msg" id="msg"></div>
     <div><label for="camSel">Camera</label><select id="camSel"></select></div>
     <div><label for="micSel">Microphone</label><select id="micSel"></select></div>
     <div class="tips">
-      Read each line the way you'd say it to a friend, a touch slower than feels natural. Wait a beat after you press record, and a beat before you stop: the silence is trimmed automatically.<br/>
-      <kbd>Space</kbd> record / stop · <kbd>←</kbd><kbd>→</kbd> move · <kbd>P</kbd> play the take · re-record any line as often as you like.<br/>
-      Part 1 = open → model. Part 2 = replicate → close.
+      Three takes, one per section. Press <kbd>Space</kbd>, wait for the countdown, then read every line in the section straight through. Press <kbd>↓</kbd> (or click the next line) as you move on, so the highlight follows you. Leave a short breath between lines. Press <kbd>Space</kbd> again when you're done.<br/><br/>
+      The take is split into its lines automatically by matching your words, so read the lines as written. Small slips are fine; if a line can't be found you'll be told which one, and you just redo the section.
     </div>
   </section>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let BEATS = [], DONE = {}, i = 0, part = 'all', stream, rec, chunks = [], recording = false, t0 = 0, tick;
-const SPLIT = 'replicate';                                     // part 2 starts here
-const inPart = (b, k) => { const s = BEATS.findIndex((x) => x.id === SPLIT); return part === 'all' || (part === '1' ? k < s : k >= s); };
+let SECS = [], DONE = {}, s = 0, cur = 0, stream, rec, chunks = [], recording = false, busy = false, t0 = 0, tick;
 
-async function load() {
-  const r = await (await fetch('/beats')).json(); BEATS = r.beats; DONE = r.done; render();
-}
+async function load() { const r = await (await fetch('/beats')).json(); SECS = r.sections; DONE = r.done; render(); }
 function render() {
-  const vis = BEATS.map((b, k) => ({b, k})).filter(({b, k}) => inPart(b, k));
-  if (!vis.some(({k}) => k === i) && vis.length) i = vis[0].k;
-  $('list').innerHTML = vis.map(({b, k}) => `<div class="beat ${k === i ? 'cur' : ''} ${DONE[b.id] ? 'done' : ''}" data-k="${k}"><span class="dot">${DONE[b.id] ? '✓' : ''}</span><div><div class="id">${k + 1}. ${b.id}</div><div class="t">${b.text}</div></div></div>`).join('');
-  document.querySelectorAll('.beat').forEach((el) => el.onclick = () => { if (!recording) { i = Number(el.dataset.k); render(); } });
-  const b = BEATS[i]; if (!b) return;
-  $('cur').textContent = b.text;
-  $('prev').textContent = BEATS[i - 1] && inPart(BEATS[i - 1], i - 1) ? BEATS[i - 1].text : '';
-  $('next').textContent = BEATS[i + 1] && inPart(BEATS[i + 1], i + 1) ? BEATS[i + 1].text : '';
-  $('where').textContent = `Line ${i + 1} of ${BEATS.length} · ${b.id}${DONE[b.id] ? ' · recorded ✓' : ''}`;
-  $('len').textContent = `${b.text.split(/\s+/).length} words · about ${(b.text.split(/\s+/).length / 2.6).toFixed(1)} s`;
-  const n = BEATS.filter((x) => DONE[x.id]).length;
-  $('progress').innerHTML = n === BEATS.length ? `<span class="done-all">All ${n} lines recorded ✓</span>` : `${n} of ${BEATS.length} lines recorded`;
+  const sec = SECS[s]; if (!sec) return;
+  $('tabs').innerHTML = SECS.map((x, k) => `<button class="tab ${k === s ? 'on' : ''} ${x.beats.every((b) => DONE[b.id]) ? 'ok' : ''}" data-k="${k}">${x.n}. ${x.title}</button>`).join('');
+  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { if (!recording && !busy) { s = Number(b.dataset.k); cur = 0; render(); $('main').scrollTop = 0; } });
+  $('lines').innerHTML = sec.beats.map((b, k) => `<p class="line ${k === cur ? 'cur' : k < cur ? 'past' : ''} ${DONE[b.id] ? 'done' : ''}" data-k="${k}"><small>${k + 1} / ${sec.beats.length} · ${b.id}</small>${b.text}</p>`).join('');
+  document.querySelectorAll('.line').forEach((el) => el.onclick = () => { cur = Number(el.dataset.k); render(); });
+  const words = sec.beats.reduce((a, b) => a + b.text.split(/\s+/).length, 0);
+  $('secTitle').textContent = `Take ${sec.n} of 3 · ${sec.title}`;
+  $('secSub').textContent = `${sec.beats.length} lines · ${words} words · about ${Math.round(words / 2.6)} s`;
+  const el = document.querySelector('.line.cur'); if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'});
 }
-document.querySelectorAll('.seg button').forEach((bt) => bt.onclick = () => { document.querySelectorAll('.seg button').forEach((x) => x.classList.remove('on')); bt.classList.add('on'); part = bt.dataset.part; render(); });
+function move(d) { const n = SECS[s].beats.length; cur = Math.max(0, Math.min(n - 1, cur + d)); render(); }
 
 async function startStream() {
   const cam = $('camSel').value, mic = $('micSel').value;
@@ -126,7 +90,7 @@ async function startStream() {
   const buf = new Float32Array(an.fftSize);
   (function loop() { an.getFloatTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v)); $('level').style.width = `${Math.min(100, p * 140)}%`; requestAnimationFrame(loop); })();
   const devs = await navigator.mediaDevices.enumerateDevices();
-  const fill = (sel, kind, cur) => { if (sel.options.length) return; devs.filter((d) => d.kind === kind).forEach((d) => sel.add(new Option(d.label || kind, d.deviceId, false, d.deviceId === cur))); };
+  const fill = (sel, kind, c) => { if (sel.options.length) return; devs.filter((d) => d.kind === kind).forEach((d) => sel.add(new Option(d.label || kind, d.deviceId, false, d.deviceId === c))); };
   fill($('camSel'), 'videoinput', stream.getVideoTracks()[0].getSettings().deviceId);
   fill($('micSel'), 'audioinput', stream.getAudioTracks()[0].getSettings().deviceId);
 }
@@ -134,54 +98,59 @@ $('camSel').onchange = $('micSel').onchange = () => startStream().catch((e) => $
 
 const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
 async function toggle() {
-  if (!stream) return;
+  if (!stream || busy) return;
   if (!recording) {
+    cur = 0; render();
     $('count').style.display = 'grid';
-    for (const n of ['3', '2', '1']) { $('count').textContent = n; await new Promise((r) => setTimeout(r, 450)); }
+    for (const n of ['3', '2', '1']) { $('count').textContent = n; await new Promise((r) => setTimeout(r, 500)); }
     $('count').style.display = 'none';
     chunks = []; rec = new MediaRecorder(stream, {mimeType: mime, audioBitsPerSecond: 192000, videoBitsPerSecond: 6000000});
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = upload;
     rec.start(250); recording = true; t0 = performance.now();
-    $('badge').style.display = 'flex'; $('recBtn').className = 'btn rec'; $('recBtn').innerHTML = 'Stop <kbd>Space</kbd>'; $('msg').textContent = 'Recording… read the line, then press Space.';
+    $('badge').style.display = 'flex'; $('recBtn').className = 'btn rec'; $('recBtn').innerHTML = 'Stop <kbd>Space</kbd>';
+    $('msg').className = 'msg'; $('msg').textContent = 'Recording. Read straight through; ↓ moves the highlight.';
     tick = setInterval(() => $('clock').textContent = ((performance.now() - t0) / 1000).toFixed(1), 100);
   } else {
-    await new Promise((r) => setTimeout(r, 250));               // keep the tail of the last word
+    await new Promise((r) => setTimeout(r, 300));
     rec.stop(); recording = false; clearInterval(tick);
-    $('badge').style.display = 'none'; $('recBtn').className = 'btn primary'; $('recBtn').innerHTML = 'Record this line <kbd>Space</kbd>';
+    $('badge').style.display = 'none'; $('recBtn').className = 'btn primary'; $('recBtn').innerHTML = 'Record this section <kbd>Space</kbd>';
   }
 }
 async function upload() {
-  const b = BEATS[i], blob = new Blob(chunks, {type: mime});
-  $('msg').textContent = 'Saving and trimming…';
+  const sec = SECS[s], blob = new Blob(chunks, {type: mime});
+  busy = true; $('recBtn').disabled = true; $('msg').className = 'msg'; $('msg').textContent = 'Saving, transcribing and splitting into lines… (about 20–40 s)';
   try {
-    const r = await (await fetch(`/take?beat=${b.id}`, {method: 'POST', headers: {'content-type': mime}, body: blob})).json();
+    const r = await (await fetch(`/section?n=${sec.n}`, {method: 'POST', headers: {'content-type': mime}, body: blob})).json();
     if (!r.ok) throw new Error(r.error);
-    DONE[b.id] = true;
-    $('msg').textContent = `Saved ✓ ${r.speech}s of speech for "${b.id}".`;
-    const nxt = BEATS.findIndex((x, k) => k > i && inPart(x, k));
-    if (nxt >= 0) i = nxt;
-    render();
-  } catch (e) { $('msg').textContent = `Couldn't save: ${e.message}`; }
+    for (const id of Object.keys(r.beats)) DONE[id] = true;
+    $('msg').textContent = `Take ${sec.n} saved ✓ split into ${Object.keys(r.beats).length} lines.` + (s < SECS.length - 1 ? ' On to the next section.' : ' All three done.');
+    if (s < SECS.length - 1) { s++; cur = 0; }
+    render(); $('main').scrollTop = 0;
+  } catch (e) { $('msg').className = 'msg err'; $('msg').textContent = `Couldn't use that take: ${e.message}`; }
+  busy = false; $('recBtn').disabled = false;
 }
-function play() {
-  const b = BEATS[i]; if (!DONE[b.id]) return;
-  const v = document.createElement('video'); v.src = `/take/${b.id}?t=${Date.now()}`;
-  const a = new Audio(`/take/${b.id}?kind=audio&t=${Date.now()}`); a.play();
-  $('msg').textContent = `Playing "${b.id}"…`; a.onended = () => $('msg').textContent = '';
+let playing = null;
+async function play() {
+  const sec = SECS[s]; if (playing) { playing.pause(); playing = null; $('msg').textContent = ''; return; }
+  const ids = sec.beats.map((b) => b.id).filter((id) => DONE[id]); if (!ids.length) return;
+  for (const id of ids) {
+    cur = sec.beats.findIndex((b) => b.id === id); render();
+    playing = new Audio(`/take/${id}?kind=audio&t=${Date.now()}`); $('msg').textContent = `Playing ${id}…`;
+    await new Promise((r) => { playing.onended = r; playing.onpause = r; playing.play(); });
+    if (!playing) break;
+  }
+  playing = null; $('msg').textContent = '';
 }
-$('recBtn').onclick = toggle;
-$('playBtn').onclick = play;
-$('prevBtn').onclick = () => { if (!recording && i > 0) { i--; render(); } };
-$('nextBtn').onclick = () => { if (!recording && i < BEATS.length - 1) { i++; render(); } };
+$('recBtn').onclick = toggle; $('playBtn').onclick = play;
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
-  else if (e.key === 'ArrowRight') $('nextBtn').click();
-  else if (e.key === 'ArrowLeft') $('prevBtn').click();
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
   else if (e.key.toLowerCase() === 'p') play();
 });
-load(); startStream().catch((e) => $('msg').textContent = `Camera/mic: ${e.message}. Allow access in the browser and reload.`);
+load(); startStream().catch((e) => $('msg').textContent = `Camera/mic: ${e.message}. Allow access and reload.`);
 </script>
 </body>
 </html>
