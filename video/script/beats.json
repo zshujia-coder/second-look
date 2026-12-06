@@ -46,7 +46,7 @@
    "pre": 0.1,
    "post": 0.3,
    "min": 5.5,
-   "text": "Drag the slider to see what a fair value would save you each year. Below it, the real sales behind the estimate."
+   "text": "Below it, the real sales behind the estimate. And if the state's record has a fact wrong, like your living area, change it and re-run the model."
   },
   {
    "id": "appeal",

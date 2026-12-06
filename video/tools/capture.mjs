@@ -66,7 +66,7 @@ const CURSOR = () => {
 // its number in a fixed layer outside the app. The search input gets a patch over its leading digits while it holds a number.
 // The street name stays readable, so the shot still reads as a real home.
 const BLUR = () => {
-  const SFX = '(RD|ROAD|DR|DRIVE|ST|STREET|AVE?|AVENUE|LN|LANE|CT|COURT|PL|PLACE|WAY|TER|TERR?ACE|BLVD|CIR|CIRCLE|PKWY|PARKWAY|HWY|TRL|TRAIL|SQ|LOOP|PIKE|RUN|ROW|XING|CV|PT|BND|GRN|WALK)';
+  const SFX = '(RD|ROAD|DR|DRIVE|ST|STREET|AVE?|AVENUE|LN|LANE|CT|COURT|PL|PLACE|WAY|TER|TERR?ACE|BLVD|CIR|CIRCLE|PKWY|PARKWAY|HWY|TRL|TRAIL|SQ|LOOP|PIKE|RUN|ROW|XING|CV|PT|BND|GRN|WALK|TURN|TRN|CRES|CRESCENT|HL|HILL|HOLW|HOLLOW|MEWS|KNL|KNOLL|GLN|GLEN|LNDG|LANDING|PATH|CHASE|GATE|GTWY|VW|VIEW|RDG|RIDGE|CROSSING|VLG|PARK|PKY|OVAL|SPUR|ALY|CTR|CRK|CREEK|FRST|MNR|MANOR|PLZ|TPKE|PASS|COVE|HTS|HEIGHTS|LK|LAKE|MDW|MEADOWS?|PNES|PINES|TRCE|TRACE|VIS|VISTA|WY|WOODS?|GRV|GROVE|SQUARE|BLF|CMN|COMMONS?|DL|DALE|FLS|FIELDS?|RST|REST|SHR|TRAK|ROAD)';
   // group 2 of each pattern is what gets covered: a street address's house number ("8700 49th Ave"), and any bare 7–11 digit
   // run (the SDAT account number: "Account 17212372027", "Account 2372027"), which identifies the home as well as an address does
   const RES = [
@@ -93,7 +93,7 @@ const BLUR = () => {
           for (const r of rg.getClientRects()) if (r.width && r.bottom > 0 && r.top < innerHeight) patch(n++, r);
         } }
     }
-    document.querySelectorAll('input[cmdk-input], input[placeholder*="address" i]').forEach((el) => {   // the search box only
+    document.querySelectorAll('input[cmdk-input], input[role="combobox"], input[placeholder*="address" i]').forEach((el) => {   // the search box only
       const m = el.value.match(/^\s*(\d{1,6}[A-Z]?)/i); if (!m) return;
       const cs = getComputedStyle(el), b = el.getBoundingClientRect();
       ctx2d ??= document.createElement('canvas').getContext('2d'); ctx2d.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -174,55 +174,52 @@ async function record(browser, seg, {film_t0, prepare, script}) {
 
 const browser = await launch();
 const only = arg('only');
-const address = arg('address') ?? await exampleAddress(browser);
+const address = arg('address') ?? '12404 Whitehall Dr';   // Shrub's flagship example (a flagged Bowie home)
 console.log(`  site ${BASE} · address "${address}"`);
 
 if (!only || only === 'main') await record(browser, 'main', {
+  // Shrub's site (the final base, 2026-12-05): search combobox → result sections #pa value · #pc sales · #pd test a fact (#sqft + "Re-run the estimate") · #pb next official step
   film_t0: B.search.start - 0.8,
   prepare: async (page) => {
-    await page.goto(BASE, {waitUntil: 'networkidle'});
-    const input = page.getByPlaceholder(/address/i).first();
+    await page.goto(`${BASE}/?tour=0`, {waitUntil: 'networkidle'});
+    const input = page.getByRole('combobox').first();
     await input.waitFor({state: 'visible', timeout: 20000});
     await input.evaluate((el) => el.scrollIntoView({block: 'center'}));
-    await page.waitForTimeout(1200);                                // the hero's entrance animation settles before the cut
+    await page.waitForTimeout(1200);
   },
   script: async ({page, at, focus, rest, moveTo, click, scrollTo, sleep}) => {
-    const input = page.getByPlaceholder(/address/i).first();
+    const input = page.getByRole('combobox').first();
     await at(A('search', 'type') - 0.55);
+    await focus(input, {zoom: 1.45, dur: 1.0});
     await click(input, 550);
     await page.keyboard.type(address, {delay: 52});
-    const hit = page.locator('[cmdk-item]').first();
+    const hit = page.getByRole('option').first();
     await hit.waitFor({state: 'visible', timeout: 8000});
-    await sleep(180);
-    await click(hit, 480);                                          // picks the street; with the number typed it opens the home
+    await sleep(220);
+    await click(hit, 480);
     await page.waitForURL(/\/home\//, {timeout: 15000});
-    const gauge = page.getByRole('heading', {name: /state.s value vs our estimate/i}).first();
-    await gauge.waitFor({state: 'visible', timeout: 15000});
+    const pa = page.locator('section[aria-labelledby="pa"]');
+    await pa.waitFor({state: 'visible', timeout: 15000});
+    rest();
     await page.evaluate(() => window.__move(innerWidth * 0.82, innerHeight * 0.78, 700));
-    const panel = gauge.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    // v2 (reelgorithm camera rule): ONE push for the whole site scene (to Z on "state"), then only ease-out pans at that scale
-    const Z = 1.3;
-    await at(A('search', 'state', 0, 0.45)); await focus(panel, {zoom: Z, dur: 1.2});
-    await at(A('search', 'range', 0, 0.85)); await focus(page.getByRole('img').first(), {zoom: Z, dur: 1.0});
-    // the what-if slider
-    const thumb = page.getByRole('slider', {name: /if my home is really worth/i}).first();
-    const whatif = thumb.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('comps', 'drag') - 0.9); await scrollTo(whatif, 850, 0.2); await focus(whatif, {zoom: Z, dur: 1.1});
-    await at(A('comps', 'drag')); const p0 = await moveTo(thumb, 520);
-    await page.evaluate(() => window.__press(true)); await page.mouse.down();
-    const track = await thumb.locator('xpath=ancestor::*[@data-orientation or contains(@class,"touch-none")][1]').boundingBox().catch(() => null);
-    const dx = -(track ? track.width * 0.22 : 160), n = 40;
-    for (let i = 1; i <= n; i++) { const u = i / n, k = u * u * (3 - 2 * u); await page.mouse.move(p0.x + dx * k, p0.y);
-      await page.evaluate(([x, y]) => { window.__cs.x = x; window.__cs.y = y; window.__press(true); }, [p0.x + dx * k, p0.y]); await sleep(30); }
-    await page.mouse.up(); await page.evaluate(() => window.__press(false));
-    // the comps
-    const comps = page.getByRole('heading', {name: /comparable sales/i}).first().locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('comps', 'below', 0, 0.62) - 0.4); await scrollTo(comps, 950, 0.12); await focus(comps, {zoom: Z, dur: 1.2});
-    // how to appeal
-    const appeal = page.locator('#appeal');
-    await at(A('appeal', 'walks', 0, 0.1) - 0.5); await scrollTo(appeal, 1000, 0.1); await focus(appeal, {zoom: Z, dur: 1.2});
-    const dl = appeal.getByText(/January 4|Jan\.? 4|2027-01-04/).first();
-    await at(A('appeal', 'deadline', 0, 0.6)); if (await dl.count()) await focus(dl, {zoom: Z, dur: 1.0});
+    await at(A('search', 'state', 0, 0.45)); await scrollTo(pa, 900, 0.08); await focus(pa, {dur: 1.2});
+    const vl = page.locator('[id^="vl-"]').first();
+    await at(A('search', 'range', 0, 0.85)); if (await vl.count()) await focus(vl, {zoom: 1.3, dur: 1.0});
+    const pc = page.locator('section[aria-labelledby="pc"]');
+    await at(A('comps', 'below', 0, 0.1) - 0.4); await scrollTo(pc, 950, 0.08); await focus(pc, {dur: 1.2});
+    const pd = page.locator('section[aria-labelledby="pd"]'), sq = page.locator('#sqft');
+    await at(A('comps', 'fact', 0, 0.45) - 0.5); await scrollTo(pd, 950, 0.1); await focus(pd, {dur: 1.1});
+    await at(A('comps', 'living', 0, 0.6)); await click(sq, 520);
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    const cur = Number(String(await sq.inputValue()).replace(/\D/g, '')) || 2000;
+    await page.keyboard.type(String(Math.round(cur * 0.85 / 10) * 10), {delay: 70});
+    const rerun = page.getByRole('button', {name: /re-run the estimate/i}).first();
+    await at(A('comps', 'rerun', 0, 0.85) - 0.3); await click(rerun, 520);
+    await sleep(900); await focus(pd, {dur: 1.0});
+    const pb = page.locator('section[aria-labelledby="pb"]');
+    await at(A('appeal', 'walks', 0, 0.1) - 0.5); await scrollTo(pb, 1000, 0.08); await focus(pb, {dur: 1.2});
+    const dl = pb.getByText(/January 4|Jan\.? 4|45 days/).first();
+    await at(A('appeal', 'deadline', 0, 0.6)); if (await dl.count()) await focus(dl, {zoom: 1.5, dur: 1.0});
     await at(B.appeal.end + 0.4);
   },
 });
