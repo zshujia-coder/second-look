@@ -189,3 +189,16 @@ Zero known blocking defects on the demo paths. Every judge finding across three 
   - **Lint and types:** tsc and eslint are clean.
   - **Detector:** impeccable detect returns [] on every changed file.
   - **Screens:** checked at 1440×900 and 390×844 with no horizontal overflow.
+
+## 2026-12-05 (night): deployed, branches joined
+- **Deployed:**
+  - **Website:** f818528 to https://second-look-flax.vercel.app (`/api/version` reports it). /about, /appeal, /county/20740 and /card all return 200.
+  - **ChatGPT app:** redeployed to https://second-look-chatgpt.vercel.app, with the night-palette card and explorer. tools/list returns find_home, check_home and test_living_area. The bare address now redirects to /about#chatgpt instead of a 404.
+- **codex/chatgpt-integration:** merged. Its last commit, f850708, is a docs note about the in-website workflow.
+- **origin/main:** merged. Main carries a second website that Shujia Zhang built separately in web/: a light, shadcn and Tailwind client app that reads static shards. It has /map, /evidence, a guided "journey" stepper, a glossary, a tour and a value slider. Both branches created web/ from scratch, so the two apps can't share the folder. This branch keeps its own web/; main's site stays whole at 7dc0b87 and on origin/shugga.
+  - Brought over from main:
+    - video/ (film v2 and capture tools);
+    - the pipeline change that drops sdat_url from shards (unused here: the store reads columns by name);
+    - CONTRACT.md and CHANGES.md.
+  - Main's yearly excess-tax figure already exists here as part E of the result. It is shown only for flagged homes, because for an unflagged home the gap is within model error.
+  - The film's capture script (video/tools/capture.mjs) targets main's site: the cmdk search, the "If my home is really worth" slider and /evidence. To re-capture, run main's site from 7dc0b87, or adapt the selectors to this site.
