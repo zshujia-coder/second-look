@@ -26,14 +26,27 @@ export default function CountyMark({ highlight, labels = true, className = "", t
   const px = (lon: number) => 10 + ((lon - x0) / (x1 - x0)) * (W - 20);
   const py = (lat: number) => 10 + (1 - (lat - y0) / (y1 - y0)) * (H - 20);
   const d = "M" + o.ring.map(([lon, lat]) => `${px(lon).toFixed(1)},${py(lat).toFixed(1)}`).join("L") + "Z";
-  // a label that would run into an earlier one drops below its dot
-  const placed: { x: number; y: number }[] = [];
-  const marks = o.places.map((p) => {
+  // each label tries right, left, below, then above its dot, taking the first spot that clears
+  // every label and dot already placed (text width estimated from the mono face at 12.5 units)
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const hit = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const dots: Box[] = o.places.map((p) => ({ x0: px(p.lon) - 3, y0: py(p.lat) - 3, x1: px(p.lon) + 3, y1: py(p.lat) + 3 }));
+  const boxes: Box[] = [];
+  const marks = o.places.map((p, i) => {
     const x = px(p.lon);
     const y = py(p.lat);
-    const drop = placed.some((q) => Math.abs(q.y - y) < 12 && x - q.x > -10 && x - q.x < 110);
-    placed.push({ x, y });
-    return { name: p.name, x, y, drop };
+    const w = p.name.length * 8.3 + 2;
+    const tries = [
+      { tx: x + 6, ty: y + 4, a: "start" as const, b: { x0: x + 5, y0: y - 7, x1: x + 6 + w, y1: y + 7 } },
+      { tx: x - 6, ty: y + 4, a: "end" as const, b: { x0: x - 6 - w, y0: y - 7, x1: x - 5, y1: y + 7 } },
+      { tx: x, ty: y + 16, a: "middle" as const, b: { x0: x - w / 2, y0: y + 5, x1: x + w / 2, y1: y + 19 } },
+      { tx: x, ty: y - 8, a: "middle" as const, b: { x0: x - w / 2, y0: y - 19, x1: x + w / 2, y1: y - 4 } },
+    ];
+    const fits = (t: (typeof tries)[number]) =>
+      t.b.x0 >= 0 && t.b.x1 <= W && !boxes.some((q) => hit(q, t.b)) && !dots.some((d, j) => j !== i && hit(d, t.b));
+    const t = tries.find(fits) ?? tries[0];
+    boxes.push(t.b);
+    return { name: p.name, x, y, tx: t.tx, ty: t.ty, a: t.a };
   });
   const hd = highlight?.map((poly) => poly.map((ring) => "M" + ring.map(([lon, lat]) => `${px(lon).toFixed(1)},${py(lat).toFixed(1)}`).join("L") + "Z").join("")).join("");
   return (
@@ -49,8 +62,8 @@ export default function CountyMark({ highlight, labels = true, className = "", t
       {labels &&
         marks.map((p) => (
           <g key={p.name} className="cm-place">
-            <circle cx={p.x} cy={p.y} r="2.2" />
-            <text x={p.drop ? p.x - 4 : p.x + 6} y={p.drop ? p.y + 14 : p.y + 3}>
+            <circle cx={p.x} cy={p.y} r="2.6" />
+            <text x={p.tx} y={p.ty} textAnchor={p.a}>
               {p.name}
             </text>
           </g>

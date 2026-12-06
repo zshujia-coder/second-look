@@ -90,7 +90,7 @@ export default async function ZipPage({ params }: Props) {
         }
         aside={<CountyMark highlight={polys} title={`Prince George's County with ZIP ${zip} highlighted`} />}
         figs={[
-          { v: z.n_residential.toLocaleString(), l: "residential parcels in the county" },
+          { v: z.n_residential.toLocaleString(), l: "residential parcels in this ZIP" },
           { v: z.n_owner_occupied.toLocaleString(), l: "owner-occupied" },
           { v: z.median_assessment ? `$${Math.round(z.median_assessment).toLocaleString()}` : "n/a", l: "median state value" },
           { v: `#${rank} of ${ok.length}`, l: "ZIPs by share flagged (1 = highest)" },
