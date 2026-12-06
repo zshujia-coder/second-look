@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import fs from "node:fs";
 import path from "node:path";
+import Link from "next/link";
 import { meta } from "@/lib/server/store";
+import PageHead from "@/components/PageHead";
+import CountyMark from "@/components/CountyMark";
 
 export const metadata: Metadata = { title: "Prince George's County by ZIP: Second Look" };
 
@@ -99,13 +102,38 @@ export default function County() {
   // thin-data ZIPs have unstable shares: rank them after the rest
   const sorted = [...zips].sort((a, b) => Number(isThin(a)) - Number(isThin(b)) || (b.pct_flag2 ?? 0) - (a.pct_flag2 ?? 0));
   return (
-    <div className="wrap county">
+    <>
+      <PageHead
+        id="c-h"
+        title="The county, ZIP by ZIP"
+        lede={
+          <>
+            Two things that vary across Prince George&rsquo;s County: how often the state&rsquo;s value is above our estimate by enough to flag, and how many
+            owner-occupied homes have no Homestead Tax Credit application on file. Both are totals for a ZIP code, never a single house. Pick a ZIP for its own
+            page.
+          </>
+        }
+        aside={<CountyMark title="Prince George's County with its towns" />}
+        figs={[
+          { v: "3.9%", l: "of modeled homes flagged \u201clooks high\u201d", tone: "var(--high)" },
+          { v: p(hs.share), l: "owner-occupied homes with no Homestead application", tone: "var(--act)" },
+          { v: String(zips.filter((z) => !isThin(z)).length), l: "ZIP codes with enough homes to compare" },
+        ]}
+      />
+      <div className="wrap county">
       <article className="prose" style={{ maxWidth: "none" }}>
-        <h1>The county, ZIP by ZIP</h1>
-        <p className="lede" style={{ maxWidth: "68ch" }}>
-          Two things that vary across Prince George&rsquo;s County: how often the state&rsquo;s value is above our estimate by enough to flag, and how many
-          owner-occupied homes have no Homestead Tax Credit application on file. Both are totals for a ZIP code, never a single house.
-        </p>
+        <nav className="zipgrid" aria-label="ZIP code pages">
+          {sorted
+            .filter((z) => !isThin(z))
+            .map((z) => (
+              <Link key={z.zip} href={`/county/${z.zip}`} style={{ ["--f" as string]: Math.min(1, (z.pct_flag2 ?? 0) / 0.1) }}>
+                <b className="ink">{z.zip}</b>
+                <span>{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</span>
+                <i aria-hidden="true" />
+                <small className="ink">{p(z.pct_flag2)} flagged</small>
+              </Link>
+            ))}
+        </nav>
         <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 32 }}>
           <ZipMap
             id="flag"
@@ -169,7 +197,7 @@ export default function County() {
               {sorted.map((z) => (
                 <tr key={z.zip}>
                   <td className="ink">
-                    {z.zip}
+                    {isThin(z) ? z.zip : <Link href={`/county/${z.zip}`}>{z.zip}</Link>}
                     {thin.has(z.zip) && <span className="thin-tag"> thin</span>}
                   </td>
                   <td>{z.city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</td>
@@ -187,6 +215,7 @@ export default function County() {
           data, pulled December 5, 2026.
         </p>
       </article>
-    </div>
+      </div>
+    </>
   );
 }

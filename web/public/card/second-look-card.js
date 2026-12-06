@@ -19,19 +19,19 @@
 
   var SITE = "https://second-look-flax.vercel.app";
   var CSS =
-    ".slc{--paper:#fbfcfa;--ink:#141414;--green:#1e6b50;--rule:#a9c2b5;--hair:#dbe6df;--press:#2340c8;--high:#b42a1b;--look:#8a5a00;--muted:#4a524e;" +
-    "font:15px/1.45 'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px;max-width:560px;box-sizing:border-box}" +
-    ".slc *{box-sizing:border-box}.slc h3{margin:0;font-size:17px;line-height:1.25}" +
+    ".slc{--paper:#0b0d12;--ink:#eef1f6;--green:#8fb0ff;--rule:rgba(222,230,245,.22);--hair:rgba(222,230,245,.1);--press:#f2c46b;--high:#ff7a45;--look:#f2c46b;--muted:#8d96a6;--home:#ffd2b0;" +
+    "font:15px/1.45 'Albert Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:18px;max-width:560px;box-sizing:border-box;color-scheme:dark}" +
+    ".slc *{box-sizing:border-box}.slc h3{margin:2px 0 0;font-size:20px;font-weight:400;letter-spacing:-.01em;line-height:1.25}" +
     ".slc .k{font-family:'Red Hat Mono',ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;font-weight:500}" +
-    ".slc .lab{color:var(--green);font-size:12px;font-weight:600}" +
+    ".slc .lab{color:var(--home);font-family:'Red Hat Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:.02em}" +
     ".slc .sub{color:var(--muted);font-size:13px;margin:2px 0 10px}" +
-    ".slc .verdict{margin:10px 0 4px;font-weight:700}.slc .verdict[data-l=above_range]{color:var(--high)}.slc .verdict[data-l=worth_a_look]{color:var(--look)}" +
+    ".slc .verdict{margin:12px 0 4px;font-size:18px;font-weight:400}.slc .verdict[data-l=above_range]{color:var(--high)}.slc .verdict[data-l=worth_a_look]{color:var(--look)}" +
     ".slc .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:6px 0;border-bottom:1px solid var(--hair)}" +
     ".slc .row:last-child{border-bottom:0}.slc .row span:first-child{color:var(--muted)}.slc .row b{margin-left:auto;text-align:right;overflow-wrap:anywhere}.slc .row small{font-family:ui-monospace,Menlo,monospace;font-size:12px}" +
     ".slc svg{display:block;width:100%;height:auto;margin:6px 0 2px}" +
-    ".slc .box{border-top:2px solid var(--green);margin-top:12px;padding-top:8px}" +
+    ".slc .box{border-top:1px solid var(--rule);margin-top:14px;padding-top:10px}" +
     ".slc .dl{font-size:17px;margin:2px 0}.slc .q{font-size:13px;color:var(--muted);margin:4px 0 0}" +
-    ".slc a{color:var(--press);text-underline-offset:2px}.slc .open{display:inline-block;margin-top:12px;min-height:44px;line-height:44px}" +
+    ".slc a{color:var(--green);text-underline-offset:3px}.slc .open{display:inline-block;margin-top:12px;min-height:44px;line-height:44px}" +
     ".slc .err{color:var(--high)}.slc .synth{font-size:12px;color:var(--muted);margin-top:8px}";
 
   function money(n) {

@@ -173,3 +173,19 @@ Zero known blocking defects on the demo paths. Every judge finding across three 
 - Home page: one fixed scene behind a scroll story (Story.tsx). Each chapter sets a camera shot: orbit, plan, ember emphasis, a fly-in to Whitehall, and that home's sale prices as heights. The page also has a chapter rail and reveal-on-scroll motion, and reduced motion is respected.
 - Codex's evidence math is now on the site (EvidenceMath.tsx): the GapEquation and RangeCompare. Part A of a result shows the gap equation plus "Sale prices as heights" and "Top-down" scene toggles. Part D shows the two ranges with exact endpoints.
 - Still to do: an /about page (the home page links /about#chatgpt); restyling method, county, demo, demo-docs, card/index.html and not-found; screenshots at 1440 and 390; the detector; a deploy.
+
+## 2026-12-05 (later): every page in the new world, local help pages
+- New pages:
+  - **/about:** what Second Look is, who it's for (Bowie, College Park, Fort Washington, housing counselors), what it isn't, and how to add the ChatGPT app.
+  - **/appeal:** the four official routes in SDAT's words, a notice or transfer deadline calculator with §1-303 rollover, the three-area reassessment calendar, what to bring, and the office.
+  - **/county/[zip]:** 32 static ZIP pages with comparison bars against the county, the ZIP highlighted on the county silhouette, a search box and nearby ZIPs.
+- **Restyled:** /method (header figures, a model-vs-state bar, sticky contents), /county (ZIP tiles), /demo (side-by-side cases with the gap equation and range comparison), the 404 page, the card fixtures page, and the demo documents (white sheets on the night ground). The card renderer and the ChatGPT evidence explorer now use the same night palette; the data contract is unchanged.
+- **Home scene:**
+  - The plan view pulls back far enough to show the whole county.
+  - Lift and the edge wall ease off near a home.
+  - Place labels show in plan view and on result pages.
+- **Checks:**
+  - **Tests:** 60/60 web tests and 4/4 chatgpt-app tests pass.
+  - **Lint and types:** tsc and eslint are clean.
+  - **Detector:** impeccable detect returns [] on every changed file.
+  - **Screens:** checked at 1440×900 and 390×844 with no horizontal overflow.

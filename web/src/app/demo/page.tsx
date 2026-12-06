@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getScenario } from "@/lib/server/api";
 import { titleAddr } from "@/lib/parcel";
+import PageHead from "@/components/PageHead";
+import { GapEquation, RangeCompare } from "@/components/EvidenceMath";
 
 export const metadata: Metadata = { title: "Demo cases: the living-area scenario, Second Look" };
 
@@ -34,22 +36,47 @@ const CASES = [
 
 export default function Demo() {
   return (
-    <div className="wrap">
-      <article className="prose">
-        <h1>Two demo cases for the living-area scenario</h1>
-        <p className="lede">
-          Both homes and both state values are real public SDAT records. The supporting worksheets are synthetic: invented by the Second Look team, labeled
-          that way on every page, and never measured. The model outputs below are computed live by the same code the result page and the API use.
-        </p>
+    <>
+      <PageHead
+        id="d-h"
+        title="Two demo cases for the living-area scenario"
+        lede={
+          <>
+            Both homes and both state values are real public SDAT records. The supporting worksheets are synthetic: invented by the Second Look team, labeled
+            that way on every page, and never measured. The model outputs below are computed live by the same code the result page and the API use.
+          </>
+        }
+      />
+      <div className="wrap cases">
         {CASES.map((c) => {
           const r = getScenario(c.acct, c.sqft);
           if (!r.ok) return <p key={c.key}>Scenario unavailable: {r.message}</p>;
           const gapBefore = r.gap.state_minus_record;
           const gapAfter = r.gap.state_minus_scenario;
           return (
-            <section key={c.key} aria-labelledby={`h-${c.key}`}>
-              <h2 id={`h-${c.key}`}>{c.title}: {titleAddr(r.addr)}</h2>
-              <p>{c.story}</p>
+            <section key={c.key} className="case panel" aria-labelledby={`h-${c.key}`}>
+              <p className="crumbs ink">
+                <span>{c.zip}</span>
+                <span className="sep" aria-hidden="true">/</span>
+                <span>{titleAddr(r.addr)}</span>
+              </p>
+              <h2 id={`h-${c.key}`} className="section-title">
+                {c.title}
+              </h2>
+              <p className="ch-lede">{c.story}</p>
+              <GapEquation
+                state={r.state_value.full_cash_value}
+                model={r.record.model_value}
+                scenarioGap={{ before: gapBefore, after: gapAfter, label: `With ${sq(r.scenario.living_area_sqft)}` }}
+              />
+              <RangeCompare
+                state={r.state_value.full_cash_value}
+                date={day(r.val_date)}
+                rows={[
+                  { name: "Model, recorded area", value: r.record.model_value, lo: r.record.model_lo, hi: r.record.model_hi },
+                  { name: "Model, worksheet area", value: r.scenario.model_value, lo: r.scenario.model_lo, hi: r.scenario.model_hi, alt: true },
+                ]}
+              />
               <table className="compare">
                 <thead>
                   <tr>
@@ -91,12 +118,12 @@ export default function Demo() {
                   {w}
                 </p>
               ))}
-              <p>
-                <Link href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>Open this scenario on the result page</Link> ·{" "}
-                <a href={c.doc}>Synthetic worksheet</a> ·{" "}
+              <p className="case-links">
+                <Link className="btn" href={`/home/${c.zip}/${c.acct}?sqft=${c.sqft}`}>Open on the result page</Link>{" "}
+                <a href={c.doc}>Synthetic worksheet</a>{" "}
                 {"doc2" in c && (
                   <>
-                    <a href={c.doc2}>Synthetic appraisal excerpt (second source)</a> ·{" "}
+                    <a href={c.doc2}>Synthetic appraisal excerpt</a>{" "}
                   </>
                 )} <a href={`/api/scenario?acct=${c.acct}&living_area_sqft=${c.sqft}`}>Raw API result</a>
               </p>
@@ -104,12 +131,14 @@ export default function Demo() {
             </section>
           );
         })}
-        <h2>What the scenario supports</h2>
-        <p>
+      </div>
+      <section className="wrap sec split" aria-labelledby="sup-h">
+        <h2 id="sup-h" className="section-title">What the scenario supports</h2>
+        <p className="ch-lede">
           One input, above-grade living area, as a whole number from 300 to 12,000 sq ft, on modeled residential parcels whose rebuilt baseline matches the published
           estimate (249,113 of 249,145). Everything else stays at the record. It never changes the state&rsquo;s value; it shows how the independent estimate responds.
         </p>
-      </article>
-    </div>
+      </section>
+    </>
   );
 }

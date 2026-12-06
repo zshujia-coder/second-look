@@ -2,6 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { meta } from "@/lib/server/store";
 import { model } from "@/lib/server/store";
+import PageHead from "@/components/PageHead";
+import DocShell from "@/components/DocShell";
+
+const TOC = [
+  { id: "data", label: "The data" },
+  { id: "model", label: "The estimate" },
+  { id: "flag", label: "The \u201clooks high\u201d screen" },
+  { id: "claims", label: "Claims we tested" },
+  { id: "sales", label: "Comparable sales" },
+  { id: "routes", label: "Appeal routes" },
+  { id: "tax", label: "The tax figure" },
+  { id: "test", label: "Test a fact" },
+  { id: "privacy", label: "Privacy" },
+  { id: "limits", label: "Limits" },
+  { id: "build", label: "Who built what" },
+];
 
 export const metadata: Metadata = { title: "How Second Look works: method, sources and limits" };
 const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -12,14 +28,40 @@ export default function Method() {
   const rs = m.ratio_study;
   const mv = model();
   return (
-    <div className="wrap">
+    <>
+      <PageHead
+        id="m-h"
+        title="How Second Look works"
+        lede={
+          <>
+            Every number on a result page comes from a public file published by the State of Maryland. This page shows how the estimate was built and tested,
+            what it can&rsquo;t do, and which claims we tested and dropped.
+          </>
+        }
+        aside={
+          <figure className="duel" aria-label={`Within 10% of the sale price on ${bt.test.n.toLocaleString()} unseen 2026 sales: Second Look ${pct(bt.model.within10)}, state value times a market factor ${pct(bt.baseline.within10)}`}>
+            <figcaption className="ink">Within 10% of the price, {bt.test.n.toLocaleString()} unseen 2026 sales</figcaption>
+            <div className="duel-row">
+              <span>Second Look model</span>
+              <i style={{ width: pct(bt.model.within10) }} />
+              <b className="ink">{pct(bt.model.within10)}</b>
+            </div>
+            <div className="duel-row base">
+              <span>State value &times; market factor</span>
+              <i style={{ width: pct(bt.baseline.within10) }} />
+              <b className="ink">{pct(bt.baseline.within10)}</b>
+            </div>
+          </figure>
+        }
+        figs={[
+          { v: bt.test.n.toLocaleString(), l: "test sales, never seen in training" },
+          { v: pct(bt.interval.empirical_coverage, 0), l: "inside the 80% range", tone: "var(--act)" },
+          { v: pct(bt.flag.precision, 0), l: "of flagged homes sold below the state's value", tone: "var(--high)" },
+          { v: "0", l: "owner names requested" },
+        ]}
+      />
+      <DocShell toc={TOC}>
       <article className="prose">
-        <h1>How Second Look works</h1>
-        <p className="lede">
-          Every number on a result page comes from a public file published by the State of Maryland. This page shows how the estimate was built and tested,
-          what it can&rsquo;t do, and which claims we tested and dropped.
-        </p>
-
         <h2 id="data">The data</h2>
         <p>
           SDAT&rsquo;s Real Property file for Prince George&rsquo;s County (Maryland Open Data <span className="ink">w3eb-4mzd</span>, public domain): 316,039
@@ -171,13 +213,15 @@ export default function Method() {
         <h2 id="build">Who built what</h2>
         <p>
           The data pipeline, model and website were built with AI coding tools. This website, its design, the scorer port and the deadline logic were built
-          with Claude Code (Anthropic). The ChatGPT integration (reading a homeowner&rsquo;s documents and running the same scenario inside ChatGPT) is being
-          built with Codex (OpenAI) and is <span className="tag pending">pending</span>; nothing on this site depends on it.
+          with Claude Code (Anthropic). The ChatGPT app (a read-only MCP server that calls this site&rsquo;s API, reads the demo documents and runs the same
+          scenario after the homeowner confirms a figure) was built with Codex (OpenAI); its evidence explorer&rsquo;s gap equation, range comparison and
+          sale-height view now appear on this site too. <Link href="/about#chatgpt">How to add it to ChatGPT</Link>.
         </p>
         <p style={{ marginTop: 24 }}>
           <Link href="/">Check a home</Link>
         </p>
       </article>
-    </div>
+      </DocShell>
+    </>
   );
 }

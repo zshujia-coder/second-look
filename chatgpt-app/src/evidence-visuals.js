@@ -118,30 +118,30 @@ function renderSales(panel, data) {
       paint.fillText(text, at[0] + xOffset, at[1] + yOffset);
     };
     for (const tick of [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1]) {
-      line(project(tick, -1, 0), project(tick, 1, 0), "#bacbbd");
-      line(project(-1, tick, 0), project(1, tick, 0), "#bacbbd");
+      line(project(tick, -1, 0), project(tick, 1, 0), "rgba(143,176,255,0.16)");
+      line(project(-1, tick, 0), project(1, tick, 0), "rgba(143,176,255,0.16)");
     }
-    label(project(0, 1, 0), "North", "#455951", 0, -8);
-    label(project(1, 0, 0), "East", "#455951", 17, 8);
+    label(project(0, 1, 0), "North", "#8d96a6", 0, -8);
+    label(project(1, 0, 0), "East", "#8d96a6", 17, 8);
 
     if (!flat) {
       const plane = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => project(x, y, scene.stateHeight));
       paint.beginPath(); paint.moveTo(...plane[0]);
       for (const p of plane.slice(1)) paint.lineTo(...p);
-      paint.closePath(); paint.fillStyle = "#b67e3c26"; paint.fill();
-      paint.strokeStyle = "#87552d"; paint.lineWidth = 1; paint.setLineDash([4, 4]); paint.stroke(); paint.setLineDash([]);
+      paint.closePath(); paint.fillStyle = "rgba(255,122,69,0.14)"; paint.fill();
+      paint.strokeStyle = "#ff9a6e"; paint.lineWidth = 1; paint.setLineDash([4, 4]); paint.stroke(); paint.setLineDash([]);
     }
 
     const home = project(0, 0, 0);
-    paint.fillStyle = "#172823";
+    paint.fillStyle = "#ffd2b0";
     paint.fillRect(home[0] - 4, home[1] - 4, 8, 8);
-    label(home, "Your home", "#172823", 0, 19);
+    label(home, "Your home", "#ffd2b0", 0, 19);
 
     hitTargets = scene.points.map(({ x, y, z, sale }) => ({ base: project(x, y, 0), tip: project(x, y, z), sale }))
       .sort((a, b) => a.base[1] - b.base[1]);
     for (const point of hitTargets) {
       const active = point.sale === selected;
-      const color = active ? "#345790" : "#22624e";
+      const color = active ? "#f2c46b" : "#8fb0ff";
       if (!flat) line(point.base, point.tip, color, active ? 4 : 2);
       paint.beginPath(); paint.arc(...point.tip, active ? 6 : 4, 0, Math.PI * 2);
       paint.fillStyle = color; paint.fill();

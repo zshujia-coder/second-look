@@ -37,7 +37,16 @@ function result(structuredContent, text, extra = [], hidden) {
 
 async function widgetHtml() {
   const script = await readFile(new URL("../dist/widget.js", import.meta.url), "utf8");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{margin:0;font:15px/1.45 "Albert Sans",system-ui,sans-serif;color:#eef1f6;color-scheme:dark}
+#second-look-confirm{display:grid;gap:8px;max-width:560px;margin-top:12px;padding:16px;border:1px solid rgba(222,230,245,.14);border-radius:16px;background:#0b0d12}
+#second-look-confirm[hidden]{display:none}
+#second-look-confirm label{font:500 12px/1.4 "Red Hat Mono",ui-monospace,monospace;color:#8d96a6}
+#second-look-confirm input{min-height:44px;padding:0 16px;border:1px solid rgba(222,230,245,.24);border-radius:999px;background:#10131a;color:#eef1f6;font:inherit}
+#second-look-confirm button{min-height:44px;border:0;border-radius:999px;background:#eef1f6;color:#050608;font:inherit;font-weight:500;cursor:pointer}
+#second-look-confirm button:disabled{opacity:.5}
+#second-look-status{margin:0;font-size:13px;color:#bcc3cf}
+</style></head><body>
 <main id="second-look-card" aria-live="polite">Loading Second Look…</main>
 <form id="second-look-confirm" hidden>
   <label for="second-look-area">Confirmed alternative living area (sq ft)</label>

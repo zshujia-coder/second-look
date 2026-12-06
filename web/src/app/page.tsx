@@ -379,7 +379,7 @@ export default function Home() {
       </section>
 
       {/* 08: tested */}
-      <section className="chapter proof" id="proof" data-shot="proof" aria-labelledby="pr-h">
+      <section className="chapter band proof" id="proof" data-shot="proof" aria-labelledby="pr-h">
         <div className="wrap reveal">
           <h2 id="pr-h" className="section-title">
             Checked before it checks you

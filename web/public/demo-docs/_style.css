@@ -1,11 +1,19 @@
-body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#141414;background:#fbfcfa;margin:0;padding:32px;max-width:760px}
-.synth{border:3px solid #b42a1b;color:#b42a1b;padding:10px 14px;font-weight:700;margin-bottom:24px}
-h1{font-size:22px;margin:0 0 4px}
+/* Synthetic demo documents: a white sheet on Second Look's night ground, so they read as paper props */
+html{background:#050608;color-scheme:light}
+body{font:15px/1.55 "Albert Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:#141414;background:#fbfcfa;margin:56px auto 64px;padding:40px clamp(20px,5vw,48px);max-width:760px;border-radius:14px;box-shadow:0 40px 120px -20px rgba(0,0,0,.85),0 0 0 1px rgba(222,230,245,.08);position:relative}
+.back{position:absolute;top:-40px;left:4px;font:500 13px/1 ui-monospace,"Red Hat Mono",Menlo,monospace;color:#bcc3cf;text-decoration:none;letter-spacing:.01em}
+.back:hover{color:#eef1f6}
+.back::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#ffd2b0;box-shadow:0 0 8px #ffd2b0;vertical-align:1px}
+.synth{border:2px solid #b42a1b;border-radius:8px;color:#b42a1b;padding:10px 14px;font-weight:700;margin-bottom:24px;background:#fff5f3}
+h1{font-size:24px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
 .meta{color:#4a524e;margin:0 0 20px}
+a{color:#2c4fa8}
 table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-variant-numeric:tabular-nums}
-th,td{border-bottom:1px solid #c9d3cd;text-align:left;padding:6px 8px}
+th,td{border-bottom:1px solid #d6dbe3;text-align:left;padding:8px}
+th{font-weight:600;font-size:13px;color:#4a524e}
 td.n,th.n{text-align:right}
 tfoot td{font-weight:700;border-top:2px solid #141414}
-svg{max-width:100%;height:auto;border:1px solid #c9d3cd;background:#fff}
-.wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:72px;font-weight:800;color:rgba(180,42,27,.08);transform:rotate(-24deg)}
-@media print{body{padding:0}.wm{position:fixed}}
+svg{max-width:100%;height:auto;border:1px solid #d6dbe3;border-radius:8px;background:#fff}
+.wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:72px;font-weight:800;color:rgba(180,42,27,.07);transform:rotate(-24deg)}
+@media (max-width:600px){body{margin:48px 8px 32px;border-radius:10px}table{font-size:13px}}
+@media print{html{background:#fff}body{margin:0;padding:0;box-shadow:none;max-width:none}.back{display:none}.wm{position:fixed}}

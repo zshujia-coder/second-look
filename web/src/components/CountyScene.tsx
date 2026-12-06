@@ -79,6 +79,8 @@ uniform float uFocusAmt;
 uniform float uPulse;
 uniform float uMotion;
 uniform float uEmph;
+uniform float uLift;
+uniform float uGain;
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
@@ -95,7 +97,7 @@ void main() {
   a *= mix(1.0, mix(0.1, 1.15, hi), uEmph);
   s *= mix(1.0, mix(0.75, 1.35, hi), uEmph);
   // the lift: homes the state values above our estimate rise
-  p.y = max(0.0, r - 0.97) * 3.2;
+  p.y = max(0.0, r - 0.97) * 3.2 * uLift;
   // intro: points settle from above, staggered
   float e = clamp(uIntro * 1.7 - aRand * 0.7, 0.0, 1.0);
   e = 1.0 - pow(1.0 - e, 3.0);
@@ -110,6 +112,7 @@ void main() {
   s *= 1.0 + near * 0.5 + ring * 0.8;
   // a slow shimmer so the field reads as alive
   a *= 0.86 + 0.14 * sin(uTime * 1.3 + aRand * 40.0) * uMotion;
+  a *= uGain;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = s * uDpr * clamp(uScale / -mv.z, 1.4, 5.5);
@@ -235,6 +238,8 @@ export default function CountyScene({
       uPulse: { value: 0 },
       uMotion: { value: reduce ? 0 : 1 },
       uEmph: { value: 0 },
+      uLift: { value: 1 },
+      uGain: { value: 1 },
     };
     const wallUniforms = { uAlpha: { value: 0 } };
 
@@ -262,7 +267,7 @@ export default function CountyScene({
       } else if (vw === "plan") {
         goal.tx = center.x;
         goal.tz = center.z + span * 0.02;
-        goal.dist = (span * 1.18) / z;
+        goal.dist = (span * 1.36) / z;
         goal.phi = 0.06;
         goal.theta = 0;
       } else {
@@ -284,7 +289,8 @@ export default function CountyScene({
     const shiftGoal = () => {
       const sh = live.current.shift;
       const tall = vw0 / vh0 < 0.8;
-      if (sh) return { x: tall ? 0 : sh.x, y: tall ? Math.min(sh.y, 0.1) : sh.y };
+      // on a phone the card sits low, so the county rides in the top half of the screen
+      if (sh) return { x: tall ? 0 : sh.x, y: tall ? -0.24 : sh.y };
       if (mode === "hero") return { x: 0, y: tall ? 0.1 : 0.2 };
       return { x: 0, y: 0 };
     };
@@ -404,7 +410,8 @@ export default function CountyScene({
         n.style.opacity = shown ? "" : "0";
       }
       // towns and neighbours: fade out as the camera closes in, so they never crowd a home's sales
-      const far = Math.max(0, Math.min(1, (cur.dist - 3.2) / 5));
+      // on the turning overview the words own the screen: places show in plan and on a result page
+      const far = Math.max(0, Math.min(1, (cur.dist - 3.2) / 5)) * (mode === "hero" && live.current.view === "orbit" ? 0 : 1);
       for (const { n, p, kind } of placeEls) {
         v.copy(p).project(camera);
         const x = (v.x * 0.5 + 0.5) * w;
@@ -512,7 +519,12 @@ export default function CountyScene({
         applyShift();
       }
       uniforms.uEmph.value += (live.current.emph - uniforms.uEmph.value) * (reduce ? 1 : Math.min(1, dt * 3));
-      wallUniforms.uAlpha.value = Math.min(1, uniforms.uIntro.value * 1.4);
+      // close to a home the lift would read as a starfield and the wall as a glare: both ease off
+      const ease = reduce ? 1 : Math.min(1, dt * 2.5);
+      const near = Math.max(0, Math.min(1, (cur.dist - 2.5) / 6));
+      uniforms.uLift.value += ((vw === "plan" ? 0.4 : 0.25 + 0.75 * near) - uniforms.uLift.value) * ease;
+      uniforms.uGain.value += ((vw === "plan" && !live.current.emph ? 0.6 : 1) - uniforms.uGain.value) * ease;
+      wallUniforms.uAlpha.value = Math.min(1, uniforms.uIntro.value * 1.4) * (0.15 + 0.85 * near);
       cur.tx += (goal.tx - cur.tx) * k;
       cur.tz += (goal.tz - cur.tz) * k;
       cur.dist += (goal.dist - cur.dist) * k;

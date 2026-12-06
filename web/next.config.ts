@@ -11,7 +11,10 @@ const nextConfig: NextConfig = {
     "*": ["./public/d/**", "./node_modules/@swc/core*/**", "./node_modules/typescript/**"],
   },
   async redirects() {
-    return [{ source: "/demo-docs", destination: "/demo-docs/index.html", permanent: false }];
+    return [
+      { source: "/demo-docs", destination: "/demo-docs/index.html", permanent: false },
+      { source: "/card", destination: "/card/index.html", permanent: false },
+    ];
   },
   async headers() {
     return [
