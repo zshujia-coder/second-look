@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
 import AddressSearch from "@/components/AddressSearch";
+import { Journey } from "@/components/guide/Guide";
 import Story, { type Shot } from "@/components/Story";
 import ValueLine from "@/components/ValueLine";
 import { GapEquation, RangeCompare } from "@/components/EvidenceMath";
@@ -17,8 +18,8 @@ const EXAMPLES = [
 const LEGEND: [string, string][] = [
   ["var(--high)", "State value well above our estimate"],
   ["var(--look)", "Worth a look"],
-  ["#dbe3f3", "In line"],
-  ["#8fb0ff", "Below our estimate"],
+  ["var(--inline)", "In line"],
+  ["var(--low)", "Below our estimate"],
 ];
 
 const CHAPTERS = [
@@ -85,8 +86,8 @@ export default function Home() {
   const cls = f?.classes;
   const bars = cls
     ? ([
-        ["below", "Below our estimate", cls.below, "#8fb0ff"],
-        ["inline", "In line", cls.inline, "#dbe3f3"],
+        ["below", "Below our estimate", cls.below, "var(--low)"],
+        ["inline", "In line", cls.inline, "var(--inline)"],
         ["look", "Worth a look", cls.look, "var(--look)"],
         ["high", "Well above", cls.high, "var(--high)"],
       ] as const)
@@ -100,13 +101,16 @@ export default function Home() {
     >
       <section className="hero" id="overview" data-shot="overview" aria-labelledby="h">
         <div className="hero-inner">
+          <Journey />
           <h1 id="h">Is the state&rsquo;s value on your home too high?</h1>
           <p className="lede">
             For Prince George&rsquo;s County homeowners. Type your address: Second Look checks the state&rsquo;s value against an independent estimate and
             the real sales around you, then names the official appeal and the date it&rsquo;s due. Free, no account.
           </p>
-          <AddressSearch />
-          <div className="examples" aria-label="Or open a real Prince George's County home">
+          <div data-guide="search">
+            <AddressSearch />
+          </div>
+          <div className="examples" data-guide="example" aria-label="Or open a real Prince George's County home">
             {EXAMPLES.map((e) => (
               <Link key={e.href} href={e.href} className="example">
                 <span className="dot" style={{ background: e.tone }} aria-hidden="true" />

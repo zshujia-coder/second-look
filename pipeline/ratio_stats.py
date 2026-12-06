@@ -103,6 +103,42 @@ def summary(assessed, price):
     }
 
 
+def cluster_groups(clusters):
+    """Row indices of each cluster (clusters = array of labels, any dtype)."""
+    _, inv = np.unique(np.asarray(clusters).astype(str), return_inverse=True)
+    order = np.argsort(inv, kind="stable")
+    cuts = np.flatnonzero(np.diff(inv[order])) + 1
+    return np.split(order, cuts)
+
+
+def cluster_bootstrap(clusters, stat, b=1000, seed=0):
+    """Cluster (block) bootstrap: resample whole clusters with replacement, recompute stat(idx) on the
+    concatenated row indices. stat returns a scalar or a 1-d array; returns draws, shape (b, k).
+    Rows of one cluster (e.g. sales in one census tract) are never split, so within-cluster
+    correlation is kept (Cameron, Gelbach & Miller 2008). Seeded: same seed, same draws."""
+    groups = cluster_groups(clusters)
+    rng = np.random.RandomState(seed)
+    out = []
+    for _ in range(b):
+        pick = rng.randint(0, len(groups), len(groups))
+        out.append(np.atleast_1d(np.asarray(stat(np.concatenate([groups[k] for k in pick])), dtype=float)))
+    return np.vstack(out)
+
+
+def ci95(draws):
+    """Percentile 95% interval of bootstrap draws (columns = statistics)."""
+    d = np.asarray(draws, dtype=float)
+    lo, hi = np.nanpercentile(d, [2.5, 97.5], axis=0)
+    return lo, hi
+
+
+def share_within(r, pct=0.02):
+    """IAAO App. B.4: share of ratios within +-pct of the median."""
+    r = np.asarray(r, dtype=float)
+    med = np.median(r)
+    return float(np.mean(np.abs(r / med - 1) <= pct))
+
+
 IAAO_TARGETS = {
     # Standard on Ratio Studies (2013), Table 1-3 and section 9.2.7:
     "level": [0.90, 1.10],          # median ratio

@@ -250,3 +250,208 @@ def homestead(df):
         "n_code_A": n_a,
         "code_profile": code_profile(df),
     }
+
+
+# --------------------------------------------------------------------------- uncertainty + sales chasing
+BOOT = 1000
+BOOT_SEED = 0
+
+
+def _tracts(df, accts):
+    import decision as DEC
+    ll = df.set_index("acct").loc[accts, ["lat", "lon"]]
+    return DEC.tracts_for(ll["lat"].to_numpy(), ll["lon"].to_numpy())
+
+
+def _stat_vec(a, p):
+    r = a / p
+    med = np.median(r)
+    prb_, _ = RS.prb(a, p)
+    return [med, RS.cod(r), RS.prd(a, p), prb_, RS.share_within(r, 0.02)]
+
+
+STAT_NAMES = ["median_ratio", "cod", "prd", "prb", "share_within_2pct"]
+
+
+def _trimmed(s):
+    r = s["fcv_cur"].to_numpy() / s["adj_price"].to_numpy()
+    return s[RS.iaao_trim(r)].reset_index(drop=True)
+
+
+def ratio_cis(s, tract):
+    """Tract-cluster bootstrap 95% CIs for median ratio, COD, PRD, PRB, share within +-2% (after the 3xIQR trim)."""
+    a, p = s["fcv_cur"].to_numpy(), s["adj_price"].to_numpy()
+    pt = _stat_vec(a, p)
+    d = RS.cluster_bootstrap(tract, lambda i: _stat_vec(a[i], p[i]), BOOT, BOOT_SEED)
+    lo, hi = RS.ci95(d)
+    return {n: {"value": float(pt[k]), "ci95": [float(lo[k]), float(hi[k])]} for k, n in enumerate(STAT_NAMES)}
+
+
+def split_sample(ins, oos, t_ins, t_oos):
+    """IAAO App. B.3 split-sample test with a JOINT tract-cluster bootstrap (a draw resamples tracts and takes
+    both samples' sales from them), so the difference CI respects that the two samples share neighbourhoods."""
+    lab = np.r_[np.zeros(len(ins)), np.ones(len(oos))].astype(bool)
+    a = np.r_[ins["fcv_cur"].to_numpy(), oos["fcv_cur"].to_numpy()]
+    p = np.r_[ins["adj_price"].to_numpy(), oos["adj_price"].to_numpy()]
+    tr = np.r_[t_ins, t_oos]
+
+    def st(i):
+        i0, i1 = i[~lab[i]], i[lab[i]]
+        x, y = _stat_vec(a[i0], p[i0]), _stat_vec(a[i1], p[i1])
+        return x + y + [y[k] - x[k] for k in range(len(x))]
+    pt = st(np.arange(len(a)))
+    d = RS.cluster_bootstrap(tr, st, BOOT, BOOT_SEED)
+    lo, hi = RS.ci95(d)
+    n = len(STAT_NAMES)
+    blk = lambda off: {nm: {"value": float(pt[off + k]), "ci95": [float(lo[off + k]), float(hi[off + k])]}
+                       for k, nm in enumerate(STAT_NAMES)}
+    return {"before_valuation": blk(0), "after_valuation": blk(n), "after_minus_before": blk(2 * n),
+            "n_before": int(len(ins)), "n_after": int(len(oos))}
+
+
+B4_CRITICAL = {"source": "IAAO Standard on Ratio Studies (2026), App. B.4, Table B.4.1", "min_cod_4pct": 0.32,
+               "min_cod_5pct": 0.26, "min_cod_6pct": 0.22, "min_cod_8pct": 0.16,
+               "rule": ("sales chasing (or a similar distortive procedure) is very likely if the share of ratios within "
+                        "+-2% of the median equals or exceeds the critical share for the minimum achievable COD")}
+
+
+def _vchange_groups(df, sales, cd, vd):
+    """Parcels of one reassessment group with a usable value change base -> current, labelled
+    'sold_before' (arm's-length sale in the 12 months before the valuation date: the assessor could see it),
+    'sold_after' (arm's-length sale on/after the valuation date: it could not) and 'unsold' (no transfer of
+    any kind since 2 years before the base date)."""
+    vd = pd.Timestamp(vd)
+    g = df[(df["cur_date"] == cd) & df["lu"].isin(RES_LU) & (df["fcv_base"] > 0) & (df["fcv_cur"] > 0)].copy()
+    # IAAO B.1: drop parcels with a likely physical change: new construction since the base cycle
+    base_year = pd.to_numeric(g["base_date"].astype(str).str[:4], errors="coerce")
+    g = g[~(g["year_built"] >= base_year.fillna(vd.year - 3) - 1)]
+    g["dlog"] = np.log(g["fcv_cur"] / g["fcv_base"])
+    sb = sales[(sales["date"] >= vd - pd.DateOffset(years=1)) & (sales["date"] < vd)]
+    sa = sales[sales["date"] >= vd]
+    g["group"] = "other"
+    last = g[["s1_date_dt", "s2_date_dt", "s3_date_dt"]].max(axis=1)
+    horizon = vd - pd.DateOffset(years=5)
+    g.loc[last.isna() | (last < horizon), "group"] = "unsold"
+    g.loc[g["acct"].isin(sa["acct"]), "group"] = "sold_after"
+    g.loc[g["acct"].isin(sb["acct"]), "group"] = "sold_before"     # wins if both
+    # the sale price moved to the valuation date, for the slope test
+    return g[g["group"] != "other"].copy()
+
+
+def value_change_test(df, sales, logq_fn, cd, vd):
+    """IAAO App. B.1 comparison of value changes, sold vs unsold, with the placebo the Standard does not
+    spell out but that makes it sharp: parcels that sold AFTER the valuation date (selected into sale the
+    same way, but the assessor could not see their price). Chasing => sold_before changes more than
+    sold_after. Location is held fixed by comparing each sold parcel with the median change of UNSOLD
+    parcels in its own census tract. CIs: tract-cluster bootstrap. Also: the slope of the value change on
+    the 'sale surprise' log(adjusted price / base value), before vs after."""
+    g = _vchange_groups(df, sales, cd, vd)
+    g["tract"] = _tracts(df, g["acct"])
+    um = g[g["group"] == "unsold"].groupby("tract")["dlog"].median()
+    g["rel"] = g["dlog"] - g["tract"].map(um)
+    s = sales.merge(g[["acct", "group", "fcv_base"]], on="acct")
+    s = s[((s["group"] == "sold_before") & (s["date"] < vd) & (s["date"] >= pd.Timestamp(vd) - pd.DateOffset(years=1)))
+          | ((s["group"] == "sold_after") & (s["date"] >= vd))]
+    s = s.sort_values("date").groupby("acct").tail(1)
+    s["adj"] = np.log(s["price"]) + logq_fn(pd.Series([pd.Timestamp(vd)] * len(s))) - logq_fn(s["date"])
+    gs = g.merge(s[["acct", "adj"]], on="acct", how="left")
+    gs["surprise"] = gs["adj"] - np.log(gs["fcv_base"])
+    G = gs["group"].to_numpy()
+    D_ = gs["dlog"].to_numpy()
+    R_ = gs["rel"].to_numpy()
+    U_ = gs["surprise"].to_numpy()
+
+    def slope(m):
+        x, y = U_[m], D_[m]
+        ok = np.isfinite(x) & np.isfinite(y)
+        x, y = x[ok], y[ok]
+        if len(x) < 30:
+            return np.nan
+        return float(np.polyfit(x, y, 1)[0])
+
+    def st(i):
+        gi = G[i]
+        out = []
+        for k in ("sold_before", "sold_after", "unsold"):
+            out.append(np.median(D_[i][gi == k]))
+        for k in ("sold_before", "sold_after"):
+            r = R_[i][gi == k]
+            out.append(np.nanmedian(r))
+        out.append(out[3] - out[4])
+        sb, sa = slope(i[gi == "sold_before"]), slope(i[gi == "sold_after"])
+        out += [sb, sa, sb - sa]
+        return out
+    pt = st(np.arange(len(gs)))
+    d = RS.cluster_bootstrap(gs["tract"].to_numpy(), st, BOOT, BOOT_SEED)
+    lo, hi = RS.ci95(d)
+    names = ["median_change_sold_before", "median_change_sold_after", "median_change_unsold",
+             "median_vs_tract_unsold_sold_before", "median_vs_tract_unsold_sold_after", "chasing_gap",
+             "slope_on_sale_surprise_before", "slope_on_sale_surprise_after", "slope_gap"]
+    stats = {n: {"value_log": float(pt[k]), "ci95_log": [float(lo[k]), float(hi[k])],
+                 "value_pct": float(100 * (np.exp(pt[k]) - 1)) if "slope" not in n else None}
+             for k, n in enumerate(names)}
+    from scipy.stats import mannwhitneyu
+    mw = mannwhitneyu(D_[G == "sold_before"], D_[G == "unsold"], alternative="two-sided")
+    sold_pct = 100 * (np.exp(pt[0]) - 1)
+    tol = 5.0 if sold_pct >= 5 else 3.0
+    gap_pct = 100 * (np.exp(pt[0]) - np.exp(pt[2]))
+    return {"group_date_assessed": cd, "valuation_date": vd,
+            "n": {k: int((G == k).sum()) for k in ("sold_before", "sold_after", "unsold")},
+            "stats": stats,
+            "iaao_b1": {"sold_minus_unsold_median_change_pp": float(gap_pct), "tolerance_pp": tol,
+                        "exceeds_tolerance": bool(abs(gap_pct) > tol),
+                        "mann_whitney_p_naive": float(mw.pvalue),
+                        "note": ("IAAO B.1: a statistically significant sold-unsold difference above 5 pp (3 pp when "
+                                 "sold changes are under 5%) likely indicates sales chasing. The naive Mann-Whitney p "
+                                 "ignores clustering; the tract-bootstrap CIs above do not.")},
+            "definitions": {"change": "log(current full cash value / base-cycle full cash value)",
+                            "sold_before": "arm's-length sale in the 12 months before the valuation date",
+                            "sold_after": "arm's-length sale on/after the valuation date (assessor could not see it)",
+                            "unsold": "no transfer of any kind in the 5 years before the valuation date or after",
+                            "excluded": "new construction since the base cycle (IAAO B.1 physical-change rule)",
+                            "chasing_gap": ("(sold_before - its tract's unsold median) - (sold_after - its tract's "
+                                            "unsold median): extra change of parcels whose price the assessor could "
+                                            "see, location held fixed"),
+                            "slope": ("OLS slope of the value change on log(sale price at the valuation date / base "
+                                      "value): how much of a sale's surprise ends up in the new value")}}
+
+
+def sales_chasing_and_equity(df, sales, logq_fn):
+    """Everything the ratio study needs CIs for, plus the IAAO App. B sales-chasing battery, by group."""
+    s = time_adjusted_ratio_frame(df, sales, logq_fn)
+    out = {"split_sample": {}, "value_change": {}, "concentration_b4": B4_CRITICAL, "ratio_cis": {},
+           "vertical": {}}
+    for cd, vd in GROUP_VD.items():
+        g = s[s["cur_date"] == cd]
+        ins = _trimmed(g[(g["date"] >= pd.Timestamp(vd) - pd.DateOffset(years=1)) & (g["date"] < vd)])
+        oos = _trimmed(g[g["date"] >= vd])
+        t_i, t_o = _tracts(df, ins["acct"]), _tracts(df, oos["acct"])
+        out["split_sample"][cd] = split_sample(ins, oos, t_i, t_o)
+        out["split_sample"][cd]["valuation_date"] = vd
+        out["value_change"][cd] = value_change_test(df, sales, logq_fn, cd, vd)
+        # vertical equity, out of sample: PRD/PRB CIs + ratio by proxy decile with CIs
+        a, p = oos["fcv_cur"].to_numpy(), oos["adj_price"].to_numpy()
+        r = a / p
+        proxy = 0.5 * p + 0.5 * a / np.median(r)
+        dq = pd.qcut(proxy, 10, labels=False)
+
+        def st(i):
+            rr, dd = r[i], dq[i]
+            return [np.median(rr[dd == k]) if (dd == k).any() else np.nan for k in range(10)]
+        dd = RS.cluster_bootstrap(t_o, st, BOOT, BOOT_SEED)
+        lo, hi = RS.ci95(dd)
+        out["vertical"][cd] = {
+            "valuation_date": vd, "n": int(len(oos)),
+            "by_proxy_decile": [{"decile": k + 1, "proxy_lo": float(proxy[dq == k].min()),
+                                 "proxy_hi": float(proxy[dq == k].max()),
+                                 "median_price": float(np.median(p[dq == k])),
+                                 "median_ratio": float(np.median(r[dq == k])), "ci95": [float(lo[k]), float(hi[k])],
+                                 "n": int((dq == k).sum())} for k in range(10)],
+            "prd": out["split_sample"][cd]["after_valuation"]["prd"],
+            "prb": out["split_sample"][cd]["after_valuation"]["prb"],
+            "note": ("deciles of IAAO's market-value proxy 0.5*price + 0.5*value/median ratio (App. E.3), sales after "
+                     "the valuation date; descriptive")}
+    out["method"] = ("all CIs: census-tract cluster bootstrap, %d draws, seed %d, percentile 95%%; ratios as in the "
+                     "ratio study (3xIQR trim per sample); 'before' = sales in the 12 months before the valuation date "
+                     "(the assessor could use them), 'after' = sales on/after it" % (BOOT, BOOT_SEED))
+    return out

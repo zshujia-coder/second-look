@@ -88,10 +88,10 @@ void main() {
   float r = aRatio;
   // flags: 0.9, 0.985112, 1.072508 (the published thresholds)
   vec3 c; float a; float s;
-  if (r > 1.072508) { c = vec3(1.0, 0.478, 0.27); a = 0.9; s = 1.6; }
-  else if (r > 0.985112) { c = vec3(0.95, 0.77, 0.42); a = 0.5; s = 1.15; }
-  else if (r >= 0.9) { c = vec3(0.86, 0.9, 0.97); a = 0.3; s = 0.9; }
-  else { c = vec3(0.56, 0.69, 1.0); a = 0.3; s = 0.85; }
+  if (r > 1.072508) { c = vec3(1.0, 0.416, 0.239); a = 0.9; s = 1.6; }
+  else if (r > 0.985112) { c = vec3(1.0, 0.773, 0.239); a = 0.5; s = 1.15; }
+  else if (r >= 0.9) { c = vec3(0.867, 0.882, 0.969); a = 0.3; s = 0.9; }
+  else { c = vec3(0.474, 0.635, 1.0); a = 0.3; s = 0.85; }
   // emphasis: only the homes well above our estimate stay lit
   float hi = step(1.072508, r);
   a *= mix(1.0, mix(0.1, 1.15, hi), uEmph);
@@ -107,7 +107,7 @@ void main() {
   float d = distance(p.xz, uFocus.xz);
   float near = smoothstep(1.1, 0.0, d) * uFocusAmt;
   float ring = exp(-pow((d - uPulse) / 0.05, 2.0)) * uFocusAmt * (1.0 - uPulse / 1.6);
-  c = mix(c, vec3(1.0, 0.93, 0.84), near * 0.35 + ring * 0.6);
+  c = mix(c, vec3(1.0, 0.886, 0.769), near * 0.35 + ring * 0.6);
   a = min(1.0, a + near * 0.25 + ring * 0.5);
   s *= 1.0 + near * 0.5 + ring * 0.8;
   // a slow shimmer so the field reads as alive
@@ -144,7 +144,7 @@ uniform float uAlpha;
 varying float vT;
 void main() {
   float a = pow(1.0 - vT, 2.2) * 0.42 * uAlpha;
-  gl_FragColor = vec4(vec3(0.56, 0.69, 1.0), a);
+  gl_FragColor = vec4(vec3(0.373, 0.941, 0.824), a);
 }`;
 
 const NEIGHBOURS: { name: string; lat: number; lon: number; kind: "city" | "county" | "water" }[] = [
@@ -440,7 +440,7 @@ export default function CountyScene({
     // a beacon over the focused home: a thin vertical light
     const beaconGeo = new BufferGeometry();
     beaconGeo.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 0, 0.3, 0], 3));
-    const beacon = new LineSegments(beaconGeo, new LineBasicMaterial({ color: new Color("#ffd2b0"), transparent: true, opacity: 0, blending: AdditiveBlending }));
+    const beacon = new LineSegments(beaconGeo, new LineBasicMaterial({ color: new Color("#ffe2c4"), transparent: true, opacity: 0, blending: AdditiveBlending }));
     scene.add(beacon);
 
     // sale prices as heights: stems, a plane at the state's value, one linear scale from zero
@@ -475,18 +475,18 @@ export default function CountyScene({
       }
       const sg = new BufferGeometry();
       sg.setAttribute("position", new Float32BufferAttribute(segs, 3));
-      stemGroup.add(new LineSegments(sg, new LineBasicMaterial({ color: new Color("#eef1f6"), transparent: true, opacity: 0.85 })));
+      stemGroup.add(new LineSegments(sg, new LineBasicMaterial({ color: new Color("#f5f4fc"), transparent: true, opacity: 0.85 })));
       const ph = (st.state / top) * STEM_MAX;
       const r = reach * 1.25;
       const plane = new Mesh(
         new ShapeGeometry(new Shape().moveTo(-r, -r).lineTo(r, -r).lineTo(r, r).lineTo(-r, r)).rotateX(Math.PI / 2),
-        new MeshBasicMaterial({ color: new Color("#ff7a45"), transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false }),
+        new MeshBasicMaterial({ color: new Color("#ff6a3d"), transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false }),
       );
       plane.position.set(home.x, ph, home.z);
       stemGroup.add(plane);
       const eg = new BufferGeometry();
       eg.setAttribute("position", new Float32BufferAttribute([-r, 0, -r, r, 0, -r, r, 0, r, -r, 0, r], 3));
-      const edge = new LineLoop(eg, new LineBasicMaterial({ color: new Color("#ff9a6e"), transparent: true, opacity: 0.8 }));
+      const edge = new LineLoop(eg, new LineBasicMaterial({ color: new Color("#ff8f6a"), transparent: true, opacity: 0.8 }));
       edge.position.set(home.x, ph, home.z);
       stemGroup.add(edge);
       planeAt = new Vector3(home.x + r, ph, home.z + r);
@@ -624,7 +624,7 @@ export default function CountyScene({
           ring.forEach((p, i) => (i ? shape.lineTo(p.x, p.z) : shape.moveTo(p.x, p.z)));
           const land = new Mesh(
             new ShapeGeometry(shape).rotateX(Math.PI / 2),
-            new MeshBasicMaterial({ color: new Color("#0c111c"), transparent: true, opacity: 0.92, side: DoubleSide, depthWrite: false }),
+            new MeshBasicMaterial({ color: new Color("#0d1026"), transparent: true, opacity: 0.92, side: DoubleSide, depthWrite: false }),
           );
           land.position.y = -0.02;
           land.renderOrder = -2;
@@ -646,7 +646,7 @@ export default function CountyScene({
           scene.add(wall);
           const rg = new BufferGeometry();
           rg.setAttribute("position", new Float32BufferAttribute(ring.flatMap((p) => [p.x, -0.015, p.z]), 3));
-          const rim = new LineLoop(rg, new LineBasicMaterial({ color: new Color("#b9ccff"), transparent: true, opacity: 0.6, blending: AdditiveBlending }));
+          const rim = new LineLoop(rg, new LineBasicMaterial({ color: new Color("#a9fbe9"), transparent: true, opacity: 0.6, blending: AdditiveBlending }));
           scene.add(rim);
           // a faint survey grid far below, so the county reads as an object over a map table
           const gs: number[] = [];
@@ -655,7 +655,7 @@ export default function CountyScene({
           for (let q = -ext; q <= ext + 1e-6; q += 1) gs.push(q, G, -ext, q, G, ext, -ext, G, q, ext, G, q);
           const gg = new BufferGeometry();
           gg.setAttribute("position", new Float32BufferAttribute(gs, 3));
-          scene.add(new LineSegments(gg, new LineBasicMaterial({ color: new Color("#8fb0ff"), transparent: true, opacity: 0.045 })));
+          scene.add(new LineSegments(gg, new LineBasicMaterial({ color: new Color("#5ff0d2"), transparent: true, opacity: 0.045 })));
           // labels: the postal towns on the land, neighbours beyond the rim
           const box = tags.current;
           if (box) {
@@ -692,7 +692,7 @@ export default function CountyScene({
           }
           const lg = new BufferGeometry();
           lg.setAttribute("position", new Float32BufferAttribute(segs, 3));
-          scene.add(new LineSegments(lg, new LineBasicMaterial({ color: new Color("#8fb0ff"), transparent: true, opacity: 0.11, blending: AdditiveBlending })));
+          scene.add(new LineSegments(lg, new LineBasicMaterial({ color: new Color("#5ff0d2"), transparent: true, opacity: 0.11, blending: AdditiveBlending })));
         }
 
         // start the camera high over the county, then settle (and on a result page, fly on to the home)

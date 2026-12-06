@@ -4,23 +4,24 @@ description: The county at night. Every modeled home is a point of light; the in
 replaces: "Drop-out ink form (paper, drop-out green, ultramarine), retired 2026-12-05 at the user's request"
 inspiration: "Design principles of Google Research's Language Explorer (dark ground, particle body as the page, fly-to detail panel, bento stat cells, mono micro-labels). No Google branding or assets are used."
 colors:
-  night: "#050608"
-  night-2: "#08090d"
-  panel: "#0b0d12"
-  panel-2: "#10131a"
-  panel-3: "#161a23"
-  line: "rgba(222,230,245,0.10)"
-  line-2: "rgba(222,230,245,0.20)"
-  fg: "#eef1f6"
-  fg-2: "#bcc3cf"
-  fg-3: "#8d96a6"
-  axis: "#a9b5ca"
-  band: "rgba(143,176,255,0.14)"
-  periwinkle: "#8fb0ff"
-  periwinkle-2: "#b9ccff"
-  ember: "#ff7a45"
-  gold: "#f2c46b"
-  beacon: "#ffd2b0"
+  night: "#060716"
+  night-2: "#090b1e"
+  panel: "#0d1026"
+  panel-2: "#131733"
+  panel-3: "#1b2042"
+  line: "rgba(196,204,255,0.11)"
+  line-2: "rgba(196,204,255,0.22)"
+  fg: "#f5f4fc"
+  fg-2: "#c8cbe2"
+  fg-3: "#959cbf"
+  axis: "#aab3d6"
+  band: "rgba(95,240,210,0.12)"
+  aqua: "#5ff0d2"  # action/link/focus (was periwinkle)
+  azure: "#79a2ff"  # data: below our estimate
+  aqua-2: "#a9fbe9"
+  ember: "#ff6a3d"
+  amber: "#ffc53d"
+  beacon: "#ffe2c4"
 typography:
   display:
     fontFamily: "Albert Sans (next/font, self-hosted)"
@@ -48,6 +49,8 @@ radii:
 ---
 
 # Second Look design system: the county at night
+
+> **Palette "Aurora" (2026-12-05 merge):** indigo night ground, one aqua action colour, an ember/amber/white/azure data ramp (orange-vs-blue, colour-blind-safe, every text pairing WCAG AA, lowest fg-3 on panel-3 = 5.85:1). Where the prose below says periwinkle, read aqua for actions and azure for below-estimate points. The guide (journey tracker, opt-in tour, glossary terms) lives in `web/src/components/guide/`.
 
 ## Thesis
 The county is the interface. A WebGL scene shows ~150,000 sampled modeled homes in Prince George's County as points of light on a dark slab of land: its rim is traced from where the homes stand (build-data writes `public/d/outline.json`; it is said on the page to be no legal boundary), a periwinkle wall fades beneath it, a faint survey grid lies far below, and towns, DC, Virginia and the neighbouring counties are labelled. Height and warmth both encode one fact: how far the state's value sits above Second Look's estimate. Searching a home flies the camera to it; its lettered sales sit on the field and can stand as price stems against an ember plane at the state's value.

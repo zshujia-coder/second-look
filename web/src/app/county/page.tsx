@@ -17,8 +17,8 @@ function readPublic<T>(f: string): T {
 
 // sequential ramps on the night ground, each one hue ordered dim to bright: ember for "looks high",
 // periwinkle for Homestead (brighter = more)
-const RAMP_HIGH = ["#2a1a14", "#4d2618", "#7a341b", "#ad461f", "#e05f2a", "#ff8a55"];
-const RAMP_HS = ["#161c2b", "#1f2b4a", "#2c3f6d", "#3f5a96", "#5d7fc4", "#8fb0ff"];
+const RAMP_HIGH = ["#22142a", "#47202e", "#7a2f2c", "#b4432b", "#e8582f", "#ff7a4d"];
+const RAMP_HS = ["#131833", "#1b2752", "#263c7a", "#3657a8", "#557dd8", "#79a2ff"];
 // ZIPs whose shares rest on too few homes, or whose "homes" are mostly land (very low median value)
 const THIN_N = 500;
 const THIN_MEDIAN = 50000;

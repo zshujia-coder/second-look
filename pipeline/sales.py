@@ -7,6 +7,12 @@ Sales filters (documented in REPORT.md):
   F3  consideration >= $50,000 (below this, almost all are nominal or partial-interest deeds)
   F4  structure exists at sale: year built <= sale year
   F5  one sale per (account, transfer date): duplicates across sales segments are dropped
+  F6  not part of a multi-parcel (bulk) transfer: SDAT records a builder's or investor's portfolio deed as
+      one consideration repeated on every parcel (e.g. 250 townhouses in one 20772 subdivision, each
+      "sold" for $8,500,000 on 2025-11-24), still coded (1) arm's-length. A sale is dropped when the
+      same (transfer date, consideration) appears on another account in the same SDAT subdivision,
+      or on 3+ accounts in the same ZIP. IAAO's Standard on Ratio Studies excludes multi-parcel sales
+      unless the price can be allocated; here it cannot.
 Sales come from sales segments 1 and 2 (the two most recent transfers). Segment 3 is not used.
 
 Repeat-sales index: Bailey-Muth-Nourse (1963) OLS on log price relatives, quarterly, using
@@ -26,7 +32,24 @@ PRICE_FLOOR = 50000
 INDEX_START = pd.Timestamp("2015-01-01")
 
 
-def extract_sales(df):
+def bulk_keys(df):
+    """(acct, date) of every residential transfer that is part of a multi-parcel deed (rule F6), read over
+    sales segments 1-3 so a bulk deed is recognised even where some of its parcels have resold since."""
+    r = df[df["lu"].isin(RES_LU)]
+    rows = []
+    for seg in ["s1", "s2", "s3"]:
+        d = pd.DataFrame({"acct": r["acct"], "date": r[seg + "_date_dt"], "price": r[seg + "_price"],
+                          "zip": r["zip5"], "sub": r["district"].astype(str) + ":" + r["subdiv"].fillna("0000")})
+        rows.append(d[d["date"].notna() & (d["price"] > 0)])
+    t = pd.concat(rows).drop_duplicates(["acct", "date"])
+    t.loc[t["sub"].str.endswith(":0000"), "sub"] = None
+    n_sub = t.groupby(["date", "price", "sub"])["acct"].transform("nunique")
+    n_zip = t.groupby(["date", "price", "zip"])["acct"].transform("nunique")
+    bulk = (t["sub"].notna() & (n_sub >= 2)) | (n_zip >= 3)
+    return set(zip(t.loc[bulk, "acct"], t.loc[bulk, "date"]))
+
+
+def extract_sales(df, drop_bulk=False):
     r = df[df["lu"].isin(RES_LU)]
     out = []
     for seg in ["s1", "s2"]:
@@ -46,10 +69,13 @@ def extract_sales(df):
     s = s[~(s["year_built"] > s["date"].dt.year)]
     s = s.sort_values(["acct", "date", "seg"]).drop_duplicates(["acct", "date"], keep="first")
     s["assess_at_sale"] = s["assess_at_sale"].where(s["assess_at_sale"] > 0)
+    if drop_bulk:
+        bk = bulk_keys(df)
+        s = s[[k not in bk for k in zip(s["acct"], s["date"])]]
     return s.drop(columns=["year_built"]).reset_index(drop=True)
 
 
-def repeat_pairs(df):
+def repeat_pairs(df, drop_bulk=False):
     r = df[df["lu"].isin(RES_LU)]
     ok = (r["s1_conv"].fillna("").str.contains(ARMS_IMPROVED) &
           r["s2_conv"].fillna("").str.contains(ARMS_IMPROVED) &
@@ -58,6 +84,9 @@ def repeat_pairs(df):
                       "d1": r.loc[ok, "s1_date_dt"], "p1": r.loc[ok, "s1_price"]}).dropna()
     days = (p["d1"] - p["d0"]).dt.days
     p = p[(days >= 180) & (p["d0"] >= INDEX_START)]
+    if drop_bulk:
+        bk = bulk_keys(df)
+        p = p[[(a, x) not in bk and (a, y) not in bk for a, x, y in zip(p["acct"], p["d0"], p["d1"])]]
     ann = np.log(p["p1"] / p["p0"]) / ((p["d1"] - p["d0"]).dt.days / 365.25)
     return p[ann.abs() <= 0.40].reset_index(drop=True)
 

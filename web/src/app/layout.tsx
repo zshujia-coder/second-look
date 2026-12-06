@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Albert_Sans, Red_Hat_Mono } from "next/font/google";
 import Link from "next/link";
 import Nav from "@/components/Nav";
+import { GuideLayer } from "@/components/guide/Guide";
 import "./globals.css";
 
 const albert = Albert_Sans({ subsets: ["latin"], variable: "--font-albert", display: "swap" });
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   description:
     "Enter an address. See the state's value next to an independent estimate and real nearby sales, the official appeal route and its deadline, and test a fact the record may have wrong.",
 };
-export const viewport: Viewport = { themeColor: "#050608", colorScheme: "dark", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#060716", colorScheme: "dark", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <main id="main">{children}</main>
+        <GuideLayer />
         <footer className="footer">
           <div className="wrap">
             <p>

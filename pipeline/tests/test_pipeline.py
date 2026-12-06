@@ -181,3 +181,34 @@ def test_no_grantor_name_appears_as_a_value():
     places = set(d["p_city"].dropna()) | set(load.street_label(d)) | set(load.address_line(d))
     hits = {h for h in vals & names if not re.search(r"\d", h) and h not in places}
     assert not hits, sorted(hits)[:10]
+
+
+# ---------------- decision layer (decision.py) + bootstrap helpers ----------------
+def test_residual_cdf_midrank_and_shortfall():
+    import decision as DEC
+    c = DEC.ResidualCDF([-0.2, -0.1, 0.0, 0.1, 0.2])
+    # k = #{r < 0.05} = 3 -> (3 + 0.5) / 6
+    assert c.p_less(0.05) == pytest.approx(3.5 / 6)
+    assert 0 < c.p_less(-9) < c.p_less(9) < 1
+    # E[(e^s - e^R)+] at s = 0: mean over r < 0 of (1 - e^r)
+    assert c.exp_shortfall(0.0) == pytest.approx(((1 - np.exp(-0.2)) + (1 - np.exp(-0.1))) / 5)
+
+
+def test_flag2_threshold_is_fixed_and_flag1_uses_only_given_data():
+    import decision as DEC
+    rng = np.random.RandomState(1)
+    p = rng.uniform(size=2000)
+    y = rng.uniform(size=2000) < p
+    t1, t2, _ = DEC.choose_thresholds(p, y, DEC.GRID)
+    assert t2 == 0.5 and t1 <= t2
+    # same inputs -> same thresholds; the function takes no test data at all
+    assert DEC.choose_thresholds(p, y, DEC.GRID)[:2] == (t1, t2)
+
+
+def test_cluster_bootstrap_reproducible_and_keeps_clusters():
+    x = np.arange(20, dtype=float)
+    cl = np.repeat(np.arange(5), 4)
+    a = RS.cluster_bootstrap(cl, lambda i: [x[i].mean(), len(i)], b=50, seed=3)
+    b = RS.cluster_bootstrap(cl, lambda i: [x[i].mean(), len(i)], b=50, seed=3)
+    assert np.array_equal(a, b)
+    assert set(a[:, 1]) == {20.0}          # 5 clusters of 4 resampled -> always 20 rows

@@ -1,4 +1,6 @@
 "use client";
+import { Journey } from "@/components/guide/Guide";
+import { Term } from "@/components/guide/Term";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { compCheck } from "@/lib/comps";
@@ -191,6 +193,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
         />
       </div>
       <div className="result-body">
+      <Journey />
       <section className="subject panel" aria-labelledby="addr">
         <nav className="crumbs ink" aria-label="Breadcrumb">
           <Link href="/">Check another home</Link>
@@ -245,6 +248,9 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {/* A. the value */}
       <section className="part panel" aria-labelledby="pa">
         <PartHead letter="A" id="pa" title="The state's value, checked" aside={<>Data pulled Dec 5, 2026</>} />
+        <p className="terms-row">
+          Words on this page: <Term k="state-value" /> <Term k="estimate" /> <Term k="range" /> <Term k="valuation-date" />
+        </p>
         {v ? (
           <>
             <div className="verdict">
@@ -328,6 +334,9 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {/* B. next step */}
       <section className="part panel" aria-labelledby="pb">
         <PartHead letter="B" id="pb" title="Your next official step" aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined} />
+        <p className="terms-row">
+          Words: <Term k="notice-appeal" /> <Term k="petition" /> <Term k="homestead" />
+        </p>
         {needsDate && askBlock}
         {primary && <Deadline step={primary} />}
         {routes.conflicts.map((c) => (
@@ -379,6 +388,9 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {ev.comps.length > 0 && v && (
         <section className="part panel" aria-labelledby="pc">
           <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
+          <p className="terms-row">
+            Words: <Term k="comps" />
+          </p>
           <div className="comps-grid">
             <div className="table-wrap" tabIndex={0} role="region" aria-label="Nearby sales table (scrolls sideways on narrow screens)">
               <table className="sales">
