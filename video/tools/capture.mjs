@@ -181,7 +181,7 @@ if (!only || only === 'main') await record(browser, 'main', {
   // Shrub's site (the final base, 2026-12-05): search combobox → result sections #pa value · #pc sales · #pd test a fact (#sqft + "Re-run the estimate") · #pb next official step
   film_t0: B.search.start - 0.8,
   prepare: async (page) => {
-    await page.goto(`${BASE}/?tour=0`, {waitUntil: 'networkidle'});
+    await page.goto(`${BASE}/?guide=1`, {waitUntil: 'networkidle'});
     const input = page.getByRole('combobox').first();
     await input.waitFor({state: 'visible', timeout: 20000});
     await input.evaluate((el) => el.scrollIntoView({block: 'center'}));
