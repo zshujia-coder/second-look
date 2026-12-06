@@ -16,7 +16,11 @@ the site comes from a file this repo downloads from the State of Maryland. None 
 
 Built for the UMD × Startup Shell Hackathon (OpenAI Student Collective), December 2026. Track: **AI for Social Good**.
 
-**Live site:** https://web-pi-plum-12.vercel.app · **ChatGPT plugin (MCP):** https://second-look-chatgpt.vercel.app/mcp
+**Live site:** https://web-pi-plum-12.vercel.app
+
+**ChatGPT plugin:** add `https://second-look-chatgpt.vercel.app/mcp` in ChatGPT (Settings → Apps & Connectors → Advanced →
+Developer mode → create a connector, no authentication), then type `@Second Look` in a chat. It's a server address for
+ChatGPT, not a web page, so opening it in a browser shows a protocol error.
 
 ---
 
