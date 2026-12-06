@@ -11,21 +11,21 @@
    "pre": 0.0,
    "post": 0.25,
    "min": 6.2,
-   "text": "This is Prince George's County, Maryland. Every home here gets a value from the state, and that value sets your tax bill."
+   "text": "This is Prince George's County. Every home gets a value from the state, and that value sets the tax bill."
   },
   {
    "id": "question",
    "pre": 0.1,
    "post": 0.35,
    "min": 3.2,
-   "text": "But what if the state got yours wrong? Would you even know?"
+   "text": "This year, one in three homes sold for less than the state said they were worth."
   },
   {
    "id": "stakes",
    "pre": 0.1,
    "post": 0.35,
    "min": 5.0,
-   "text": "Most people never check. The appeal is free, but the proof is buried in sales records nobody reads."
+   "text": "You can appeal for free, but the proof is buried in sales records."
   },
   {
    "id": "reveal",
@@ -39,49 +39,49 @@
    "pre": 0.1,
    "post": 0.3,
    "min": 5.5,
-   "text": "Type your address. You get the state's value next to our model's estimate, with an honest range."
+   "text": "Type your address. You get the state's value, our estimate, and an honest range."
   },
   {
    "id": "comps",
    "pre": 0.1,
    "post": 0.3,
    "min": 5.5,
-   "text": "Below it, the real sales behind the estimate. And if the state's record has a fact wrong, like your living area, change it and re-run the model."
+   "text": "Below it, the real sales behind it. If the record's wrong, fix your square footage and re-run the model."
   },
   {
    "id": "appeal",
    "pre": 0.1,
    "post": 0.35,
    "min": 4.5,
-   "text": "Then it walks you through the free appeal. For most homes, the deadline is January fourth."
+   "text": "Then it names your appeal and your deadline. For most homes, January fourth."
   },
   {
    "id": "homestead",
    "pre": 0.15,
    "post": 0.35,
    "min": 5.0,
-   "text": "It also checks the homestead credit. Thirty-nine percent of owner-occupied homes have no application on file."
+   "text": "It checks the homestead credit too. Thirty-nine percent of owner-occupied homes have no application on file."
   },
   {
    "id": "model",
    "pre": 0.15,
    "post": 0.4,
    "min": 7.0,
-   "text": "Under the hood, a gradient-boosted model learned from thirty-three thousand real sales, and every estimate gets an eighty percent range."
+   "text": "Underneath, a gradient-boosted model trained on thirty-three thousand sales. It never sees the state's number."
   },
   {
    "id": "replicate",
    "pre": 0.15,
    "post": 0.35,
    "min": 5.5,
-   "text": "Why trust it? First, we rebuilt the state's own published total from raw records, to within half a percent."
+   "text": "Why trust it? We rebuilt the state's own published total from raw records, to within half a percent."
   },
   {
    "id": "backtest",
    "pre": 0.1,
    "post": 0.4,
    "min": 7.5,
-   "text": "Then we tested it on sixty-two hundred sales it never saw. It lands within ten percent two times in three. The state's value, just over half."
+   "text": "On sixty-two hundred sales it never saw, it lands within ten percent two times in three. The state, just over half."
   },
   {
    "id": "flag",
@@ -95,14 +95,14 @@
    "pre": 0.1,
    "post": 0.45,
    "min": 7.0,
-   "text": "And the state's accuracy score looks almost too good, but only on sales it already saw. On later sales, its error more than doubles."
+   "text": "The state's accuracy looks almost too good on homes that just sold. On later sales, its error more than doubles."
   },
   {
    "id": "openai",
    "pre": 0.2,
    "post": 0.3,
    "min": 4.5,
-   "text": "We used OpenAI's tools wherever the work had to be checked. ChatGPT built the part Shrub picks.",
+   "text": "We used Codex to build Second Look into ChatGPT.",
    "todo": "SHRUB_PART: the teammate (Shrub) names what ChatGPT built. Replace 'the part Shrub picks' with it (keep it ~4 s read), then re-run tools/build.sh. The visual is the recording slot video/raw/openai/0_chatgpt_build.mov."
   },
   {
@@ -110,28 +110,28 @@
    "pre": 0.1,
    "post": 0.3,
    "min": 5.0,
-   "text": "ChatGPT's Google Drive plugin read the tax rates from the state's PDFs, and they match our pipeline."
+   "text": "Here, ChatGPT reads a sample measurement sheet: eleven hundred square feet, not the thirteen sixty-four on record. It asks before using it."
   },
   {
    "id": "codex",
    "pre": 0.1,
    "post": 0.3,
    "min": 3.6,
-   "text": "Codex rebuilt the fairness math on its own, and both agree."
+   "text": "The plugin re-runs our model, and the estimate drops twenty-six thousand dollars. All twelve live checks against our API match."
   },
   {
    "id": "plugin",
    "pre": 0.1,
    "post": 0.3,
    "min": 3.4,
-   "text": "And Second Look works right inside ChatGPT."
+   "text": "ChatGPT does the talking. The numbers come only from our model, and it can't see inside your house."
   },
   {
    "id": "close",
    "pre": 0.2,
    "post": 1.6,
    "min": 4.6,
-   "text": "Second Look. A free second opinion, before January fourth."
+   "text": "Second Look. Free for every home in the county. Check yours before January fourth."
   }
  ]
 }
