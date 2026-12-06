@@ -1,8 +1,10 @@
 #!/bin/bash
 # THE ONE COMMAND — rebuild Second Look's film from whatever is in video/raw/ and render it.
-#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh            # data → voice → sound → final render (out/secondlook_final.mp4)
-#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh --draft    # same, quick 30 fps draft (out/secondlook_draft.mp4)
+#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh            # data → voice → sound → final render (out/secondlook_v2.mp4)
+#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh --draft    # same, quick 30 fps draft (out/secondlook_v2_draft.mp4)
 #   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh --sheet    # same, but only a 24-still contact sheet (out/sheets/sheet.jpg)
+# v2 (2026-12-05): the globe imagery, the backtest + replicate points (pipeline venv: they re-run pipeline/model.py and assert every
+# number against meta.json), then data → voice → sound → render. Each data step is cached; pass --force to the script to redo it.
 # Voice: raw/vo_final.wav (one take of SCRIPT.md) > raw/vo/<beat>.wav > Kokoro draft. Everything else: HANDOFF.md.
 set -euo pipefail
 VIDEO="$HOME/Desktop/pg-tax-checkup/video"
@@ -11,7 +13,12 @@ PY="$HOME/Desktop/untitled folder/.venv/bin/python"
 export PATH="/Users/shugga/.nvm/versions/node/v24.16.0/bin:/opt/homebrew/bin:$PATH"
 MODE="${1:---final}"
 
-echo "── 1/4 data (meta.json, points, PDFs, checks, media)"; "$PY" "$VIDEO/tools/data.py"
+PIPE_PY="$HOME/Desktop/pg-tax-checkup/pipeline/.venv/bin/python"
+echo "── 1/4 data: globe imagery, backtest + replicate points, meta.json, PDFs, checks, media"
+"$PY" -I "$VIDEO/tools/globe.py"
+"$PIPE_PY" "$VIDEO/tools/backtest_points.py"
+"$PIPE_PY" "$VIDEO/tools/replicate_points.py"
+"$PY" "$VIDEO/tools/data.py"
 echo "── 2/4 voice + timeline";                            "$PY" "$VIDEO/tools/vo.py"
 echo "── 3/4 sound (house_butter, Investigations)"
 ( cd "$CODEPOP" && "$PY" scripts/soundtrack.py secondlook --palette=house_butter --loop | tail -3 )

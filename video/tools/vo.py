@@ -10,8 +10,8 @@ Writes
   codepop/src/secondlook/data/timeline.json                 beat starts, word times, total length (seconds)
   codepop/public/secondlook_vo/{<beat>.wav, manifest.json}  what codepop/scripts/soundtrack.py reads (60 fps frames)
 
-The timeline is rebuilt from whatever voice is used, so swapping in the owner's recording re-times every scene. The open beat is
-padded so that the word "every" lands exactly on the Earth → parcel-field match cut (script/film.json earth.cut_at).
+The timeline is rebuilt from whatever voice is used, so swapping in the owner's recording re-times every scene. The first beat has
+pre = 0 and is trimmed to its first sample over the noise floor, so the voice starts on frame 0 (reelgorithm: frame zero).
 """
 import json, os, re, shutil, sys, warnings
 warnings.filterwarnings("ignore")
@@ -47,7 +47,7 @@ def trim(x, thresh=0.008, lead=0.06, tail=0.08):
     return x[max(0, idx[0] - int(lead * SR)): min(len(x), idx[-1] + int(tail * SR))]
 
 
-def master(x):
+def master(x, lead=0.06):
     """80 Hz high-pass, -16 LUFS, peak ≤ -1 dBFS. Nothing else: the draft is for timing, the owner's take is his."""
     import pyloudnorm as pyln
     a = np.exp(-2 * np.pi * 80 / SR)
@@ -56,7 +56,7 @@ def master(x):
         for i, v in enumerate(x):
             run = a * run + (1 - a) * v; y[i] = run
         x = x - y
-    x = trim(x)
+    x = trim(x, lead=lead)
     lufs = pyln.Meter(SR).integrated_loudness(x)
     x = x * 10 ** ((-16 - lufs) / 20)
     pk = np.abs(x).max()
@@ -139,20 +139,15 @@ def main():
             raw.update(kokoro(need))
         src = "kokoro am_puck @%s" % BEATS["voice"]["speed"] if not have else f"owner per-beat ({len(have)}) + kokoro ({len(need)})"
 
-    cut = FILM["earth"]["cut_at"]
     tl, cursor = [], 0.0
     os.makedirs(SOUND_VO, exist_ok=True)
     for b in beats:
-        x = master(raw[b["id"]])
+        x = master(raw[b["id"]], lead=0.004 if b is beats[0] else 0.06)
         sf.write(os.path.join(OUT, f"{b['id']}.wav"), x.astype(np.float32), SR, subtype="PCM_16")
         shutil.copy(os.path.join(OUT, f"{b['id']}.wav"), os.path.join(SOUND_VO, f"{b['id']}.wav"))
         words = whisper(x)
         dur = len(x) / SR
         pre = b["pre"]
-        if b["id"] == "open":
-            ev = next((w for w in words if norm(w["w"]) == "every"), None)
-            if ev:
-                pre = max(pre, cut - ev["t0"])
         vo = cursor + pre
         end = max(vo + dur + b["post"], cursor + b["min"])
         tl.append({"id": b["id"], "start": round(cursor, 3), "vo": round(vo, 3), "dur": round(dur, 3), "end": round(end, 3),

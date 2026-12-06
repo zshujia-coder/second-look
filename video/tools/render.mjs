@@ -3,14 +3,16 @@
 // RENDER SecondLookFilm (1920×1080, 30 fps, H.264 + AAC). Polite: run under `nice -n 10`, concurrency ≤ 6, one render at a time
 // (a lock file). codepop's render/smooth scripts are portrait-only, so the film has its own.
 //
-//   nice -n 10 node video/tools/render.mjs --draft     → out/secondlook_draft.mp4   (plain 30 fps, with sound)
-//   nice -n 10 node video/tools/render.mjs --final     → out/secondlook_final.mp4   (motion blur: 4 sub-frames over a 180° shutter
+//   nice -n 10 node video/tools/render.mjs --draft     → out/secondlook_v2_draft.mp4   (plain 30 fps, with sound)
+//   nice -n 10 node video/tools/render.mjs --final     → out/secondlook_v2.mp4   (motion blur: 4 sub-frames over a 180° shutter
 //                                                         per output frame, averaged; the sound rendered on its own and muxed)
 //   --concurrency=N (≤ 6) · --take=4 · --shutter=0.5 · --out=<name>.mp4
+// Master: two-pass loudnorm to −14 LUFS integrated, true peak −1.5 on the WAV so it is ≤ −1 dBTP after the AAC encode (measured −1.3) (the house delivery target), 48 kHz AAC.
+// Chromium runs with gl=angle (the hook's globe is three.js / WebGL).
 // A failed Remotion render can exit 0: this script checks the output's duration and size and exits 1 if they are wrong.
 // ════════════════════════════════════════════════════════════════════════════
 import {createRequire} from 'node:module';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const CODEPOP = path.join(os.homedir(), 'Desktop/untitled folder/codepop');
 const VIDEO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -22,7 +24,7 @@ const FF = '/opt/homebrew/bin/ffmpeg', FP = '/opt/homebrew/bin/ffprobe';
 const FINAL = process.argv.includes('--final');
 const concurrency = Math.min(6, +arg('concurrency', 6));
 const take = +arg('take', 4), frac = +arg('shutter', 0.5);
-const OUT = path.join(VIDEO, 'out', arg('out', FINAL ? 'secondlook_final.mp4' : 'secondlook_draft.mp4'));
+const OUT = path.join(VIDEO, 'out', arg('out', FINAL ? 'secondlook_v2.mp4' : 'secondlook_v2_draft.mp4'));
 fs.mkdirSync(path.dirname(OUT), {recursive: true});
 
 // one render at a time
@@ -40,7 +42,7 @@ const progress = (label) => ({progress}) => { const p = Math.floor(progress * 20
 const render = async (label, inputProps, opts) => {
   last = -1;
   const composition = await selectComposition({serveUrl, id: 'SecondLookFilm', inputProps});
-  await renderMedia({composition, serveUrl, inputProps, concurrency, onProgress: progress(label), ...opts});
+  await renderMedia({composition, serveUrl, inputProps, concurrency, chromiumOptions: {gl: 'angle'}, onProgress: progress(label), ...opts});
   process.stdout.write('\n');
   return composition;
 };
@@ -57,10 +59,15 @@ if (!FINAL) {
   const wav = path.join(tmp, 'mix.wav');
   await render('sound', {fps: 30, quality: 'final'}, {codec: 'wav', outputLocation: wav});
   // 3 · average each group of `take` sub-frames → 30 fps, light dither against banding on the dark gradients, mux
+  // 3a · measure the mix's loudness (loudnorm pass 1), so pass 2 applies one exact, linear gain
+  const r1 = spawnSync(FF, ['-hide_banner', '-nostats', '-i', wav, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], {encoding: 'utf8'});
+  const L = JSON.parse(r1.stderr.slice(r1.stderr.lastIndexOf('{'), r1.stderr.lastIndexOf('}') + 1));
+  const AF = `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${L.input_i}:measured_TP=${L.input_tp}:measured_LRA=${L.input_lra}:measured_thresh=${L.input_thresh}:offset=${L.target_offset}:linear=true,aresample=48000`;
+  console.log(`  loudness: measured ${L.input_i} LUFS / ${L.input_tp} dBTP → −14 LUFS, TP ≤ −1`);
   console.log('  blur + encode…');
   execFileSync(FF, ['-v', 'error', '-y', '-i', sub, '-i', wav,
     '-filter_complex', `[0:v]tmix=frames=${take}:weights='${Array(take).fill(1).join(' ')}',select='eq(mod(n\\,${take})\\,${take - 1})',setpts=N/30/TB,noise=alls=2:allf=t,format=yuv420p[v]`,
-    '-map', '[v]', '-map', '1:a', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000', '-r', '30', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+    '-map', '[v]', '-map', '1:a', '-af', AF, '-r', '30', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', OUT]);
 }
 fs.rmSync(tmp, {recursive: true, force: true});

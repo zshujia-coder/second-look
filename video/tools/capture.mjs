@@ -189,7 +189,6 @@ if (!only || only === 'main') await record(browser, 'main', {
   script: async ({page, at, focus, rest, moveTo, click, scrollTo, sleep}) => {
     const input = page.getByPlaceholder(/address/i).first();
     await at(A('search', 'type') - 0.55);
-    await focus(input.locator('xpath=..'), {zoom: 1.45, dur: 1.0});
     await click(input, 550);
     await page.keyboard.type(address, {delay: 52});
     const hit = page.locator('[cmdk-item]').first();
@@ -199,15 +198,16 @@ if (!only || only === 'main') await record(browser, 'main', {
     await page.waitForURL(/\/home\//, {timeout: 15000});
     const gauge = page.getByRole('heading', {name: /state.s value vs our estimate/i}).first();
     await gauge.waitFor({state: 'visible', timeout: 15000});
-    rest();
     await page.evaluate(() => window.__move(innerWidth * 0.82, innerHeight * 0.78, 700));
     const panel = gauge.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('search', 'state', 0, 0.45)); await focus(panel, {dur: 1.2});
-    await at(A('search', 'range', 0, 0.85)); await focus(page.getByRole('img').first(), {dur: 1.0});
+    // v2 (reelgorithm camera rule): ONE push for the whole site scene (to Z on "state"), then only ease-out pans at that scale
+    const Z = 1.3;
+    await at(A('search', 'state', 0, 0.45)); await focus(panel, {zoom: Z, dur: 1.2});
+    await at(A('search', 'range', 0, 0.85)); await focus(page.getByRole('img').first(), {zoom: Z, dur: 1.0});
     // the what-if slider
     const thumb = page.getByRole('slider', {name: /if my home is really worth/i}).first();
     const whatif = thumb.locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('comps', 'drag') - 0.9); await scrollTo(whatif, 850, 0.2); await focus(whatif, {dur: 1.1});
+    await at(A('comps', 'drag') - 0.9); await scrollTo(whatif, 850, 0.2); await focus(whatif, {zoom: Z, dur: 1.1});
     await at(A('comps', 'drag')); const p0 = await moveTo(thumb, 520);
     await page.evaluate(() => window.__press(true)); await page.mouse.down();
     const track = await thumb.locator('xpath=ancestor::*[@data-orientation or contains(@class,"touch-none")][1]').boundingBox().catch(() => null);
@@ -217,17 +217,17 @@ if (!only || only === 'main') await record(browser, 'main', {
     await page.mouse.up(); await page.evaluate(() => window.__press(false));
     // the comps
     const comps = page.getByRole('heading', {name: /comparable sales/i}).first().locator('xpath=ancestor::*[contains(@class,"rounded")][1]');
-    await at(A('comps', 'below', 0, 0.62) - 0.4); await scrollTo(comps, 950, 0.12); await focus(comps, {dur: 1.2});
+    await at(A('comps', 'below', 0, 0.62) - 0.4); await scrollTo(comps, 950, 0.12); await focus(comps, {zoom: Z, dur: 1.2});
     // how to appeal
     const appeal = page.locator('#appeal');
-    await at(A('appeal', 'walks', 0, 0.1) - 0.5); await scrollTo(appeal, 1000, 0.1); await focus(appeal, {dur: 1.2});
+    await at(A('appeal', 'walks', 0, 0.1) - 0.5); await scrollTo(appeal, 1000, 0.1); await focus(appeal, {zoom: Z, dur: 1.2});
     const dl = appeal.getByText(/January 4|Jan\.? 4|2027-01-04/).first();
-    await at(A('appeal', 'deadline', 0, 0.6)); if (await dl.count()) await focus(dl, {zoom: 1.5, dur: 1.0});
+    await at(A('appeal', 'deadline', 0, 0.6)); if (await dl.count()) await focus(dl, {zoom: Z, dur: 1.0});
     await at(B.appeal.end + 0.4);
   },
 });
 
-if (!only || only === 'evidence') await record(browser, 'evidence', {
+if (only === 'evidence' && B.evidence) await record(browser, 'evidence', {
   film_t0: B.evidence.start - 0.3,
   prepare: async (page) => { await page.goto(`${BASE}/evidence`, {waitUntil: 'networkidle'}); await page.waitForTimeout(1000); },
   script: async ({page, at, click, rest, sleep}) => {
