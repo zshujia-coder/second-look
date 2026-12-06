@@ -1,23 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Albert_Sans, Red_Hat_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import Link from "next/link";
 import Nav from "@/components/Nav";
+import { Badge } from "@/components/ui/badge";
 import { GuideLayer } from "@/components/guide/Guide";
 import "./globals.css";
 
-const albert = Albert_Sans({ subsets: ["latin"], variable: "--font-albert", display: "swap" });
-const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-redhatmono", display: "swap" });
+// One premium sans, self-hosted at build by next/font (CSP: no font CDN at runtime). The opsz axis
+// gives Inter Display cuts at headline sizes automatically.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", axes: ["opsz"] });
 
 export const metadata: Metadata = {
   title: "Second Look: check your Prince George's County assessment",
   description:
     "Enter an address. See the state's value next to an independent estimate and real nearby sales, the official appeal route and its deadline, and test a fact the record may have wrong.",
 };
-export const viewport: Viewport = { themeColor: "#060716", colorScheme: "dark", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0a0a0b", colorScheme: "dark", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${albert.variable} ${mono.variable}`}>
+    <html lang="en" className={`${inter.variable} dark`}>
       <body>
         <a className="skip" href="#main">
           Skip to content
@@ -32,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Second Look <small>Prince George&rsquo;s County, MD</small>
             </Link>
             <Nav />
-            <span className="mast-data ink">SDAT data, Dec 5, 2026</span>
+            <Badge variant="outline" className="mast-data h-6 rounded-full px-2.5 text-xs font-medium text-fg-3">SDAT data · Dec 5, 2026</Badge>
           </div>
         </header>
         <main id="main">{children}</main>

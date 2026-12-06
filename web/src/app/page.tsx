@@ -8,6 +8,10 @@ import ValueLine from "@/components/ValueLine";
 import { GapEquation, RangeCompare } from "@/components/EvidenceMath";
 import { getEvidence } from "@/lib/server/api";
 import { titleAddr } from "@/lib/parcel";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Kbd } from "@/components/ui/kbd";
+import { cn } from "@/lib/utils";
 
 const EXAMPLES = [
   { href: "/home/20715/17141671882", addr: "12404 Whitehall Dr, Bowie", what: "State value above our range", tone: "var(--high)" },
@@ -110,16 +114,27 @@ export default function Home() {
           <div data-guide="search">
             <AddressSearch />
           </div>
-          <div className="examples" data-guide="example" aria-label="Or open a real Prince George's County home">
+          <div className="mt-3 flex items-center justify-center gap-2 text-[13px] text-fg-3">
+            <span>Type a street address, then</span>
+            <Kbd>↓</Kbd>
+            <span>and</span>
+            <Kbd>Enter</Kbd>
+          </div>
+          <div className="mt-8 grid gap-3 sm:grid-cols-3" data-guide="example" aria-label="Or open a real Prince George's County home">
             {EXAMPLES.map((e) => (
-              <Link key={e.href} href={e.href} className="example">
-                <span className="dot" style={{ background: e.tone }} aria-hidden="true" />
-                <span className="ink">{e.addr}</span>
-                <span>{e.what}</span>
+              <Link key={e.href} href={e.href} className="group block no-underline">
+                <Card className="h-full items-start gap-2 rounded-xl text-left border border-border bg-card px-4 py-4 ring-0 transition-colors duration-200 group-hover:border-input group-hover:bg-muted">
+                  <span className="flex items-center gap-2 text-[13px] font-medium" style={{ color: e.tone }}>
+                    <span className="size-1.5 rounded-full" style={{ background: e.tone }} aria-hidden="true" />
+                    {e.what}
+                  </span>
+                  <span className="text-[15px] font-medium tracking-tight text-foreground">{e.addr}</span>
+                  <span className="text-[13px] text-fg-3 transition-colors group-hover:text-primary">Open this home →</span>
+                </Card>
               </Link>
             ))}
           </div>
-          <Link href="/demo" className="example-more">
+          <Link href="/demo" className="mt-4 inline-block text-[13px] text-fg-3 underline-offset-4 hover:text-foreground hover:underline">
             Two living-area demo cases, with synthetic worksheets
           </Link>
         </div>
@@ -289,7 +304,7 @@ export default function Home() {
             </div>
             <ValueLine state={spv.state_full_cash_value} model={spv.model_value} lo={spv.model_lo} hi={spv.model_hi} valDate={spv.val_date} level={sp.verdict.level} comps={sp.comps} />
             <div className="actions">
-              <Link className="btn" href="/home/20715/17141671882">
+              <Link className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-5 text-[15px] font-semibold no-underline")} href="/home/20715/17141671882">
                 Open this home
               </Link>
               <span className="def">The lettered pins in the county are its five sales.</span>
@@ -389,26 +404,26 @@ export default function Home() {
             Checked before it checks you
           </h2>
           <div className="proof-bento">
-            <div className="pb-a">
+            <Card className="pb-a justify-end gap-3 rounded-2xl border border-border bg-card px-6 py-6 ring-0">
               <b className="ink">83%</b>
               <span>
                 of 6,229 later 2026 sales landed inside the model&rsquo;s 80% range, in a backtest trained on sales through June 2025. The model never sees the
                 state&rsquo;s number.
               </span>
-            </div>
-            <div className="pb-b">
+            </Card>
+            <Card className="pb-b justify-end gap-3 rounded-2xl border border-border bg-card px-6 py-6 ring-0">
               <b className="ink">SDAT&rsquo;s words</b>
               <span>Every route quotes the state&rsquo;s appeal pages and names the office, phone and form.</span>
-            </div>
-            <div className="pb-c">
+            </Card>
+            <Card className="pb-c justify-end gap-3 rounded-2xl border border-border bg-card px-6 py-6 ring-0">
               <b className="ink">0</b>
               <span>accounts, saved searches or stored addresses.</span>
-            </div>
+            </Card>
             <div className="pb-d">
-              <Link className="btn" href="/about">
+              <Link className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-5 text-[15px] font-semibold no-underline")} href="/about">
                 What Second Look is
               </Link>
-              <Link className="btn secondary" href="/method">
+              <Link className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5 text-foreground text-[15px] font-semibold no-underline")} href="/method">
                 Method, sources and limits
               </Link>
             </div>

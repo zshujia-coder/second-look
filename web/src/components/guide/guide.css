@@ -1,0 +1,38 @@
+/* The live guide. Guide-owned; colours, radii, motion and z-index come from the design tokens in globals.css (COORDINATION.md). */
+.gd-journey { flex-direction: column; align-items: stretch; gap: var(--s2, 8px); }
+.gd-progress { max-width: 560px; }
+
+.gd-ring { position: fixed; z-index: var(--z-guide, 70); pointer-events: none; border-radius: var(--r-lg, 16px); border: 2px solid var(--act); box-shadow: 0 0 0 4px var(--act-tint), 0 0 28px color-mix(in srgb, var(--act) 25%, transparent); transition: top var(--dur-3, 320ms) var(--ease), left var(--dur-3, 320ms) var(--ease), width var(--dur-3, 320ms) var(--ease), height var(--dur-3, 320ms) var(--ease); }
+.gd-ring[data-big] { border-width: 1px; border-color: color-mix(in srgb, var(--act) 55%, transparent); box-shadow: none; }
+.gd-beacon { position: fixed; z-index: var(--z-guide, 70); pointer-events: none; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 999px; background: var(--act); animation: gd-pulse 1.6s var(--ease-out, ease-out) infinite; }
+@keyframes gd-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--act) 60%, transparent); }
+  70% { box-shadow: 0 0 0 16px color-mix(in srgb, var(--act) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--act) 0%, transparent); }
+}
+
+/* Callout surface per COORDINATION.md: bg-popover, border-border, rounded-xl, shadow-2xl; title 14/600, body 14/1.5 fg-2. */
+.gd-callout { position: fixed; z-index: var(--z-guide, 70); right: 24px; bottom: 24px; width: min(360px, calc(100vw - 32px)); padding: var(--s4, 16px); border-radius: var(--r-lg, 16px); border: 1px solid var(--line); background: var(--panel-2); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6); color: var(--fg); font-size: 14px; transition: top var(--dur-3, 320ms) var(--ease), left var(--dur-3, 320ms) var(--ease), bottom var(--dur-3, 320ms) var(--ease); }
+.gd-callout[data-side="below"], .gd-callout[data-side="above"], .gd-callout[data-side="right"] { right: auto; }
+.gd-callout[data-side="below"], .gd-callout[data-side="right"] { bottom: auto; }
+.gd-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2, 8px); }
+.gd-badge { color: var(--act); border-color: color-mix(in srgb, var(--act) 35%, transparent); font-variant-numeric: tabular-nums; }
+.gd-x { margin: -6px -8px -6px 0; font-size: 18px; color: var(--fg-2); }
+.gd-title { margin: var(--s3, 12px) 0 var(--s1, 4px); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
+.gd-body { margin: 0; color: var(--fg-2); line-height: 1.5; }
+.gd-do { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: var(--s3, 12px) 0 0; color: var(--act); font-weight: 500; font-size: 13px; }
+.gd-keys { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-3); font-weight: 400; }
+.gd-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: var(--s3, 12px); }
+.gd-btn { border-radius: 999px; }
+
+.gd-reopen { position: fixed; z-index: var(--z-guide, 70); right: 20px; bottom: 20px; gap: 8px; border-radius: 999px; background: var(--panel-2); }
+.gd-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--act); }
+
+@media (max-width: 640px) {
+  .gd-callout { left: 12px; right: 12px; bottom: 12px; width: auto !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-beacon { animation: none; box-shadow: 0 0 0 6px var(--act-tint); }
+  .gd-ring, .gd-callout { transition: none; }
+}
+@media print { .gd-callout, .gd-ring, .gd-beacon, .gd-reopen, .gd-journey { display: none !important; } }

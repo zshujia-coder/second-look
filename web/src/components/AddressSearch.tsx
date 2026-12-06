@@ -127,6 +127,7 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
         spellCheck={false}
         placeholder="e.g. 5010 Edgewood Rd"
         role="combobox"
+        data-guide="search-input"
         aria-expanded={open && (items.length > 0 || !!stateMsg)}
         aria-controls={listId}
         aria-autocomplete="list"
@@ -177,6 +178,7 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
               <li
                 key={h.acct}
                 id={optId(i)}
+                data-guide={i === 0 ? "search-option" : undefined}
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()}
@@ -195,6 +197,7 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
               <li
                 key={s.street + s.zip}
                 id={optId(i)}
+                data-guide={i === 0 ? "search-option" : undefined}
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()}

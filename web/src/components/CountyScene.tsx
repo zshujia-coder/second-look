@@ -144,7 +144,7 @@ uniform float uAlpha;
 varying float vT;
 void main() {
   float a = pow(1.0 - vT, 2.2) * 0.42 * uAlpha;
-  gl_FragColor = vec4(vec3(0.373, 0.941, 0.824), a);
+  gl_FragColor = vec4(vec3(0.72, 0.72, 0.76), a * 0.45);
 }`;
 
 const NEIGHBOURS: { name: string; lat: number; lon: number; kind: "city" | "county" | "water" }[] = [
@@ -480,7 +480,7 @@ export default function CountyScene({
       const r = reach * 1.25;
       const plane = new Mesh(
         new ShapeGeometry(new Shape().moveTo(-r, -r).lineTo(r, -r).lineTo(r, r).lineTo(-r, r)).rotateX(Math.PI / 2),
-        new MeshBasicMaterial({ color: new Color("#ff6a3d"), transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false }),
+        new MeshBasicMaterial({ color: new Color("#ff8a4c"), transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false }),
       );
       plane.position.set(home.x, ph, home.z);
       stemGroup.add(plane);
@@ -624,7 +624,7 @@ export default function CountyScene({
           ring.forEach((p, i) => (i ? shape.lineTo(p.x, p.z) : shape.moveTo(p.x, p.z)));
           const land = new Mesh(
             new ShapeGeometry(shape).rotateX(Math.PI / 2),
-            new MeshBasicMaterial({ color: new Color("#0d1026"), transparent: true, opacity: 0.92, side: DoubleSide, depthWrite: false }),
+            new MeshBasicMaterial({ color: new Color("#131315"), transparent: true, opacity: 0.92, side: DoubleSide, depthWrite: false }),
           );
           land.position.y = -0.02;
           land.renderOrder = -2;
@@ -655,7 +655,7 @@ export default function CountyScene({
           for (let q = -ext; q <= ext + 1e-6; q += 1) gs.push(q, G, -ext, q, G, ext, -ext, G, q, ext, G, q);
           const gg = new BufferGeometry();
           gg.setAttribute("position", new Float32BufferAttribute(gs, 3));
-          scene.add(new LineSegments(gg, new LineBasicMaterial({ color: new Color("#5ff0d2"), transparent: true, opacity: 0.045 })));
+          scene.add(new LineSegments(gg, new LineBasicMaterial({ color: new Color("#ffffff"), transparent: true, opacity: 0.035 })));
           // labels: the postal towns on the land, neighbours beyond the rim
           const box = tags.current;
           if (box) {
@@ -692,7 +692,7 @@ export default function CountyScene({
           }
           const lg = new BufferGeometry();
           lg.setAttribute("position", new Float32BufferAttribute(segs, 3));
-          scene.add(new LineSegments(lg, new LineBasicMaterial({ color: new Color("#5ff0d2"), transparent: true, opacity: 0.11, blending: AdditiveBlending })));
+          scene.add(new LineSegments(lg, new LineBasicMaterial({ color: new Color("#a1a1aa"), transparent: true, opacity: 0.12, blending: AdditiveBlending })));
         }
 
         // start the camera high over the county, then settle (and on a result page, fly on to the home)

@@ -14,6 +14,12 @@ import Scene from "./Scene";
 import type { SceneMark, SceneStems } from "./CountyScene";
 import { GapEquation, RangeCompare } from "./EvidenceMath";
 import ValueLine from "./ValueLine";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { cn } from "@/lib/utils";
 
 const $ = (n: number | null | undefined) => (n == null ? "not recorded" : "$" + Math.round(n).toLocaleString("en-US"));
 const num = (n: number | null | undefined, unit = "") => (n == null ? null : Math.round(n).toLocaleString("en-US") + unit);
@@ -246,7 +252,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       </section>
 
       {/* A. the value */}
-      <section className="part panel" aria-labelledby="pa">
+      <section className="part panel" aria-labelledby="pa" data-guide="verdict">
         <PartHead letter="A" id="pa" title="The state's value, checked" aside={<>Data pulled Dec 5, 2026</>} />
         <p className="terms-row">
           Words on this page: <Term k="state-value" /> <Term k="estimate" /> <Term k="range" /> <Term k="valuation-date" />
@@ -282,7 +288,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               scenarioGap={scen ? { before: scen.gap.state_minus_record, after: scen.gap.state_minus_scenario, label: `With ${num(scen.scenario.living_area_sqft)} sq ft` } : null}
             />
             {focus && ev.comps.length > 0 && (
-              <div className="viewbar" role="group" aria-label="County view">
+              <div className="viewbar segmented" role="group" aria-label="County view">
                 <span className="ink">In the county view</span>
                 <button type="button" className="chip" aria-pressed={heights} onClick={() => setHeights((x) => !x)}>
                   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -332,7 +338,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       </section>
 
       {/* B. next step */}
-      <section className="part panel" aria-labelledby="pb">
+      <section className="part panel" aria-labelledby="pb" data-guide="next-step">
         <PartHead letter="B" id="pb" title="Your next official step" aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined} />
         <p className="terms-row">
           Words: <Term k="notice-appeal" /> <Term k="petition" /> <Term k="homestead" />
@@ -380,13 +386,13 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* C. sales */}
       {ev.comps.length === 0 && v && (
-        <section className="part panel" aria-labelledby="pc">
+        <section className="part panel" aria-labelledby="pc" data-guide="sales">
           <PartHead letter="C" id="pc" title="The sales behind it" aside="None found" />
           <p className="conflict">{ev.comp_check.note}</p>
         </section>
       )}
       {ev.comps.length > 0 && v && (
-        <section className="part panel" aria-labelledby="pc">
+        <section className="part panel" aria-labelledby="pc" data-guide="sales">
           <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
           <p className="terms-row">
             Words: <Term k="comps" />
@@ -526,6 +532,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
               <div className="row">
                 <input
                   id="sqft"
+                  data-guide="sqft"
                   className="input"
                   inputMode="numeric"
                   pattern="[0-9,]*"
@@ -534,22 +541,31 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                   aria-invalid={!!scenErr}
                   aria-describedby="sqft-help sqft-err"
                 />
-                <button className="btn" type="submit" disabled={scenBusy}>
+                <Button type="submit" data-guide="rerun" disabled={scenBusy} className="h-11 rounded-full px-5 text-[15px] font-semibold">
                   {scenBusy ? "Re-running…" : "Re-run the estimate"}
-                </button>
+                </Button>
               </div>
               <p id="sqft-help" className="def">
-                Count the same thing SDAT counts: finished living space above ground. SDAT lists a finished basement separately; don&rsquo;t add it, or a
-                garage or porch.
+                Count the same thing SDAT counts: finished living space above ground.
               </p>
-              <p className="def">
-                No measurement of your own? Ask the assessment office for this home&rsquo;s property record card, which shows the measurements SDAT
-                used (see SDAT&rsquo;s{" "}
-                <a href="https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx" target="_blank" rel="noreferrer">
-                  Property Owner&rsquo;s Bill of Rights
-                </a>
-                ).
-              </p>
+              <Accordion className="mt-1 rounded-xl border border-border bg-card/60 px-4">
+                <AccordionItem value="explain-sqft">
+                  <AccordionTrigger className="rounded-none border-0 bg-transparent px-0 py-3 text-[14px] font-medium text-fg-2 hover:bg-transparent hover:text-foreground hover:no-underline">Explain: what to count, and where to find it</AccordionTrigger>
+                  <AccordionContent className="pb-4 text-[14px] leading-6 text-fg-2">
+                    <p>
+                      SDAT lists a finished basement separately; don&rsquo;t add it, or a garage or porch.
+                    </p>
+                    <p className="mt-2">
+                      No measurement of your own? Ask the assessment office for this home&rsquo;s property record card, which shows the measurements SDAT
+                      used (see SDAT&rsquo;s{" "}
+                      <a href="https://dat.maryland.gov/realproperty/pages/bill-of-rights.aspx" target="_blank" rel="noreferrer">
+                        Property Owner&rsquo;s Bill of Rights
+                      </a>
+                      ).
+                    </p>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
               {scenErr && (
                 <p id="sqft-err" className="err" role="alert">
                   {scenErr}
@@ -559,6 +575,15 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             <div aria-live="polite">
               {scen ? (
                 <div style={{ display: "grid", gap: 12 }}>
+                  <Card className="gap-1 rounded-xl border border-border bg-muted/40 px-5 py-4 ring-0">
+                    <span className="text-[13px] font-medium text-fg-3">Our estimate with your living area</span>
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                      <NumberTicker value={scen.scenario.model_value} format={(n) => $(n)} className="text-[40px] leading-none font-semibold tracking-[-0.03em] text-foreground" />
+                      <Badge variant="outline" className="h-6 rounded-full px-2.5 text-[13px] tabular">
+                        {scen.change.value === 0 ? "No change" : `${scen.change.value > 0 ? "+" : "−"}${$(Math.abs(scen.change.value))} vs. the record`}
+                      </Badge>
+                    </div>
+                  </Card>
                   <RangeCompare
                     state={scen.state_value.full_cash_value}
                     date={dLong(v.val_date)}
@@ -666,7 +691,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
         <PartHead letter={v ? "F" : "D"} id="pf" title="Take it with you" />
         <p>A short printout with your deadline at the top, then the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
         <div className="actions" style={{ marginTop: 16 }}>
-          <Link className="btn" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
+          <Link className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-5 text-[15px] font-semibold no-underline shimmer")} data-guide="brief" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
             Open the printable brief
           </Link>
         </div>
@@ -692,12 +717,12 @@ function StepBody({ step }: { step: RouteStep }) {
       {(step.form_url || step.file_url) && (
         <div className="actions">
           {step.form_url && (
-            <a className="btn secondary" href={step.form_url} target="_blank" rel="noreferrer">
+            <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.form_url} target="_blank" rel="noreferrer">
               Get form 0726-A (PDF)
             </a>
           )}
           {step.file_url && (
-            <a className="btn secondary" href={step.file_url} target="_blank" rel="noreferrer">
+            <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.file_url} target="_blank" rel="noreferrer">
               File an appeal online
             </a>
           )}

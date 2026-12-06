@@ -1,56 +1,216 @@
 /**
- * The guide's pure model (ported from the Second Look v0 guide, slimmed for this site): the
- * four-step journey, the two opt-in tours, and the rules for when the tour may offer itself.
- * React-free so vitest can test it in node.
+ * The LIVE guide's pure model: a step machine that advances on the reader's real actions
+ * (typing, picking an option, a route change, a section scrolled into view, an edit, a click),
+ * never on a "Next" button. React-free so vitest can test it in node.
  *
- * Storage holds tour flags only (offer answered, tours seen, a tour handed to the next page):
- * never an address, account or anything typed, so the footer's "stores nothing you type" holds.
+ * Storage holds the guide's own flags only (open/dismissed, the step reached): never an address,
+ * account number or anything typed, so the footer's "stores nothing you type" holds.
  */
 
-export type JourneyId = "find" | "verdict" | "evidence" | "appeal";
+/* ------------------------------ the journey (progress bar) ------------------------------ */
 
-export const JOURNEY: { id: JourneyId; label: string; href: string }[] = [
-  { id: "find", label: "Find your home", href: "/" },
-  { id: "verdict", label: "Read the verdict", href: "#pa" },
-  { id: "evidence", label: "Check the sales", href: "#pc" },
-  { id: "appeal", label: "Take the next step", href: "#pb" },
+export type JourneyId = "find" | "verdict" | "sales" | "fix" | "appeal";
+
+export const JOURNEY: { id: JourneyId; label: string }[] = [
+  { id: "find", label: "Find" },
+  { id: "verdict", label: "Verdict" },
+  { id: "sales", label: "Sales" },
+  { id: "fix", label: "Fix a fact" },
+  { id: "appeal", label: "Appeal" },
 ];
 
 export const journeyIndex = (id: JourneyId) => JOURNEY.findIndex((s) => s.id === id);
 
-export const RESULT_PATH = /^\/home\/\d{5}\/\d{6,14}\/?$/;
-
-/** Which journey step a route belongs to; null = a reference page. */
-export function journeyForPath(pathname: string): JourneyId | null {
-  if (pathname === "/") return "find";
-  if (RESULT_PATH.test(pathname)) return "verdict";
-  if (pathname === "/appeal" || pathname === "/appeal/") return "appeal";
-  return null;
-}
-
 export type StepStatus = "done" | "current" | "todo";
-
-export function stepStatus(id: JourneyId, current: JourneyId): StepStatus {
+export function stepStatus(id: JourneyId, current: JourneyId | "complete"): StepStatus {
+  if (current === "complete") return "done";
   const i = journeyIndex(id);
   const c = journeyIndex(current);
   return i === c ? "current" : i < c ? "done" : "todo";
 }
 
-/* ------------------------------ persisted state ------------------------------ */
+export const RESULT_PATH = /^\/home\/\d{5}\/\d{6,14}\/?$/;
 
-export const STORAGE_KEY = "secondlook.guide.v2";
-
-const TOUR_NAMES = ["landing", "result"] as const;
-export type TourName = (typeof TOUR_NAMES)[number];
-const isTour = (x: unknown): x is TourName => TOUR_NAMES.includes(x as TourName);
-
-export interface GuideState {
-  offer: "accepted" | "dismissed" | null;
-  seen: TourName[];
-  pending: TourName | null;
+export type Page = "landing" | "result" | "other";
+export function pageForPath(pathname: string): Page {
+  if (pathname === "/") return "landing";
+  if (RESULT_PATH.test(pathname)) return "result";
+  return "other";
 }
 
-export const EMPTY: GuideState = { offer: null, seen: [], pending: null };
+/* ------------------------------ the steps ------------------------------ */
+
+export type StepId = "type" | "pick" | "verdict" | "sales" | "sqft" | "rerun" | "next" | "brief" | "done";
+
+export const STEP_ORDER: StepId[] = ["type", "pick", "verdict", "sales", "sqft", "rerun", "next", "brief", "done"];
+
+export interface StepDef {
+  id: StepId;
+  page: Page;
+  journey: JourneyId | "complete";
+  /** Mount point first, then a fallback that the film-capture selectors also rely on. */
+  target: string[];
+  title: string;
+  body: string;
+  /** What the reader does to move on, shown as a small hint. */
+  doThis: string;
+}
+
+export const STEPS: Record<StepId, StepDef> = {
+  type: {
+    id: "type",
+    page: "landing",
+    journey: "find",
+    target: ['[data-guide="search-input"]', '[data-guide="search"] input[role="combobox"]', 'input[role="combobox"]'],
+    title: "Type your street and house number",
+    body: "For example 12404 Whitehall Dr. Matches appear as you type; nothing you type is stored.",
+    doThis: "Start typing",
+  },
+  pick: {
+    id: "pick",
+    page: "landing",
+    journey: "find",
+    target: ['[data-guide="search-option"]', '[role="listbox"] [role="option"]:not([aria-disabled="true"])'],
+    title: "Pick your home from the list",
+    body: "Click it, or use the arrow keys and Enter. The county flies to your home.",
+    doThis: "Choose a match",
+  },
+  verdict: {
+    id: "verdict",
+    page: "result",
+    journey: "verdict",
+    target: ['[data-guide="verdict"]', 'section[aria-labelledby="pa"]'],
+    title: "This is the verdict",
+    body: "The state's value next to our independent estimate and its 80% range, at the date the state valued the home.",
+    doThis: "Scroll down to the sales",
+  },
+  sales: {
+    id: "sales",
+    page: "result",
+    journey: "sales",
+    target: ['[data-guide="sales"]', 'section[aria-labelledby="pc"]'],
+    title: "The real sales behind it",
+    body: "Up to five nearby homes that actually sold, moved to the valuation date. Untick one and the median updates.",
+    doThis: "Keep scrolling to test a fact",
+  },
+  sqft: {
+    id: "sqft",
+    page: "result",
+    journey: "fix",
+    target: ['[data-guide="sqft"]', "#sqft"],
+    title: "Is your living area right?",
+    body: "If the record has it wrong, type your real above-grade finished area here.",
+    doThis: "Type your square feet",
+  },
+  rerun: {
+    id: "rerun",
+    page: "result",
+    journey: "fix",
+    target: ['[data-guide="rerun"]', '[aria-labelledby="pd"] button[type="submit"]'],
+    title: "Now re-run the estimate",
+    body: "Our model re-prices the home with your number. The state's value never moves in a test.",
+    doThis: "Click Re-run the estimate",
+  },
+  next: {
+    id: "next",
+    page: "result",
+    journey: "appeal",
+    target: ['[data-guide="next-step"]', 'section[aria-labelledby="pb"]'],
+    title: "Your official next step and deadline",
+    body: "Which appeal applies to this home, in SDAT's words, and the date it closes.",
+    doThis: "Read it, then scroll to the end",
+  },
+  brief: {
+    id: "brief",
+    page: "result",
+    journey: "appeal",
+    target: ['[data-guide="brief"]', 'section[aria-labelledby="pf"] a[href^="/brief/"]'],
+    title: "Print your brief",
+    body: "One page with your deadline at the top, the sales you kept and your route. Bring it to the assessment office.",
+    doThis: "Open the printable brief",
+  },
+  done: {
+    id: "done",
+    page: "other",
+    journey: "complete",
+    target: [],
+    title: "You're done",
+    body: "Your brief is open. Print it or save it as a PDF.",
+    doThis: "",
+  },
+};
+
+/* ------------------------------ events and transitions ------------------------------ */
+
+export type GuideEvent =
+  | { type: "route"; path: string }
+  | { type: "search-input"; length: number }
+  | { type: "options"; count: number }
+  | { type: "inview"; step: StepId }
+  | { type: "sqft-input" }
+  | { type: "rerun" }
+  | { type: "brief-open" }
+  | { type: "skip" }
+  | { type: "back" };
+
+const at = (s: StepId) => STEP_ORDER.indexOf(s);
+const after = (s: StepId) => STEP_ORDER[Math.min(at(s) + 1, STEP_ORDER.length - 1)];
+const before = (s: StepId, page: Page) => {
+  const i = at(s) - 1;
+  if (i < 0) return s;
+  const p = STEP_ORDER[i];
+  // Back never crosses pages: the landing steps can't be redone from a result page.
+  return STEPS[p].page === page || page === "other" ? p : s;
+};
+
+/** The step machine. Events from the wrong page or out of order leave the step unchanged. */
+export function advance(step: StepId, e: GuideEvent): StepId {
+  switch (e.type) {
+    case "route": {
+      const page = pageForPath(e.path);
+      if (page === "landing") return "type";
+      if (page === "result") return STEPS[step].page === "result" ? step : "verdict";
+      if (/^\/brief\//.test(e.path)) return "done";
+      return step;
+    }
+    case "search-input":
+      if (step === "type" && e.length >= 3) return "type"; // wait for options to appear
+      if (step === "pick" && e.length === 0) return "type";
+      return step;
+    case "options":
+      if (step === "type" && e.count > 0) return "pick";
+      if (step === "pick" && e.count === 0) return "type";
+      return step;
+    case "inview":
+      // Scrolling the NEXT step's target into view is the reader moving on.
+      if (e.step === "sales" && step === "verdict") return "sales";
+      if (e.step === "sqft" && step === "sales") return "sqft";
+      if (e.step === "brief" && step === "next") return "brief";
+      return step;
+    case "sqft-input":
+      return step === "sqft" || step === "sales" || step === "verdict" ? "rerun" : step;
+    case "rerun":
+      return step === "rerun" || step === "sqft" ? "next" : step;
+    case "brief-open":
+      return "done";
+    case "skip":
+      return after(step);
+    case "back":
+      return before(step, STEPS[step].page);
+  }
+}
+
+/* ------------------------------ persisted state ------------------------------ */
+
+export const STORAGE_KEY = "secondlook.guide.v3";
+
+export interface GuideState {
+  /** null = never answered (first visit: the guide is on). */
+  open: boolean | null;
+  step: StepId;
+}
+
+export const EMPTY: GuideState = { open: null, step: "type" };
 
 export function parseState(raw: string | null | undefined): GuideState {
   if (!raw) return EMPTY;
@@ -63,32 +223,27 @@ export function parseState(raw: string | null | undefined): GuideState {
   if (!o || typeof o !== "object") return EMPTY;
   const r = o as Record<string, unknown>;
   return {
-    offer: r.offer === "accepted" || r.offer === "dismissed" ? r.offer : null,
-    seen: Array.isArray(r.seen) ? [...new Set(r.seen.filter(isTour))] : [],
-    pending: isTour(r.pending) ? r.pending : null,
+    open: typeof r.open === "boolean" ? r.open : null,
+    step: STEP_ORDER.includes(r.step as StepId) ? (r.step as StepId) : "type",
   };
 }
 
-export type Action =
-  | { type: "offer"; value: "accepted" | "dismissed" }
-  | { type: "seen"; tour: TourName }
-  | { type: "pending"; tour: TourName | null }
-  | { type: "reset" };
+export type Action = { type: "open"; value: boolean } | { type: "event"; event: GuideEvent } | { type: "reset" };
 
 export function reduce(s: GuideState, a: Action): GuideState {
   switch (a.type) {
-    case "offer":
-      return s.offer === a.value ? s : { ...s, offer: a.value };
-    case "seen":
-      return { ...s, seen: s.seen.includes(a.tour) ? s.seen : [...s.seen, a.tour], pending: s.pending === a.tour ? null : s.pending };
-    case "pending":
-      return s.pending === a.tour ? s : { ...s, pending: a.tour };
+    case "open":
+      return s.open === a.value ? s : { ...s, open: a.value };
+    case "event": {
+      const step = advance(s.step, a.event);
+      return step === s.step ? s : { ...s, step };
+    }
     case "reset":
       return EMPTY;
   }
 }
 
-/* ------------------------------ when the tour may speak ------------------------------ */
+/* ------------------------------ when the guide may speak ------------------------------ */
 
 export interface Env {
   /** navigator.webdriver: true under Playwright / Puppeteer / Selenium. */
@@ -97,58 +252,34 @@ export interface Env {
   search: string;
 }
 
-/** ?tour=0 silences the guide's own prompts; ?tour=1 starts the tour for this page. */
-export function tourParam(search: string): "off" | "on" | null {
-  const v = new URLSearchParams(search).get("tour");
+/** ?guide=1 (or the older ?tour=1) forces the guide on, even in automation; ?guide=0 / ?tour=0 silences it. */
+export function guideParam(search: string): "off" | "on" | null {
+  const q = new URLSearchParams(search);
+  const v = q.get("guide") ?? q.get("tour");
   return v === "0" ? "off" : v === "1" ? "on" : null;
 }
 
-/** The first-visit offer: once per browser, never in automation, never with ?tour=0 (or ?tour=1, which starts it outright). */
-export function shouldAutoOffer(env: Env, s: GuideState): boolean {
-  if (env.webdriver) return false;
-  if (tourParam(env.search) !== null) return false;
-  if (s.offer !== null) return false;
-  return s.seen.length === 0;
-}
-
-/** Should a tour start by itself? Only on an explicit ?tour=1 (allowed in automation, for filming) or a hand-off from the previous page (never in automation, never with ?tour=0). */
-export function shouldAutoStart(env: Env, s: GuideState, tour: TourName): boolean {
-  const p = tourParam(env.search);
+/** Is the live guide showing? */
+export function guideVisible(env: Env, s: GuideState, hiddenThisSession = false): boolean {
+  // The reader's own "hide" wins even over ?guide=1, for the rest of the visit.
+  if (hiddenThisSession) return false;
+  const p = guideParam(env.search);
   if (p === "on") return true;
-  if (env.webdriver || p === "off") return false;
-  return s.pending === tour;
+  if (p === "off" || env.webdriver) return false;
+  return s.open !== false;
 }
 
-/* ------------------------------ tours ------------------------------ */
-
-export interface TourStepDef {
-  id: string;
-  target: string;
-  title: string;
-  body: string;
+/** May the small "Guide" re-open button show? Never in automation unless forced, never with ?guide=0. */
+export function reopenVisible(env: Env): boolean {
+  const p = guideParam(env.search);
+  if (p === "on") return true;
+  return !(p === "off" || env.webdriver);
 }
 
-export const TOURS: Record<TourName, TourStepDef[]> = {
-  landing: [
-    { id: "search", target: '[data-guide="search"]', title: "Start with your address", body: "Type a house number and street. Pick your home from the list and the county flies to it." },
-    { id: "journey", target: '[data-guide="journey"]', title: "Four steps, about two minutes", body: "Find your home, read the verdict, check the sales behind it, then take the official next step with its deadline." },
-    { id: "example", target: '[data-guide="example"]', title: "Or start from a real example", body: "Each example is a real county home: one valued above our range, one close call, one reassessed this winter." },
-  ],
-  result: [
-    { id: "next", target: ".next-strip", title: "Your next step, first", body: "The official route for this home and how many days are left. It links to part B." },
-    { id: "verdict", target: 'section[aria-labelledby="pa"]', title: "The verdict", body: "The state's value against our estimate and its 80% range, at the date the state valued the home." },
-    { id: "route", target: 'section[aria-labelledby="pb"]', title: "The route and its deadline", body: "Which appeal applies, in SDAT's words, and the date it closes. Add your notice date if you have it." },
-    { id: "sales", target: 'section[aria-labelledby="pc"]', title: "The sales behind it", body: "Up to five real nearby sales, moved to the valuation date. Untick one and the median updates." },
-    { id: "test", target: 'section[aria-labelledby="pd"]', title: "Test a fact", body: "If the record has your living area wrong, re-run the model with yours. The state's value never moves in a test." },
-    { id: "take", target: 'section[aria-labelledby="pf"]', title: "Take it with you", body: "A printable brief with your deadline at the top, to bring to the assessment office." },
-  ],
-};
-
-export function availableSteps(tour: TourName, has: (selector: string) => boolean): TourStepDef[] {
-  return TOURS[tour].filter((s) => has(s.target));
-}
-
-export function tourForPath(pathname: string): TourName | null {
-  const j = journeyForPath(pathname);
-  return j === "find" ? "landing" : j === "verdict" ? "result" : null;
+/** The step to show on this page: a stored step from another page maps to this page's first step. */
+export function stepForPage(step: StepId, page: Page): StepId | null {
+  if (page === "other") return null;
+  if (step === "done") return "done";
+  if (STEPS[step].page === page) return step;
+  return page === "landing" ? "type" : "verdict";
 }
