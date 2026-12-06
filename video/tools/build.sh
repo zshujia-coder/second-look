@@ -1,11 +1,12 @@
 #!/bin/bash
 # THE ONE COMMAND — rebuild Second Look's film from whatever is in video/raw/ and render it.
-#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh            # data → voice → sound → final render (out/secondlook_v2.mp4)
-#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh --draft    # same, quick 30 fps draft (out/secondlook_v2_draft.mp4)
+#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh            # data → voice → sound → final render (out/secondlook_v3.mp4)
+#   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh --draft    # same, quick 30 fps draft (out/secondlook_v3_draft.mp4)
 #   bash ~/Desktop/pg-tax-checkup/video/tools/build.sh --sheet    # same, but only a 24-still contact sheet (out/sheets/sheet.jpg)
 # v2 (2026-12-05): the globe imagery, the backtest + replicate points (pipeline venv: they re-run pipeline/model.py and assert every
 # number against meta.json), then data → voice → sound → render. Each data step is cached; pass --force to the script to redo it.
-# Voice: raw/vo_final.wav (one take of SCRIPT.md) > raw/vo/<beat>.wav > Kokoro draft. Everything else: HANDOFF.md.
+# Voice (v3): raw/vo/<beat>.wav + raw/cam/<beat>.mp4 from the recorder (video/recorder, http://localhost:4500) per beat, Kokoro for any
+# beat without a take; the webcam clips become the bottom-left narrator. raw/vo_final.wav is used only if there are no per-beat takes. Everything else: HANDOFF.md.
 set -euo pipefail
 VIDEO="$HOME/Desktop/pg-tax-checkup/video"
 CODEPOP="$HOME/Desktop/untitled folder/codepop"

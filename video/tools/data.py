@@ -70,37 +70,69 @@ page("iaao", iaao, 43, {"head": "11.2.5", "warn": "a diagnostic warning", "chase
 json.dump(docs, open(os.path.join(SRC, "docs.json"), "w"), indent=1)
 print(f"  docs: press p.3 ({pub_new}), IAAO p.43")
 
-# ── the OpenAI checks: what ChatGPT / Codex reported vs our pipeline. A row is 'match' only if the numbers agree. ──
-checks = {"drive": None, "codex": None}
-da = os.path.join(ROOT, "verify", "drive_answers.json")
-if os.path.exists(da):
-    ans = json.load(open(da))
-    rep = {r["label"]: r for r in meta["replication"]}
-    pub = lambda key: next(r["published"] for k, r in rep.items() if key in k)
-    rates = {r["name"]: r["rate_per_100"] for r in meta["tax"]["rates"]}
-    county = next(v for k, v in rates.items() if k.startswith("Prince George"))
-    rows = [("PG residential value, new", ans.get("res_new_usd"), pub("(new)"), 0.0005, "usd"),
-            ("PG County rate per $100", ans.get("county_rate_per_100"), county, 0.0, "rate"),
-            ("State rate per $100", ans.get("state_rate_per_100"), rates["State of Maryland"], 0.0, "rate")]
-    out = []
-    for name, got, want, tol, kind in rows:
-        ok = got is not None and abs(float(got) - float(want)) <= tol * max(1.0, abs(float(want)))
-        out.append({"name": name, "theirs": got, "ours": want, "kind": kind, "match": bool(ok)})
-    rule = (ans.get("petition_deadline_rule") or "").lower()
-    out.append({"name": "Petition deadline", "theirs": "first working day after Jan 1" if ("first" in rule and "january 1" in rule) else None,
-                "ours": meta["tax"]["appeal"]["deadline"], "kind": "date", "match": "first" in rule and "january 1" in rule})
-    checks["drive"] = out
-cv = os.path.join(VIDEO, "raw", "openai", "codex_values.json")
-if os.path.exists(cv):
-    c = json.load(open(cv)); out = []
-    for samp in ["in_sample", "out_of_sample"]:
-        for k, tol in [("cod", 0.01), ("prd", 0.001), ("prb", 0.001)]:
-            got, want = (c.get(samp) or {}).get(k), meta["ratio_study"][samp][k]
-            out.append({"name": f"{k.upper()} · {'sales the assessor saw' if samp == 'in_sample' else 'later sales'}", "theirs": got, "ours": round(want, 4),
-                        "kind": "stat", "match": got is not None and abs(float(got) - want) <= tol})
-    checks["codex"] = out
-json.dump(checks, open(os.path.join(SRC, "checks.json"), "w"), indent=1)
-print(f"  checks: drive {'filled' if checks['drive'] else 'not yet (verify/drive_answers.json)'} · codex {'filled' if checks['codex'] else 'not yet (raw/openai/codex_values.json)'}")
+# ── the ChatGPT app (Shrub's real work, built with Codex): every figure the film shows or says about it is READ from the evidence the
+#    integration saved (pg-tax-checkup-final: chatgpt-app/evidence/{NATIVE.md, PROMPTS.md, mcp-http-parity.json, visual-*.png} and
+#    docs/CODEX_INTEGRATION_REPORT.md) and cross-checked between them. Nothing here is typed. → codepop/src/secondlook/data/openai.json ──
+EVROOT = os.environ.get("SL_EVIDENCE_ROOT", os.path.expanduser("~/Desktop/pg-tax-checkup-final"))
+EV = os.path.join(EVROOT, "chatgpt-app", "evidence")
+native = open(os.path.join(EV, "NATIVE.md")).read()
+prompts_md = open(os.path.join(EV, "PROMPTS.md")).read()
+report = open(os.path.join(EVROOT, "docs", "CODEX_INTEGRATION_REPORT.md")).read()
+par = json.load(open(os.path.join(EV, "mcp-http-parity.json")))
+calls = par["calls"]
+def _sc(c):
+    s = c["structuredContent"]; return s.get("scenario") or s.get("search") or s.get("evidence") or {}
+# the Sunrise scenario the native card showed: the confirmed 1,100 sq ft run (the parity trace's successful test_living_area on 1,100)
+sun = next(_sc(c) for c in calls if c["name"] == "test_living_area" and c["arguments"].get("living_area_sqft") == 1100 and _sc(c).get("ok"))
+rec, scn, chg = sun["record"], sun["scenario"], sun["change"]
+fm = lambda v: f"${v:,.0f}"
+# NATIVE.md (what the signed-in ChatGPT card displayed) must say the SAME numbers as the protocol trace
+for needle in [f"living area {rec['living_area_sqft']:,} → {scn['living_area_sqft']:,} sq ft", f"{fm(rec['model_value'])} → {fm(scn['model_value'])} (−{fm(-chg['value'])}, {chg['pct']}%".replace("(−$", "(−$").replace(", -", ", −"),
+               f"{fm(rec['model_lo'])}–{fm(rec['model_hi'])} before and {fm(scn['model_lo'])}–{fm(scn['model_hi'])} after",
+               f"{scn['living_area_sqft']:,} sq ft above grade", f"{rec['living_area_sqft']:,} sq ft in the record", "It asked whether to use"]:
+    assert needle in native, f"NATIVE.md no longer says: {needle!r} — the film's ChatGPT figures would not rest on the evidence"
+unconfirmed = [c for c in calls if c["name"] == "test_living_area" and _sc(c).get("error") == "confirmation_required"]
+assert unconfirmed, "the parity trace no longer shows a scenario refused without confirmation"
+assert par["outcome"] == "pass" and len(calls) == 12 and "twelve deployed Streamable HTTP calls passed" in report, "parity: not 12/12 passing"
+assert "codex/chatgpt-integration" in report and "synthetic worksheet" in native
+assert not any("sdat" in f for f in json.load(open(os.path.join(PUB, "data", "backtest.json")))["gbm"]["features"]), "the model now sees the state's value"
+# the parity table: one row per live call, described from its own arguments and result. House numbers and account numbers never leave this
+# file: an address keeps only its street name.
+STREET = lambda q: re.sub(r"^\s*\d+[A-Za-z]?\s+", "", q.split(",")[0]).strip()
+def _row(c):
+    a, r = c["arguments"], _sc(c)
+    if c["name"] == "find_home":
+        what = f"find “{STREET(a['q'])}”"
+        res = "outside the county" if r.get("outside") else (f"{len(r.get('candidates') or [])} units, none picked" if len(r.get("candidates") or []) > 1 else "1 home")
+    elif c["name"] == "check_home":
+        what = "check the home" + (" (bad notice date)" if a.get("notice_date") else "")
+        res = "evidence returned" if r.get("ok") else r.get("error", "refused")
+    else:
+        what = f"re-run at {a['living_area_sqft']:,} sq ft"
+        res = (f"{fm(r['record']['model_value'])} → {fm(r['scenario']['model_value'])}" if r.get("ok") else "refused: needs your confirmation")
+    return {"tool": c["name"], "what": what, "result": res, "match": par["outcome"] == "pass"}
+# the prompts typed into ChatGPT (PROMPTS.md, the Sunrise case): house numbers become {N}, drawn blurred in the film
+sec = prompts_md[prompts_md.index("## Sunrise"):]; sec = sec[:sec.index("\n## ", 5)]
+msgs = [re.sub(r"\b\d{3,5}(?= [A-Z][a-z]+ (?:Dr|Rd|Ave|St|Ln|Ter|Ct|Pl|Way|Blvd)\b)", "{N}", m) for m in re.findall(r"“([^”]+)”", sec)]
+# the two real captures of the native card (Codex browser session): the sales view names a comparable sale's address → blurred here
+from PIL import Image, ImageFilter
+os.makedirs(os.path.join(PUB, "openai_evidence"), exist_ok=True)
+Image.open(os.path.join(EV, "visual-ranges.png")).convert("RGB").save(os.path.join(PUB, "openai_evidence", "ranges.png"))
+im = Image.open(os.path.join(EV, "visual-sales.png")).convert("RGB")
+assert im.size == (1120, 1218), "visual-sales.png changed: re-measure the address box to blur"
+box = (130, 1012, 360, 1064); im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(9)), box[:2])
+im.save(os.path.join(PUB, "openai_evidence", "sales.png"))
+OAI = {"endpoint": par["endpoint"], "branch": "codex/chatgpt-integration", "tools": sorted({c["name"] for c in calls}), "captured": par["captured_at"][:10],
+       "model_version": par["site"]["model_version"],
+       "sheet": {"measured": scn["living_area_sqft"], "record": rec["living_area_sqft"], "below_grade": int(re.search(r"([\d,]+) sq ft below grade", native).group(1).replace(",", ""))},
+       "before": {"sqft": rec["living_area_sqft"], "value": rec["model_value"], "lo": rec["model_lo"], "hi": rec["model_hi"]},
+       "after": {"sqft": scn["living_area_sqft"], "value": scn["model_value"], "lo": scn["model_lo"], "hi": scn["model_hi"]},
+       "change": chg, "state_value": sun["state_value"]["full_cash_value"],
+       "parity": [_row(c) for c in calls], "parity_outcome": par["outcome"], "prompts": msgs,
+       "images": {"ranges": "secondlook/openai_evidence/ranges.png", "sales": "secondlook/openai_evidence/sales.png"}}
+json.dump(OAI, open(os.path.join(SRC, "openai.json"), "w"), indent=1, ensure_ascii=False)
+json.dump({}, open(os.path.join(SRC, "checks.json"), "w"))
+print(f"  ChatGPT app: {fm(rec['model_value'])} → {fm(scn['model_value'])} ({chg['value']:+,}) · parity {sum(r['match'] for r in OAI['parity'])}/{len(calls)} · {len(msgs)} prompts (house numbers blurred)")
 
 # ── the sales behind the comps (every shard's arm's-length sales, deduplicated) → sales.bin [lon, lat, ratio] float32, ratio = the
 #    sold parcel's state value ÷ our estimate (matched to its shard row by position; NaN if the parcel row is not in the shard) ──
@@ -172,7 +204,9 @@ for seg in ["main", "evidence"]:                      # tools/capture.mjs writes
     if os.path.exists(cap):
         shutil.copy(cap, os.path.join(PUB, "capture", f"{seg}.mp4"))
         media["site"][seg] = {"file": f"secondlook/capture/{seg}.mp4", **json.load(open(os.path.join(VIDEO, "capture", f"{seg}.json"))),
-                              "cuts": hard_cuts(cap)}
+                              "cuts": hard_cuts(cap),
+                              "dur": float(subprocess.run([FF.replace("ffmpeg", "ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", cap],
+                                                          capture_output=True, text=True).stdout.strip() or 0)}
     else:
         media["site"][seg] = None
 for slot, name in [("build", "0_chatgpt_build"), ("drive", "1_drive"), ("codex", "2_codex_check"), ("plugin", "3_chatgpt_plugin")]:
@@ -214,35 +248,44 @@ _nums = [int(x.replace(",", "")) for x in _re.findall(r"\(([\d,]+) parcels\)", _
 assert len(_nums) == 2, f"who_can_appeal_now no longer names two parcel counts: {_who[:120]}"
 n_pet, n_notice = _nums
 rep = M["replication"][1]
+_pg = next(r for r in M["tax"]["rates"] if r["name"].startswith("Prince George"))
 CLAIMS = [
     ("every home here gets a value from the state", "a residential parcel file exists (points.json count > 0)", pts["count"] > 0),
-    ("the appeal is free", "SDAT appeal page: no fee for the Petition for Review (raw/sdat_appeal: 'no fees are required', worksheet 'at no cost')",
+    ("one in three homes sold for less than the state said", f"backtest.flag.base_rate {fl['base_rate']:.1%} of {bt['test']['n']:,} 2026 test sales ≈ 1/3 (0.30–0.37)",
+     0.30 <= fl["base_rate"] <= 0.37 and bt["test"]["label"].find("2026") >= 0),
+    ("you can appeal for free", "SDAT appeal page: no fee for the Petition for Review (raw/sdat_appeal: 'no fees are required')",
      "no fees are required" in open(os.path.join(ROOT, "pipeline", "raw", "sdat_appeal", "appeal.txt")).read()),
-    ("for most homes, the deadline is january fourth", f"Petition-for-Review parcels {n_pet:,} of {n_pet + n_notice:,} = {n_pet / (n_pet + n_notice):.1%} > 50% and deadline 2027-01-04",
+    ("for most homes, that's january fourth", f"Petition-for-Review parcels {n_pet:,} of {n_pet + n_notice:,} = {n_pet / (n_pet + n_notice):.1%} > 50% and deadline 2027-01-04",
      n_pet / (n_pet + n_notice) > 0.5 and appeal["deadline"] == "2027-01-04"),
+    ("caps how fast your bill can grow", f"tax.rates: Prince George's homestead cap {_pg.get('homestead_cap_pct')}", bool(_pg.get("homestead_cap_pct"))),
     ("thirty-nine percent", "homestead.share rounds to 39%", round(hm["share"] * 100) == 39),
     ("thirty-three thousand real sales", "backtest.train.n rounds to 33,000", round(bt["train"]["n"] / 1000) == 33),
-    ("an eighty percent range", "backtest.interval.nominal = 0.80", abs(bt["interval"]["nominal"] - 0.8) < 1e-9),
+    ("it never sees the state's number", "the model (variant A) has no SDAT input (backtest.json gbm.features; meta model name)", "no SDAT value" in bt["model"]["name"]),
     ("within half a percent", "replication[1].diff_pct within ±0.5%", abs(rep["diff_pct"]) < 0.5),
     ("sixty-two hundred sales", "backtest.test.n in 6,150–6,249", 6150 <= bt["test"]["n"] < 6250),
     ("within ten percent two times in three", "backtest.model.within10 ≈ 2/3 (0.64–0.69)", 0.64 <= bt["model"]["within10"] <= 0.69),
-    ("just over half", "backtest.baseline.within10 in 0.50–0.58", 0.50 < bt["baseline"]["within10"] <= 0.58),
-    ("right three times in four", "backtest.flag.precision ≈ 3/4 (0.73–0.77)", 0.73 <= fl["precision"] <= 0.77),
-    ("it misses most", "backtest.flag.recall < 0.5", fl["recall"] < 0.5),
+    ("the state's value, just over half", "backtest.baseline.within10 in 0.50–0.58", 0.50 < bt["baseline"]["within10"] <= 0.58),
+    ("right three times out of four", "backtest.flag.precision ≈ 3/4 (0.73–0.77)", 0.73 <= fl["precision"] <= 0.77),
     ("looks almost too good", "ratio_study.in_sample.cod below the IAAO floor (5)", rs["in_sample"]["cod"] < rs["iaao_targets"]["cod_range_residential"][0]),
     ("its error more than doubles", "ratio_study out/in COD > 2", rs["out_of_sample"]["cod"] / rs["in_sample"]["cod"] > 2),
+    ("we used codex to build second look into chatgpt", "CODEX_INTEGRATION_REPORT: branch codex/chatgpt-integration, plugin registered", OAI["branch"] in report),
+    ("eleven hundred square feet", "NATIVE.md + parity: the sheet's above-grade area = 1,100", OAI["sheet"]["measured"] == 1100),
+    ("thirteen sixty-four on record", "parity record.living_area_sqft = 1,364", OAI["sheet"]["record"] == 1364),
+    ("asks before using it", "NATIVE.md 'It asked whether to use' + parity: unconfirmed run refused", bool(unconfirmed)),
+    ("the estimate drops twenty-six thousand dollars", f"parity {OAI['before']['value']:,} → {OAI['after']['value']:,} = {chg['value']:+,}, rounds to −26,000",
+     round(chg["value"] / 1000) == -26 and OAI["before"]["value"] + chg["value"] == OAI["after"]["value"]),
+    ("we checked twelve live calls against our own api", "mcp-http-parity.json: 12 calls", len(calls) == 12),
+    ("every number matched", "parity outcome 'pass' (each result structurally equal to the direct API: CODEX_INTEGRATION_REPORT §4)", par["outcome"] == "pass" and "structurally equal" in report),
+    ("every figure comes straight from our model", "every scenario names the model version and its baseline equals the published estimate",
+     sun.get("model_version") == par["site"]["model_version"] and sun.get("baseline_matches_published") is True),
+    ("it's an estimate, not an appraisal", "meta.limitations: 'The model is not an appraisal'", any("not an appraisal" in l for l in M["limitations"])),
+    ("it hands you the evidence and the official form", "NATIVE.md: the card showed the assessor correction route; site: the Petition for Review form",
+     "correction route" in native),
     ("before january fourth", "tax.appeal.deadline = 2027-01-04", appeal["deadline"] == "2027-01-04"),
 ]
 bad = [f"    ✗ \"{p}\" — {why}" for p, why, ok in CLAIMS if p in said and not ok] + [f"    ✗ \"{p}\" is no longer in beats.json — update CLAIMS" for p, _, _ in CLAIMS if p not in said]
-print(f"  spoken numbers: {len(CLAIMS) - len(bad)}/{len(CLAIMS)} hold against meta.json")
-# the two OpenAI lines rest on recordings that do not exist yet: they are checked when the numbers arrive, and the build says so
+print(f"  spoken numbers: {len(CLAIMS) - len(bad)}/{len(CLAIMS)} hold against meta.json + the ChatGPT-app evidence")
 pending = []
-if "they match our pipeline" in said:
-    if not checks["drive"]: pending.append("\"they match our pipeline\" (Drive): no verify/drive_answers.json yet")
-    elif not all(r["match"] for r in checks["drive"]): bad.append("    ✗ \"they match our pipeline\" — a Drive row does not match: change the line")
-if "both agree" in said:
-    if not checks["codex"]: pending.append("\"both agree\" (Codex): no raw/openai/codex_values.json yet")
-    elif not all(r["match"] for r in checks["codex"]): bad.append("    ✗ \"both agree\" — a Codex row does not match: change the line")
 todo = [b for b in BJ["beats"] if b.get("todo")]
 for p in pending: print(f"  ⚠ PENDING {p}")
 for b in todo: print(f"  ⚠ TODO [{b['id']}] {b['todo']}")
