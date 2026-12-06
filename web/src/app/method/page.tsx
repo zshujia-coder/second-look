@@ -19,6 +19,49 @@ const CLAIMS: { claim: React.ReactNode; status: string; held: boolean; result: R
   { claim: "Ratios differ by tract income and Hispanic share", status: "Descriptive only", held: true, result: <>significant gaps; not causal, and the product doesn&rsquo;t act on them</> },
 ];
 
+const NEXT: { t: string; d: string; when: string }[] = [
+  {
+    t: "Building permits",
+    d: "Prince George’s County publishes its permits as open data. A new kitchen, addition or roof explains many of the largest gaps between a home and its neighbors.",
+    when: "Weeks",
+  },
+  {
+    t: "Building outlines from aerial images",
+    d: "Public footprint data and free aerial imagery (NAIP, Maryland iMAP) measure each home from above, so a wrong square footage in the record gets caught automatically.",
+    when: "Weeks",
+  },
+  {
+    t: "Cleaner sales to learn from",
+    d: "Switch on the bulk-deed filter we already wrote, drop foreclosures and family sales, and use each home’s own previous sale, moved to today with our index.",
+    when: "Days",
+  },
+  {
+    t: "A range sized for each home",
+    d: "Conformalized quantile regression gives uncertain homes a wider range and typical homes a tighter one, so the 80% range holds in every price tier.",
+    when: "Days",
+  },
+  {
+    t: "Learning from nearby sales",
+    d: "When the model runs high or low on one block, nudge the homes around it to match, and blend several boosted models (LightGBM, CatBoost) tuned on the calibration sales.",
+    when: "Weeks",
+  },
+  {
+    t: "Neighborhood context",
+    d: "School report cards (MSDE), distance to Metro, FEMA flood zones and county open data on the area around each home.",
+    when: "Weeks",
+  },
+  {
+    t: "Proof beyond one county and one year",
+    d: "Rerun the backtest over several years and on Montgomery County, which uses the same state file, and report IAAO fairness checks on our own model.",
+    when: "Weeks",
+  },
+  {
+    t: "Learning from real appeals",
+    d: "Track which appeals win, with the homeowner’s permission, and the corrections people enter. That is training data no one else has.",
+    when: "Ongoing",
+  },
+];
+
 const TOC = [
   { id: "data", label: "The data" },
   { id: "model", label: "The estimate" },
@@ -28,6 +71,7 @@ const TOC = [
   { id: "routes", label: "Appeal routes" },
   { id: "tax", label: "The tax figure" },
   { id: "test", label: "Test a fact" },
+  { id: "next", label: "What’s next" },
   { id: "privacy", label: "Privacy" },
   { id: "limits", label: "Limits" },
   { id: "build", label: "Who built what" },
@@ -237,6 +281,30 @@ export default function Method() {
             trees the Python pipeline trained; it reproduces 249,113 of 249,145 published estimates to the dollar. The 32 it can&rsquo;t (records that changed
             after publication) don&rsquo;t get a scenario. <Link href="/demo">Two demo cases</Link> show one correction that moves the estimate and one that
             doesn&rsquo;t, with synthetic worksheets labeled as such.
+          </p>
+        </section>
+        <section className="mb-6 scroll-mt-24 rounded-lg bg-card px-6 py-6 ring-1 ring-border sm:px-8 [&>h2]:mt-0 [&>h2]:border-t-0 [&>h2]:pt-0 [&>p:last-child]:mb-0">
+          <h2 id="next">What&rsquo;s next</h2>
+          <p>
+            Today&rsquo;s model reads the public record. The next steps give it more of what an appraiser sees, and prove it in more places. None of this is live
+            yet.
+          </p>
+          <div className="not-prose my-6 grid gap-3 sm:grid-cols-2">
+            {NEXT.map((n, i) => (
+              <Card key={n.t} className="gap-2 px-5 py-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="ink text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                  <Badge variant="outline">{n.when}</Badge>
+                </div>
+                <p className="m-0 text-base font-semibold text-foreground">{n.t}</p>
+                <p className="m-0 text-sm leading-relaxed text-fg-2">{n.d}</p>
+              </Card>
+            ))}
+          </div>
+          <p>
+            <b>The goal:</b> a typical error near 4 to 5% (today {bt.model.mdae_log.toFixed(3)} in log terms), three in four homes within 10% of the sale price
+            (today {pct(bt.model.within10)}), an 80% range that holds in every price tier, and a &ldquo;looks high&rdquo; screen that catches far more homes at
+            the same {pct(bt.flag.precision, 0)} precision.
           </p>
         </section>
         <section className="mb-6 scroll-mt-24 rounded-lg bg-card px-6 py-6 ring-1 ring-border sm:px-8 [&>h2]:mt-0 [&>h2]:border-t-0 [&>h2]:pt-0 [&>p:last-child]:mb-0">
