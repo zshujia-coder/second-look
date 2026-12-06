@@ -1,6 +1,6 @@
 # 1. Status
 
-**Done for the ChatGPT integration.** Both native scenario cards, document confirmation, search edge cases, and the added 2D and 3D evidence views passed. Four local tests and live HTTPS parity also passed. Release as a general filing navigator still has one distinct upstream blocking finding for Claude in section 7.
+**Done for the native ChatGPT integration.** Both native scenario cards, document confirmation, search edge cases, and the added 2D and 3D evidence views passed. Four local tests and live HTTPS parity also passed. **Claude's remaining release work includes the end-to-end OpenAI document workflow on the public website.** Section 7 links the implementation and acceptance plan and records the filing-date finding from the audited site commit.
 
 # 2. Branch and final commit hash
 
@@ -82,6 +82,8 @@ Independent cold reviews used deployed V1 `17ef90b`. Scores are internal practic
 | J13 OpenAI | Minor | Run Sunrise 1,100 and inspect the related correction route on the card. | The correction route offers the official instructions or office link. | It renders the route name as text while the API already provides the details. [Renderer](https://github.com/zshujia-coder/second-look/blob/17ef90b/web/public/card/second-look-card.js#L194) |
 
 # 7. Requests for Claude
+
+**Required for the combined release.** On the public Second Look site, let the homeowner use OpenAI to read a document, compare cited measurements with the state record, explicitly confirm a proposed living area, and see the API-backed scenario, charts and next step on the same site. Make this flow discoverable on the result and accessible from the public demo without a ChatGPT sign-in. Preserve the native plugin as an additional entry point. [Claude's implementation and acceptance plan](./CLAUDE_V1_HANDOFF.md#8-finish-the-in-website-openai-workflow)
 
 1. **J7 blocker.** Verify §1-303 treatment with SDAT and correct both notice and new-owner deadlines in `web/src/lib/routes.ts` before computing the status, days left or primary route. Roll raw dates over applicable weekends and holidays, show the authority, and add the January notice and a new-owner regression. The integration currently relays the source route unchanged.
 2. **J10 major.** In `web/src/components/Result.tsx` and the date error and route copy in `web/src/lib/routes.ts`, ask for the recorded deed date, with the supporting-instrument exception. Update `docs/V1_CONTRACT.md` wording while preserving `purchase_date` as the API key.
