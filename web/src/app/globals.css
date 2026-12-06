@@ -3,7 +3,7 @@
    and a colour-blind-safe data split for the verdict: orange = the state's value sits ABOVE our
    estimate, blue = BELOW. One sans (Inter, optical sizing), tabular numerals for every figure.
    Tailwind v4 (theme + utilities, no preflight: the bespoke chart CSS below keeps its base rules)
-   + shadcn on Base UI in src/components/ui. Tokens are listed in COORDINATION.md. */
+   + shadcn on Base UI in src/components/ui. */
 @layer theme, legacy, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);

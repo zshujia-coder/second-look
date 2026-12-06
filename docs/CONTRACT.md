@@ -95,4 +95,4 @@ For the WebGL hero:
 - **M2:** all zip shards, `zips.json`, `zips.geojson`, the full `meta.json`.
 - **M3:** the equity stretch and final numbers. `pipeline/REPORT.md` records every number with its script.
 
-Shape changes: edit this file first and add a line to `docs/CHANGES.md`. The other side reads both.
+Shape changes: edit this file first; the other side reads it.

@@ -200,10 +200,12 @@ appeals, splits and new construction happened in between, so an exact match is n
 - **Rates:** county, state and all 27 municipal rates are parsed from SDAT's FY2027 table by `rates.py`.
 
 ### 3.8 The web app (`web/`)
-- **Live:** https://second-look-flax.vercel.app (branch `claude/second-look-v1`; `GET /api/version` reports the deployed
-  commit). API contract for the ChatGPT integration: `docs/V1_CONTRACT.md`. Build log and judge audit: `docs/V1_PROGRESS.md`.
-- **Stack:** Next.js 16 (App Router), TypeScript, plain CSS tokens (`web/src/app/globals.css`, documented in `DESIGN.md`).
-  No UI kit, no map tiles: the comp map and value line are hand-drawn SVG, the county field is a canvas of real parcels.
+- **Live:** https://web-pi-plum-12.vercel.app (`GET /api/version` reports the deployed commit). API contract for the
+  ChatGPT integration: `docs/V1_CONTRACT.md`.
+- **Stack:** Next.js 16 (App Router), TypeScript, Tailwind v4 and shadcn components on Base UI, Inter. No map tiles: the
+  comp map and value line are SVG, and the county view is a WebGL scene of real parcels.
+- **Live guide:** first-time visitors get a step-by-step guide (`web/src/components/guide/`) that points at the next
+  thing to type or click and advances on what they actually do.
 - **Static data:** the app reads only the static files in `web/public/data/` and the exported model in `web/scorer/`.
   There is no database, no accounts and no stored user data. Addresses and dates typed into the site go into the page URL
   and the API request, and nowhere else.
@@ -254,16 +256,12 @@ and reviewed the live site, and every plugin answer is checked against the site'
 | **Codex** as reviewer | Ran independent review passes on the deployed site (homeowner, design, engineering, Maryland rules, OpenAI) | 11 findings, including a deadline-rollover blocker, fixed in `fc71a49` | Findings, steps and evidence in [CODEX_INTEGRATION_REPORT.md](docs/CODEX_INTEGRATION_REPORT.md) §6; regression tests |
 | **ChatGPT** | Reads a homeowner's document, asks before using a figure, and words the answer | A homeowner never has to leave ChatGPT | Every number in the answer comes from the tool output, not from ChatGPT |
 
-Two further checks were planned in [`docs/OPENAI_RUNBOOK.md`](docs/OPENAI_RUNBOOK.md) but have not been run yet: a
-ChatGPT Google Drive read of SDAT's PDFs, and a Codex re-implementation of the IAAO ratio statistics. They are not
-claimed here.
-
 ---
 
 ## 6. Run it
 
 ```bash
-# data: rebuild everything from the raw state files, then run the 13 tests (~5 min)
+# data: rebuild everything from the raw state files, then run the tests (~5 min)
 pipeline/run.sh            # 'pipeline/run.sh pull' re-downloads SDAT first; 'pipeline/run.sh test' = tests only
 
 # web
@@ -279,13 +277,13 @@ npm test && npm run typecheck && npm run lint && npm run build
 | Path | What |
 |---|---|
 | `pipeline/` | Python: pull, replicate, index, model, flags, ratio study, homestead, rates, appeal rules, export. `REPORT.md` = every number with its script |
-| `pipeline/tests/` | 13 tests: replication, no leakage, no look-ahead, no names, shard integrity, appeal quotes |
-| `web/` | Next.js site; data lives in `web/public/data/`, the exported model in `web/scorer/` |
-| `docs/V1_CONTRACT.md` | The API contract the ChatGPT integration builds on (wins over the runbook where they disagree) |
-| `verify/` | The independent-check kit: source PDFs for the Drive plugin, the ratio samples, the check scripts |
+| `pipeline/tests/` | Tests: replication, no leakage, no look-ahead, no names, shard integrity, appeal quotes |
+| `web/` | Next.js site and API; data lives in `web/public/data/`, the exported model in `web/scorer/`; `web/tests/` has unit and end-to-end tests |
+| `chatgpt-app/` | The ChatGPT plugin Codex built: MCP server, widget, tests, and `evidence/` from real ChatGPT runs |
+| `docs/V1_CONTRACT.md` | The API contract the ChatGPT integration builds on |
 | `docs/CONTRACT.md` | The data contract between the pipeline and the site |
-| `docs/OPENAI_RUNBOOK.md` | The ChatGPT plugin and Codex tasks, with their checks |
-| `video/` | The demo film's script, storyboard and render notes |
+| `docs/CODEX_INTEGRATION_REPORT.md` | Codex's integration report: parity results, live ChatGPT runs, judge findings |
+| `verify/` | The SDAT appeal pages the route tests quote word for word, and the scorer parity check |
 
 ## 8. Sources
 

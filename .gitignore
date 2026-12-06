@@ -19,3 +19,6 @@ web/next-env.d.ts
 .impeccable/mocks/
 web/public/d/
 .claude/
+pipeline/raw
+pipeline/out
+pipeline/.venv
