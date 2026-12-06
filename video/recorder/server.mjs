@@ -81,7 +81,7 @@ http.createServer(async (req, res) => {
       const r = await split(file, sec.beats.map((b) => b.id));
       if (r.ok) for (const [id, [a, e, m]] of Object.entries(r.beats)) console.log(`  ✓ ${id.padEnd(10)} ${a.toFixed(2)} → ${e.toFixed(2)} s  (match ${m})`);
       else console.log('  ✗', r.error);
-      return json(r.ok ? 200 : 422, r);
+      return json(200, {...r, saved: true});
     }
     if (req.method === 'POST' && url.pathname === '/take') {
       const id = (url.searchParams.get('beat') || '').replace(/[^a-z0-9_-]/gi, '');

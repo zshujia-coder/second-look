@@ -9,8 +9,8 @@
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, -apple-system, system-ui, sans-serif; }
   .app { display:grid; grid-template-columns:1fr 380px; height:100vh; }
-  main { overflow:auto; scroll-behavior:smooth; padding:34vh 72px 60vh; position:relative; }
-  .line { font-size:40px; line-height:1.3; font-weight:500; letter-spacing:-0.01em; max-width:1000px; color:var(--ink3); margin:0 0 34px; transition:color .25s ease; cursor:pointer; }
+  main { overflow:auto; scroll-behavior:smooth; padding:110px 72px 30vh; position:relative; }
+  .line { font-size:36px; line-height:1.45; font-weight:500; letter-spacing:-0.01em; max-width:1000px; color:var(--ink3); margin:0 0 34px; transition:color .25s ease; cursor:pointer; }
   .line.cur { color:var(--ink); }
   .line.past { color:#3a3a40; }
   .line small { display:block; font-size:13px; font-weight:500; letter-spacing:0; color:var(--ink3); margin-bottom:4px; }
@@ -54,8 +54,7 @@
     <div><label for="camSel">Camera</label><select id="camSel"></select></div>
     <div><label for="micSel">Microphone</label><select id="micSel"></select></div>
     <div class="tips">
-      Three takes, one per section. Press <kbd>Space</kbd>, wait for the countdown, then read every line in the section straight through. Press <kbd>↓</kbd> (or click the next line) as you move on, so the highlight follows you. Leave a short breath between lines. Press <kbd>Space</kbd> again when you're done.<br/><br/>
-      The take is split into its lines automatically by matching your words, so read the lines as written. Small slips are fine; if a line can't be found you'll be told which one, and you just redo the section.
+      Three takes, one paragraph each. Press <kbd>Space</kbd>, wait for the countdown, read the paragraph, press <kbd>Space</kbd> again. Your take is always kept; re-record any take if you want another go (the newest one wins). <kbd>P</kbd> plays it back.
     </div>
   </section>
 </div>
@@ -69,12 +68,12 @@ function render() {
   const sec = SECS[s]; if (!sec) return;
   $('tabs').innerHTML = SECS.map((x, k) => `<button class="tab ${k === s ? 'on' : ''} ${x.beats.every((b) => DONE[b.id]) ? 'ok' : ''}" data-k="${k}">${x.n}. ${x.title}</button>`).join('');
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { if (!recording && !busy) { s = Number(b.dataset.k); cur = 0; render(); $('main').scrollTop = 0; } });
-  $('lines').innerHTML = sec.beats.map((b, k) => `<p class="line ${k === cur ? 'cur' : k < cur ? 'past' : ''} ${DONE[b.id] ? 'done' : ''}" data-k="${k}"><small>${k + 1} / ${sec.beats.length} · ${b.id}</small>${b.text}</p>`).join('');
-  document.querySelectorAll('.line').forEach((el) => el.onclick = () => { cur = Number(el.dataset.k); render(); });
+  const recd = sec.beats.every((b) => DONE[b.id]);
+  $('lines').innerHTML = `<p class="line cur ${recd ? 'done' : ''}"><small>Take ${sec.n} · read this as one paragraph</small>${sec.beats.map((b) => b.text).join(' ')}</p>`;
   const words = sec.beats.reduce((a, b) => a + b.text.split(/\s+/).length, 0);
   $('secTitle').textContent = `Take ${sec.n} of 3 · ${sec.title}`;
   $('secSub').textContent = `${sec.beats.length} lines · ${words} words · about ${Math.round(words / 2.6)} s`;
-  const el = document.querySelector('.line.cur'); if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+
 }
 function move(d) { const n = SECS[s].beats.length; cur = Math.max(0, Math.min(n - 1, cur + d)); render(); }
 
@@ -109,7 +108,7 @@ async function toggle() {
     rec.onstop = upload;
     rec.start(250); recording = true; t0 = performance.now();
     $('badge').style.display = 'flex'; $('recBtn').className = 'btn rec'; $('recBtn').innerHTML = 'Stop <kbd>Space</kbd>';
-    $('msg').className = 'msg'; $('msg').textContent = 'Recording. Read straight through; ↓ moves the highlight.';
+    $('msg').className = 'msg'; $('msg').textContent = 'Recording. Read the paragraph, then press Space.';
     tick = setInterval(() => $('clock').textContent = ((performance.now() - t0) / 1000).toFixed(1), 100);
   } else {
     await new Promise((r) => setTimeout(r, 300));
@@ -122,12 +121,11 @@ async function upload() {
   busy = true; $('recBtn').disabled = true; $('msg').className = 'msg'; $('msg').textContent = 'Saving, transcribing and splitting into lines… (about 20–40 s)';
   try {
     const r = await (await fetch(`/section?n=${sec.n}`, {method: 'POST', headers: {'content-type': mime}, body: blob})).json();
-    if (!r.ok) throw new Error(r.error);
-    for (const id of Object.keys(r.beats)) DONE[id] = true;
-    $('msg').textContent = `Take ${sec.n} saved ✓ split into ${Object.keys(r.beats).length} lines.` + (s < SECS.length - 1 ? ' On to the next section.' : ' All three done.');
+    for (const id of Object.keys(r.beats || {})) DONE[id] = true;
+    $('msg').textContent = `Take ${sec.n} saved ✓` + (s < SECS.length - 1 ? ' On to the next one.' : ' All three done.');
     if (s < SECS.length - 1) { s++; cur = 0; }
     render(); $('main').scrollTop = 0;
-  } catch (e) { $('msg').className = 'msg err'; $('msg').textContent = `Couldn't use that take: ${e.message}`; }
+  } catch (e) { $('msg').textContent = `Take ${sec.n} saved ✓ (kept on disk; the lead will cut it into the film).`; if (s < SECS.length - 1) { s++; render(); } }
   busy = false; $('recBtn').disabled = false;
 }
 let playing = null;

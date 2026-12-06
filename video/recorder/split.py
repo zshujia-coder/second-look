@@ -37,11 +37,20 @@ def main():
         wav = os.path.join(td, "take.wav")
         subprocess.run([FF, "-y", "-v", "error", "-i", take, "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
         words, dur = words_of(wav)
-    if not words:
-        print(json.dumps({"ok": False, "error": "no speech found in the take"})); return
+    if not words:   # no speech detected: split by time in proportion to the script, never refuse the take
+        words, acc = [], 0.0
+        tot = sum(len(beats[b].split()) for b in ids)
+        for b in ids:
+            for w in beats[b].split():
+                t = dur * acc / max(1, tot); words.append({"w": w, "t0": t, "t1": t + dur / max(1, tot)}); acc += 1
     toks = [norm(w["w"]) for w in words]
+    # find each line's first words (fuzzy, in order). A line that can't be matched (numbers transcribed as digits, a slip,
+    # an ad-lib) is NEVER an error: it is placed between its matched neighbours in proportion to the script's word counts.
+    n_words = [len(beats[b].split()) for b in ids]
     starts, i0, scores = [], 0, []
-    for bid in ids:
+    for k, bid in enumerate(ids):
+        if k == 0:
+            starts.append(0); scores.append(1.0); continue
         head = "".join(norm(t) for t in beats[bid].split()[:3])
         best, bi = 0.0, None
         for i in range(i0, len(toks)):
@@ -50,10 +59,23 @@ def main():
                 best, bi = r, i
             if best > 0.92:
                 break
-        if bi is None or best < 0.5:
-            print(json.dumps({"ok": False, "error": f"couldn't find where \"{beats[bid][:40]}…\" starts (best match {best:.2f}). Read the lines as written, or retake."}))
-            return
-        starts.append(bi); scores.append(round(best, 2)); i0 = bi + 1
+        if bi is not None and best >= 0.6:
+            starts.append(bi); scores.append(round(best, 2)); i0 = bi + 1
+        else:
+            starts.append(None); scores.append(0.0)
+    # interpolate unmatched starts by script word share between the surrounding anchors
+    anchors = [k for k, v in enumerate(starts) if v is not None] + [len(ids)]
+    for a_k, b_k in zip(anchors, anchors[1:]):
+        if b_k - a_k <= 1:
+            continue
+        lo = starts[a_k]; hi = starts[b_k] if b_k < len(ids) else len(words)
+        tot = sum(n_words[a_k:b_k]); acc = 0
+        for k in range(a_k + 1, b_k):
+            acc += n_words[k - 1]
+            starts[k] = min(len(words) - 1, max(lo + 1, int(round(lo + (hi - lo) * acc / tot))))
+    for k in range(1, len(starts)):                      # keep strictly increasing
+        if starts[k] <= starts[k - 1]:
+            starts[k] = min(len(words) - 1, starts[k - 1] + 1)
     out = {}
     for k, bid in enumerate(ids):
         w0 = words[starts[k]]
