@@ -1,5 +1,6 @@
 "use client";
-import { Journey } from "@/components/guide/Guide";
+import { GuideStart, Journey } from "@/components/guide/Guide";
+import { altSqft } from "@/components/guide/model";
 import { Term } from "@/components/guide/Term";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -48,17 +49,34 @@ function Field({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function PartHead({ letter, title, aside, id }: { letter: string; title: string; aside?: React.ReactNode; id: string }) {
+function PartHead({ letter, title, aside, id, means }: { letter: string; title: string; aside?: React.ReactNode; id: string; means?: React.ReactNode }) {
   return (
-    <div className="part-head">
-      <span className="letter" aria-hidden="true">
-        {letter}
-      </span>
-      <h2 id={id}>{title}</h2>
-      {aside && <span className="aside">{aside}</span>}
-    </div>
+    <>
+      <div className="part-head">
+        <span className="letter" aria-hidden="true">
+          {letter}
+        </span>
+        <h2 id={id}>{title}</h2>
+        {aside && <span className="aside">{aside}</span>}
+      </div>
+      {means && (
+        <p className="part-means">
+          <span className="sr-only">What this means for you: </span>
+          {means}
+        </p>
+      )}
+    </>
   );
 }
+
+/** The plain answer to "is my assessment too high?", from the verdict's level. */
+const TOO_HIGH: Record<string, string> = {
+  above_range: "Likely yes",
+  worth_a_look: "Possibly: worth a closer look",
+  in_line: "Probably not",
+  below: "Probably not",
+  none: "We can’t tell for this property",
+};
 
 export default function Result({ ev, initial }: { ev: Evidence; initial: Initial }) {
   const p = ev.parcel;
@@ -111,7 +129,10 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
     return q.toString();
   }, [excluded, tight, scen, noticeDate, purchaseDate]);
   useEffect(() => {
-    const url = `${window.location.pathname}${query ? "?" + query : ""}`;
+    // keep a ?guide= flag the visitor arrived with, so a reload keeps the guide as it was
+    const g = new URLSearchParams(window.location.search).get("guide");
+    const q = [query, g === "0" || g === "1" ? `guide=${g}` : ""].filter(Boolean).join("&");
+    const url = `${window.location.pathname}${q ? "?" + q : ""}`;
     window.history.replaceState(window.history.state, "", url);
   }, [query]);
 
@@ -190,7 +211,20 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
   const where = `${cityTitle(p.city)}, MD ${p.zip}`;
 
   return (
-    <div className="result">
+    <div
+      className="result"
+      data-guide-ctx=""
+      data-modeled={v ? "1" : "0"}
+      data-verdict={ev.verdict.headline}
+      data-state={$(v ? v.state_full_cash_value : p.assess_cur)}
+      data-estimate={v ? $(v.model_value) : undefined}
+      data-range={v ? `${$(v.model_lo)} and ${$(v.model_hi)}` : undefined}
+      data-comps={v ? ev.comps.length : 0}
+      data-sqft={num(p.sqft) ?? undefined}
+      data-route={primary?.name}
+      data-deadline={primary?.deadline && primary.status !== "closed" ? `due by ${formatDeadline(primary.deadline)}` : undefined}
+      data-needs-date={needsDate ? routes.ask.question : undefined}
+    >
       <div className="result-scene">
         <Scene
           mode={focus ? "detail" : "hero"}
@@ -216,36 +250,59 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
         </nav>
         <h1 id="addr">{addr}</h1>
         <p className="where">
-          {where}. SDAT account <span className="ink">{p.acct}</span>
+          {where}. State (SDAT) account <span className="ink">{p.acct}</span>
         </p>
-        {primary && (
-          <a
-            className={needsDate ? "next-strip ask-first" : "next-strip"}
-            href={needsDate ? `#${askId}` : "#pb"}
-            onClick={
-              needsDate
-                ? (e) => {
-                    // take the person straight to the one box that unlocks their route
-                    e.preventDefault();
-                    const el = document.getElementById(askId);
-                    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-                    el?.focus({ preventScroll: true });
-                  }
-                : undefined
-            }
-          >
-            <span className="ns-lab">{needsDate ? "First, one date from you" : "Your next step"}</span>
-            <span className="ns-route">{needsDate ? routes.ask.question : primary.name}</span>
-            <span className="ns-when">
-              {needsDate
-                ? `Then: ${primary.name}`
-                : primary.deadline && primary.status !== "closed"
-                  ? `by ${dShort(primary.deadline)}${primary.days_left != null ? ` \u00b7 ${primary.days_left} days left` : ""}`
-                  : "see part B"}
+        <GuideStart />
+        <div className="answers" data-guide="answers" aria-label="Your answers in brief">
+          <div className="answer" data-level={ev.verdict.level}>
+            <span className="q">Is my assessment too high?</span>
+            <b className="a">{TOO_HIGH[ev.verdict.level] ?? ev.verdict.headline}</b>
+            <span className="d">
+              {v ? (
+                <>
+                  The state says {$(v.state_full_cash_value)}. Our estimate: {$(v.model_value)}.
+                </>
+              ) : (
+                <>The state says {$(p.assess_cur)}. Second Look has no estimate for this kind of property.</>
+              )}
             </span>
-          </a>
-        )}
+          </div>
+          <div className="answer">
+            <span className="q">What could I save?</span>
+            <b className="a">{ev.tax ? `About ${$(ev.tax.est_tax_per_year)} a year` : "No savings figure"}</b>
+            <span className="d">
+              {ev.tax
+                ? "If the state’s value came down to our estimate. A rough estimate, explained in part E."
+                : v
+                  ? "The state’s value isn’t far enough above our estimate to put a number on it."
+                  : "There is no estimate to compare the state’s value with."}
+            </span>
+          </div>
+          {primary && (
+            <a
+              className={needsDate ? "answer next-strip ask-first" : "answer next-strip"}
+              href={needsDate ? `#${askId}` : "#pb"}
+              onClick={(e) => {
+                // take the person straight to the box that unlocks their route, or to the route itself
+                e.preventDefault();
+                const el = document.getElementById(needsDate ? askId : "pb");
+                const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: needsDate ? "center" : "start" });
+                if (needsDate) el?.focus({ preventScroll: true });
+              }}
+            >
+              <span className="q">What do I do next, and by when?</span>
+              <b className="a">{needsDate ? "First, tell us one date" : primary.name}</b>
+              <span className="d">
+                {needsDate
+                  ? `${routes.ask.question} Then: ${primary.name}.`
+                  : primary.deadline && primary.status !== "closed"
+                    ? `Due by ${dShort(primary.deadline)}${primary.days_left != null ? ` (${primary.days_left} days left)` : ""}. Steps in part B.`
+                    : "See the steps in part B."}
+              </span>
+            </a>
+          )}
+        </div>
         <div className="fields" style={{ ["--cols" as string]: 5 }}>
           <Field label="Property type" value={p.use} />
           <Field label="Built" value={p.year_built ? String(p.year_built) : null} />
@@ -257,9 +314,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* A. the value */}
       <section className="part panel" aria-labelledby="pa" data-guide="verdict">
-        <PartHead letter="A" id="pa" title="The state's value, checked" aside={<>Data pulled Dec 5, 2026</>} />
+        <PartHead
+          letter="A"
+          id="pa"
+          title="Is the state's value too high?"
+          means={v ? "The state's value next to an independent estimate. Well above our range is a reason to appeal." : undefined}
+        />
         <p className="terms-row">
-          Words on this page: <Term k="state-value" /> <Term k="estimate" /> <Term k="range" /> <Term k="valuation-date" />
+          Tap a word for its meaning: <Term k="state-value" /> <Term k="estimate" /> <Term k="range" /> <Term k="valuation-date" />
         </p>
         {v ? (
           <>
@@ -314,8 +376,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                 )}
               </div>
             )}
-            <div className="notes">
-              <p>
+            <Accordion className="mt-4 border border-border bg-card/60 px-4">
+              <AccordionItem value="explain-value">
+                <AccordionTrigger className="rounded-none border-0 bg-transparent px-0 py-3 text-[14px] font-medium text-fg-2 hover:bg-transparent hover:text-foreground hover:no-underline">
+                  Explain: which number is this, and how sure is the estimate?
+                </AccordionTrigger>
+                <AccordionContent className="pb-4">
+                  <div className="notes" style={{ marginTop: 0 }}>
+                  <p>
                 <b>Which number is this?</b> {$(v.state_full_cash_value)} is the state&rsquo;s full cash value: what SDAT says the home was worth on{" "}
                 {dLong(v.val_date)}. It&rsquo;s the number on the notice and the one an appeal argues about. Your tax bill uses a phased-in assessment
                 {v.prior_phased_in_assessment && v.prior_phased_in_assessment >= v.state_full_cash_value
@@ -328,7 +396,10 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                 estimate shown here comes from a refit on more recent sales, calibrated separately.{" "}
                 <Link href="/method">How it was tested</Link>.
               </p>
-            </div>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </>
         ) : (
           <div className="verdict">
@@ -343,9 +414,15 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* B. next step */}
       <section className="part panel" aria-labelledby="pb" data-guide="next-step">
-        <PartHead letter="B" id="pb" title="Your next official step" aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined} />
+        <PartHead
+          letter="B"
+          id="pb"
+          title="What to do next, and by when"
+          aside={routes.cycle.area ? `${routes.cycle.area} on SDAT's schedule` : undefined}
+          means="The official way to challenge the value for this home, and its deadline. Miss the date and you wait for the next notice."
+        />
         <p className="terms-row">
-          Words: <Term k="notice-appeal" /> <Term k="petition" /> <Term k="homestead" />
+          Tap a word for its meaning: <Term k="notice-appeal" /> <Term k="petition" /> <Term k="homestead" />
         </p>
         {needsDate && askBlock}
         {primary && <Deadline step={primary} />}
@@ -391,15 +468,21 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {/* C. sales */}
       {ev.comps.length === 0 && v && (
         <section className="part panel" aria-labelledby="pc" data-guide="sales">
-          <PartHead letter="C" id="pc" title="The sales behind it" aside="None found" />
+          <PartHead letter="C" id="pc" title="Real sales nearby" aside="None found" />
           <p className="conflict">{ev.comp_check.note}</p>
         </section>
       )}
       {ev.comps.length > 0 && v && (
         <section className="part panel" aria-labelledby="pc" data-guide="sales">
-          <PartHead letter="C" id="pc" title="The sales behind it" aside={<>{ev.comps.length} nearby sales, chosen without looking at price</>} />
+          <PartHead
+            letter="C"
+            id="pc"
+            title="Real sales nearby"
+            aside={<>{ev.comps.length} sales, chosen without looking at price</>}
+            means="What similar homes near you actually sold for. If most sold for less than the state's value, that is your evidence."
+          />
           <p className="terms-row">
-            Words: <Term k="comps" />
+            Tap a word for its meaning: <Term k="comps" />
           </p>
           <div className="comps-grid">
             <SalesTable
@@ -415,7 +498,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
           <div className="checkbar" key={flashKey} aria-live="polite">
             <div className={flashKey ? "flash" : ""}>
               <span className="label">Comparable-sales check: median of the sales you kept, at {dShort(v.val_date)}</span>
-              <div className="big">{check.median_price_at_val_date != null ? $(check.median_price_at_val_date) : "No sales left"}</div>
+              <div className="big" data-guide="median">{check.median_price_at_val_date != null ? $(check.median_price_at_val_date) : "No sales left"}</div>
               <p className="def">
                 {check.state_minus_median != null && (
                   <>
@@ -453,7 +536,12 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
       {/* D. test a fact */}
       {v && (
         <section className="part panel" aria-labelledby="pd">
-          <PartHead letter="D" id="pd" title="Test a fact the record may have wrong" aside="Living area" />
+          <PartHead
+            letter="D"
+            id="pd"
+            title="Is your square footage right?"
+            means="If the state's record has your home's size wrong, try the right number and see how the estimate moves."
+          />
           <div className="scenario">
             <form
               onSubmit={(e) => {
@@ -477,6 +565,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                   inputMode="numeric"
                   pattern="[0-9,]*"
                   value={sqftIn}
+                  data-alt={altSqft(p.sqft, ev.comps.map((c) => c.sqft)) ?? undefined}
                   onChange={(e) => setSqftIn(e.target.value)}
                   aria-invalid={!!scenErr}
                   aria-describedby="sqft-help sqft-err"
@@ -514,7 +603,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
             </form>
             <div aria-live="polite">
               {scen ? (
-                <div style={{ display: "grid", gap: 12 }}>
+                <div
+                  style={{ display: "grid", gap: 12 }}
+                  data-guide="scenario-result"
+                  data-sqft={num(scen.scenario.living_area_sqft) ?? ""}
+                  data-sqft-raw={String(Math.round(scen.scenario.living_area_sqft))}
+                  data-value={$(scen.scenario.model_value)}
+                  data-change={scen.change.value === 0 ? "no change from the record" : `${scen.change.value > 0 ? "up" : "down"} ${$(Math.abs(scen.change.value))} from the record`}
+                >
                   <Card className="gap-1 border border-border bg-muted/40 px-5 py-4 ring-0">
                     <span className="text-[13px] font-medium text-fg-3">Our estimate with your living area</span>
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -587,9 +683,8 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
                 </div>
               ) : (
                 <p className="def">
-                  The scenario re-runs Second Look&rsquo;s actual model for this parcel with one input changed. Everything else (location, age, land, type)
-                  stays at the record. The state&rsquo;s value doesn&rsquo;t change; to change the record itself, use &ldquo;Ask the assessor to correct a record
-                  error&rdquo; in part B.
+                  Type a number and press &ldquo;Re-run the estimate&rdquo;. Only the living area changes; the state&rsquo;s value never moves in a test. To
+                  fix the record itself, see part B.
                 </p>
               )}
             </div>
@@ -599,7 +694,7 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* E. money */}
       <section className="part panel" aria-labelledby="pe">
-        <PartHead letter={v ? "E" : "C"} id="pe" title="What it could mean for your bill" aside="Secondary" />
+        <PartHead letter={v ? "E" : "C"} id="pe" title="What you could save" means={ev.tax ? "A rough yearly figure if the state's value came down to our estimate." : undefined} />
         {ev.tax ? (
           <>
             <p>
@@ -628,11 +723,14 @@ export default function Result({ ev, initial }: { ev: Evidence; initial: Initial
 
       {/* F. brief */}
       <section className="part panel" aria-labelledby="pf">
-        <PartHead letter={v ? "F" : "D"} id="pf" title="Take it with you" />
-        <p>A short printout with your deadline at the top, then the facts above, the sales you kept, your scenario and your route. Print it or save it as a PDF.</p>
+        <PartHead letter={v ? "F" : "D"} id="pf" title="Print your evidence" />
+        <p>One page with your deadline at the top, then the sales you kept, your living-area test and your route. Bring it to the assessment office.</p>
         <div className="actions" style={{ marginTop: 16 }}>
           <Link className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-[15px] font-semibold no-underline shimmer")} data-guide="brief" href={`/brief/${p.zip}/${p.acct}${query ? "?" + query : ""}`}>
-            Open the printable brief
+            Open my printable brief
+          </Link>
+          <Link className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-foreground text-[15px] font-semibold no-underline")} href="/">
+            Check another home
           </Link>
         </div>
       </section>
@@ -658,12 +756,12 @@ function StepBody({ step }: { step: RouteStep }) {
         <div className="actions">
           {step.form_url && (
             <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.form_url} target="_blank" rel="noreferrer">
-              Get form 0726-A (PDF)
+              Get the official form (0726-A, PDF)
             </a>
           )}
           {step.file_url && (
             <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-foreground text-[15px] font-semibold no-underline")} href={step.file_url} target="_blank" rel="noreferrer">
-              File an appeal online
+              File my appeal online
             </a>
           )}
         </div>
@@ -797,8 +895,8 @@ function SalesTable({
         className="sm:min-w-[560px] max-sm:block"
       >
         <TableCaption className="mt-0 caption-top border-b border-border px-4 py-3 text-left text-xs leading-relaxed max-sm:block">
-          Sold price is what the buyer paid. &ldquo;At {dShort(valDate)}&rdquo; moves it to the date the state valued your home, using the county
-          repeat-sales price index (the same one the model uses). Uncheck a sale to leave it out. Click a column to sort.
+          &ldquo;At {dShort(valDate)}&rdquo; is the sold price moved to the date the state valued your home. Untick a sale to leave it out; click a
+          column name to sort.
         </TableCaption>
         <TableHeader className="max-sm:hidden">
           <TableRow className="hover:bg-transparent [&>th]:px-2 [&>th]:leading-tight [&>th]:whitespace-normal">

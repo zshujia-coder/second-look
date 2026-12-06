@@ -255,6 +255,7 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
                 key={h.acct}
                 id={optId(i)}
                 data-guide={i === 0 ? "search-option" : undefined}
+                data-kind="home"
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()}
@@ -274,6 +275,7 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
                 key={s.street + s.zip}
                 id={optId(i)}
                 data-guide={i === 0 ? "search-option" : undefined}
+                data-kind="street"
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()}

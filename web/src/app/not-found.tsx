@@ -18,9 +18,9 @@ export default function NotFound() {
         </p>
         <AddressSearch />
         <nav className="lost-links" aria-label="Places to start">
-          <Link href="/">Home</Link>
-          <Link href="/appeal">Appeal guide</Link>
-          <Link href="/county">County by ZIP</Link>
+          <Link href="/">Check my home</Link>
+          <Link href="/appeal">How to appeal</Link>
+          <Link href="/county">My county</Link>
           <Link href="/about">About</Link>
         </nav>
       </div>

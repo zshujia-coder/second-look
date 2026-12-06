@@ -47,7 +47,8 @@ export default async function Brief({ params, searchParams }: Props) {
     <div className="brief paper">
       <div className="noprint actions">
         <PrintButton />
-        <Link className="btn secondary" href={back}>Back to the full page</Link>
+        <Link className="btn secondary" href={back}>Back to my results</Link>
+        <Link className="btn secondary" href="/">Check another home</Link>
       </div>
       <p className="label">Second Look brief, prepared {d(r.routes.as_of)}</p>
       <h1>{titleAddr(p.addr)}</h1>

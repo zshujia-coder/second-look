@@ -5,12 +5,10 @@ import AddressSearch from "@/components/AddressSearch";
 import { Journey } from "@/components/guide/Guide";
 import Story, { type Shot } from "@/components/Story";
 import ValueLine from "@/components/ValueLine";
-import { GapEquation, RangeCompare } from "@/components/EvidenceMath";
 import { getEvidence } from "@/lib/server/api";
 import { titleAddr } from "@/lib/parcel";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
 const EXAMPLES = [
@@ -27,24 +25,23 @@ const LEGEND: [string, string][] = [
 ];
 
 const CHAPTERS = [
-  { id: "overview", name: "Check a home" },
+  { id: "overview", name: "Check my home" },
   { id: "county", name: "The county" },
   { id: "ember", name: "Where it runs high" },
   { id: "clock", name: "The 45-day clock" },
   { id: "home", name: "One home" },
-  { id: "math", name: "The math" },
   { id: "chatgpt", name: "In ChatGPT" },
   { id: "proof", name: "Tested" },
 ];
 
 const PARTS: [string, string, string][] = [
-  ["A", "The state's value, checked", "Against our estimate and its 80% range, at the date the state valued the home."],
-  ["B", "Your official route and its date", "Notice appeal, Petition for Review, new-owner appeal or a record fix, in SDAT's words."],
-  ["C", "Up to five real sales", "Moved to the same date. Leave one out and the median updates."],
-  ["D", "Test a fact", "Re-run the model with your own living area. The state's value never moves in a test."],
-  ["E", "What it could mean for your bill", "Last, and labeled an estimate, with the published rate."],
-  ["F", "A printable brief", "Your deadline at the top, to bring to the assessment office."],
-];
+  ["A", "Is the state's value too high?", "Checked against our independent estimate and its likely range."],
+  ["B", "What to do next, and by when", "The official appeal that applies, in SDAT's words, and its deadline."],
+  ["C", "Real sales nearby", "Up to five homes that sold, moved to the same date. Untick one and the median updates."],
+  ["D", "Is your square footage right?", "Try your own living area. The state's value never moves in a test."],
+  ["E", "What you could save", "A rough yearly figure, labelled an estimate."],
+  ["F", "Print your evidence", "One page with your deadline at the top, for the assessment office."],
+]
 
 type Field = { n: number; sampled_from: number; classes: { below: number; inline: number; look: number; high: number } };
 function fieldStats(): Field | null {
@@ -73,7 +70,6 @@ export default function Home() {
   const spv = sp?.valuation ?? null;
   const focus = sp?.parcel.lat != null && sp.parcel.lon != null ? { lat: sp.parcel.lat, lon: sp.parcel.lon } : null;
   const marks = sp ? sp.comps.map((c) => ({ id: c.letter, label: c.letter, lat: c.lat, lon: c.lon })) : [];
-  const stems = sp && spv ? { state: spv.state_full_cash_value, items: sp.comps.filter((c) => c.price_at_val_date > 0).map((c) => ({ id: c.letter, lat: c.lat, lon: c.lon, price: c.price_at_val_date })) } : null;
 
   const shots: Record<string, Shot> = {
     overview: { view: "orbit" },
@@ -82,7 +78,6 @@ export default function Home() {
     clock: { view: "orbit", emph: 0.6, shift: { x: 0, y: -0.18 } },
     home: { view: "close", focus, marks, shift: { x: 0.22, y: 0 } },
     parts: { view: "close", focus, marks, shift: { x: 0, y: -0.2 } },
-    math: { view: "close", focus, marks, stems, shift: { x: -0.2, y: 0.05 } },
     chatgpt: { view: "plan", emph: 0.5, shift: { x: 0, y: 0.25 } },
     proof: { view: "orbit", shift: { x: 0, y: 0.1 } },
   };
@@ -108,19 +103,14 @@ export default function Home() {
           <Journey />
           <h1 id="h">Is the state&rsquo;s value on your home too high?</h1>
           <p className="lede">
-            For Prince George&rsquo;s County homeowners. Type your address: Second Look checks the state&rsquo;s value against an independent estimate and
-            the real sales around you, then names the official appeal and the date it&rsquo;s due. Free, no account.
+            Type your address. Second Look compares the state&rsquo;s value with an independent estimate and real sales near you, then tells you the
+            official appeal and its deadline. Free, no account, and not an appraisal.
           </p>
           <div className="search-wrap" data-guide="search">
             <AddressSearch />
           </div>
-          <div className="search-keys mt-3 flex items-center justify-center gap-2 text-[13px] text-fg-3">
-            <span>Type a street address, then</span>
-            <Kbd>↓</Kbd>
-            <span>and</span>
-            <Kbd>Enter</Kbd>
-          </div>
-          <div className="mt-8 grid gap-3 sm:grid-cols-3" data-guide="example" aria-label="Or open a real Prince George's County home">
+          <p className="mt-7 mb-3 text-[14px] text-fg-2">No address handy? Open a real Prince George&rsquo;s County home:</p>
+          <div className="grid gap-3 sm:grid-cols-3" data-guide="example">
             {EXAMPLES.map((e) => (
               <Link key={e.href} href={e.href} className="group block no-underline">
                 <Card className="h-full items-start gap-2 text-left border border-border bg-card px-4 py-4 ring-0 transition-colors duration-200 group-hover:border-input group-hover:bg-muted">
@@ -156,21 +146,6 @@ export default function Home() {
               <path d="M8 6v5" />
             </svg>
           </a>
-          <div className="overview ink">
-            <h2>Why check</h2>
-            <dl>
-              <dt>Owner-occupied homes</dt>
-              <dd>209,608</dd>
-              <dt>2026 sales: state value above the price</dt>
-              <dd>1 in 3</dd>
-              <dt>Our flags confirmed by 2026 sales</dt>
-              <dd>75%</dd>
-              <dt>Well above our estimate now</dt>
-              <dd>{f ? pct(f.classes.high, f.n) : "4.0%"}</dd>
-              <dt>Time to appeal a notice</dt>
-              <dd>45 days</dd>
-            </dl>
-          </div>
         </div>
       </section>
 
@@ -316,7 +291,7 @@ export default function Home() {
       <section className="parts-band" data-shot="parts" data-chapter="home" aria-labelledby="parts-h">
         <div className="wrap reveal">
           <h2 id="parts-h" className="section-title">
-            Every result reads in the same order
+            How it works: every result answers the same questions, in order
           </h2>
           <ol className="parts-bento">
             {PARTS.map(([l, t, d], i) => (
@@ -331,32 +306,6 @@ export default function Home() {
           </ol>
         </div>
       </section>
-
-      {/* 06: the math, from the ChatGPT explorer */}
-      {sp && spv && (
-        <section className="chapter right" id="math" data-shot="math" aria-labelledby="math-h">
-          <div className="chapter-card wide reveal">
-            <h2 id="math-h" className="section-title">
-              The math, out in the open
-            </h2>
-            <p className="ch-lede">
-              The county view is now on one scale from zero: each lettered stem is a sale&rsquo;s price moved to {spv.val_date}, and the ember plane is the
-              state&rsquo;s value. Most stems stop short of it.
-            </p>
-            <GapEquation state={spv.state_full_cash_value} model={spv.model_value} />
-            <RangeCompare
-              state={spv.state_full_cash_value}
-              date={spv.val_date}
-              median={sp.comp_check.median_price_at_val_date}
-              rows={[{ name: "Our model, recorded living area", value: spv.model_value, lo: spv.model_lo, hi: spv.model_hi }]}
-            />
-            <p className="fine">
-              Every figure comes from Second Look&rsquo;s API; the page only subtracts and places them. A living-area test adds a second range and shows
-              the gap before and after.
-            </p>
-          </div>
-        </section>
-      )}
 
       {/* 07: ChatGPT */}
       <section className="chapter band" id="chatgpt" data-shot="chatgpt" aria-labelledby="gpt-h">

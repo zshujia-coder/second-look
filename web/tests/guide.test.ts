@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { GLOSSARY, GLOSSARY_ORDER } from "@/components/guide/glossary";
 import {
+  AUTOPILOT,
+  EXAMPLE_ADDRESS,
+  altSqft,
+  explainText,
+  stepBody,
+  typeSequence,
   EMPTY,
   JOURNEY,
   STEPS,
@@ -97,7 +103,10 @@ describe("step machine advances on real actions", () => {
     expect(stepForPage("sqft", "landing")).toBe("type");
     expect(stepForPage("pick", "result")).toBe("verdict");
     expect(stepForPage("sqft", "result")).toBe("sqft");
-    expect(stepForPage("done", "result")).toBe("done");
+    expect(stepForPage("done", "result")).toBe("verdict"); // a revisit after finishing starts at the verdict
+    expect(stepForPage("done", "brief")).toBe("done");
+    expect(stepForPage("sales", "brief")).toBeNull();
+    expect(pageForPath("/brief/20706/17020093997")).toBe("brief");
     expect(stepForPage("sales", "other")).toBeNull();
   });
 });
@@ -143,6 +152,72 @@ describe("automation and ?guide flags", () => {
     expect(guideVisible({ webdriver: true, search: "?guide=1" }, EMPTY, true)).toBe(false);
     expect(guideParam("?a=b&guide=1")).toBe("on");
     expect(guideParam("")).toBeNull();
+  });
+});
+
+describe("autopilot: the guide does each step for you", () => {
+  const LABELS: Record<string, string> = {
+    type: "Type an example for me",
+    pick: "Pick it for me",
+    verdict: "Explain this",
+    sales: "Show me the sales",
+    sqft: "Try a different size for me",
+    rerun: "Re-run it for me",
+    next: "Show my deadline",
+    brief: "Open my printable brief",
+  };
+  it("every live step has its button", () => {
+    for (const id of STEP_ORDER.filter((s) => s !== "done")) expect(AUTOPILOT[id as Exclude<StepId, "done">].label).toBe(LABELS[id]);
+  });
+  it("the events each action produces move the machine to the following step", () => {
+    const expected: Record<string, StepId> = { type: "pick", pick: "verdict", verdict: "sales", sales: "sqft", sqft: "rerun", rerun: "next", next: "brief", brief: "done" };
+    for (const [from, to] of Object.entries(expected)) expect(run(from as StepId, AUTOPILOT[from as Exclude<StepId, "done">].events)).toBe(to);
+  });
+  it("walking the whole flow on autopilot alone ends at done", () => {
+    let s: StepId = "type";
+    for (let i = 0; i < 8; i++) s = run(s, AUTOPILOT[s as Exclude<StepId, "done">].events);
+    expect(s).toBe("done");
+  });
+  it("types the example letter by letter, or all at once with reduced motion", () => {
+    const seq = typeSequence(EXAMPLE_ADDRESS, false);
+    expect(seq.length).toBe(EXAMPLE_ADDRESS.length);
+    expect(seq[0]).toBe("1");
+    expect(seq.at(-1)).toBe(EXAMPLE_ADDRESS);
+    expect(typeSequence(EXAMPLE_ADDRESS, true)).toEqual([EXAMPLE_ADDRESS]);
+    // the example is the first example card's home
+    expect(AUTOPILOT.pick.events).toEqual([{ type: "route", path: "/home/20715/17141671882" }]);
+  });
+  it("tries a realistic alternative size: 10% smaller, rounded to 10 sq ft", () => {
+    expect(altSqft(2000)).toBe(1800);
+    expect(altSqft(1876)).toBe(1690);
+    // no living area on the record: the nearby sales' median size, rounded
+    expect(altSqft(null, [1500, 1712, null, 2100])).toBe(1710);
+    expect(altSqft(null, [1500, 1700])).toBe(1600);
+    expect(altSqft(null, [])).toBeNull();
+    expect(altSqft(0, [null])).toBeNull();
+  });
+  it("its words read the numbers on the page, and fit a home without sales or estimate", () => {
+    const ctx = { modeled: true, verdict: "The state's value looks high", state: "$450,000", estimate: "$400,000", range: "$370,000 and $430,000", comps: 5, median: "$405,000", sqft: "1,876", route: "Appeal the notice", deadline: "due by Jan 20, 2027", scenSqft: "1,690", scenValue: "$380,000", scenChange: "down $20,000 from the record" };
+    expect(stepBody("verdict", ctx)).toContain("$450,000");
+    expect(stepBody("sales", ctx)).toMatch(/^5 nearby homes/);
+    expect(stepBody("sqft", ctx)).toContain("1,876 sq ft");
+    expect(stepBody("next", ctx)).toContain("Appeal the notice, due by Jan 20, 2027");
+    expect(explainText("verdict", ctx)).toContain("between $370,000 and $430,000");
+    expect(explainText("sales", ctx)).toContain("$405,000");
+    expect(explainText("rerun", ctx)).toBe("With 1,690 sq ft our estimate is $380,000 (down $20,000 from the record). The state\u2019s value stays at $450,000.");
+    const bare = { modeled: false, verdict: "No independent estimate for this property", state: "$900,000", comps: 0 };
+    expect(stepBody("verdict", bare)).toMatch(/no estimate/);
+    expect(stepBody("sales", bare)).toMatch(/No comparable sales/);
+    expect(stepBody("sqft", { modeled: true })).toMatch(/no living area/);
+    expect(explainText("next", { modeled: true, needsDate: "What date is on your notice?" })).toContain("one date");
+    expect(stepBody("type", null)).toBe(STEPS.type.body);
+  });
+  it("'New here?' starts the guide at the verdict, even with ?guide=0 or under automation", () => {
+    const s = reduce({ open: false, step: "type" }, { type: "start", step: "verdict" });
+    expect(s).toEqual({ open: true, step: "verdict" });
+    expect(guideVisible(robot, s, "started")).toBe(true);
+    expect(guideVisible({ webdriver: false, search: "?guide=0" }, s, "started")).toBe(true);
+    expect(guideVisible(human, s, "hidden")).toBe(false);
   });
 });
 

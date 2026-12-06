@@ -4281,7 +4281,7 @@ table.compare td {
 
 
 /* ============ SYSTEM LAYER (premium redesign) ============
-   Last in the file so it wins: removes the vibecoded tells (mono labels, letter-spaced caps, glow),
+   Last in the file so it wins: removes legacy styles (mono labels, letter-spaced caps, glow),
    puts every figure on tabular numerals and snaps display type to the scale. */
 html { font-feature-settings: "cv11", "ss01"; font-optical-sizing: auto; }
 body { font-family: var(--font-ui); background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; }
@@ -4378,3 +4378,20 @@ p { text-wrap: pretty; }
 /* the hero numbers of the result page: state value, our estimate, the gap — big, confident, tabular */
 .eq:not(.compact) .eq-term b { font-size: clamp(var(--t-20), 2.4vw, var(--t-28)); font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; }
 .eq:not(.compact) .eq-term > span { font-size: var(--t-12); font-weight: 500; color: var(--fg-3); }
+
+/* ---------- final pass: plain answers at the top of a result, plain part subtitles ---------- */
+.answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s5); }
+.answers .answer { display: flex; flex-direction: column; gap: 6px; padding: var(--s4) var(--s5); border: 1px solid var(--line-2); border-radius: var(--r); background: rgba(255, 255, 255, 0.03); color: var(--fg); text-decoration: none; min-height: 0; margin: 0; }
+.answers .answer .q { font-size: 0.875rem; font-weight: 500; color: var(--fg-2); }
+.answers .answer .a { font-size: 1.375rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; color: var(--fg); }
+.answers .answer .d { font-size: 0.9375rem; line-height: 1.45; color: var(--fg-2); }
+.answers .answer[data-level="above_range"] .a { color: var(--high); }
+.answers .answer[data-level="worth_a_look"] .a { color: var(--look); }
+.answers .answer.next-strip { display: flex; border-color: rgba(255, 226, 196, 0.38); background: rgba(255, 226, 196, 0.06); }
+.answers .answer.next-strip:hover { background: rgba(255, 226, 196, 0.1); border-color: rgba(255, 226, 196, 0.6); }
+.answers .answer.next-strip .a { color: var(--home); }
+.answers .answer.next-strip.ask-first { border-color: rgba(255, 197, 61, 0.55); background: var(--look-tint); }
+.answers .answer.next-strip.ask-first .a { color: var(--look); }
+@media (max-width: 900px) { .answers { grid-template-columns: 1fr; } .answers .answer .a { font-size: 1.25rem; } }
+.part-means { margin: calc(-1 * var(--s3)) 0 var(--s4); font-size: 1rem; line-height: 1.5; color: var(--fg-2); max-width: 68ch; }
+.gd-start { display: inline-flex; margin-top: var(--s4); }

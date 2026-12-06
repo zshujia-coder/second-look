@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { EMPTY, STORAGE_KEY, parseState, reduce, type Action, type GuideState } from "./model";
+import { EMPTY, STORAGE_KEY, parseState, reduce, type Action, type GuideState, type Session } from "./model";
 
 /** localStorage-backed guide flags (open/dismissed + the step reached; no addresses), shared through useSyncExternalStore. Blocked storage degrades to memory. */
 let state: GuideState = EMPTY;
@@ -18,17 +18,21 @@ function load() {
   }
 }
 
-/** The reader hid the guide during this visit (not persisted; beats ?guide=1 until they re-open it). */
-let hiddenNow = false;
-export const hiddenThisSession = () => hiddenNow;
+/**
+ * This visit's own choice (not persisted): the reader hid the guide (beats ?guide=1 until they re-open it), or
+ * started it themselves with a button (beats ?guide=0 and automation, since they asked).
+ */
+let sessionNow: Session = null;
+export const guideSession = () => sessionNow;
 
 export function dispatch(a: Action) {
   load();
-  const wasHidden = hiddenNow;
-  if (a.type === "open") hiddenNow = !a.value;
+  const was = sessionNow;
+  if (a.type === "open") sessionNow = a.value ? "started" : "hidden";
+  if (a.type === "start") sessionNow = "started";
   let next = reduce(state, a);
   // A session-only hide/re-open still needs a new snapshot so subscribers re-render.
-  if (next === state && hiddenNow !== wasHidden) next = { ...state };
+  if (next === state && sessionNow !== was) next = { ...state };
   if (next === state) return;
   state = next;
   try {
@@ -72,7 +76,8 @@ export function readEnv(): { webdriver: boolean; search: string } {
  * The environment at the page load that started this session. ?guide=1 has to survive client-side
  * navigation (the result page rewrites its own query string), so the first read is kept.
  */
-let env0: { webdriver: boolean; search: string } | null = null;
+// Read at module load, before any page effect (the result page's replaceState) can drop ?guide= from the URL.
+let env0: { webdriver: boolean; search: string } | null = typeof window === "undefined" ? null : readEnv();
 export function loadEnv(): { webdriver: boolean; search: string } {
   if (typeof window === "undefined") return { webdriver: true, search: "" };
   const now = readEnv();
