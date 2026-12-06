@@ -2,6 +2,23 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "public",
-  "functions": { "api/mcp.js": { "includeFiles": "dist/**", "maxDuration": 30 } },
-  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
+  "functions": {
+    "api/mcp.js": {
+      "includeFiles": "dist/**",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "https://second-look-flax.vercel.app/about#chatgpt",
+      "permanent": false
+    }
+  ]
 }
