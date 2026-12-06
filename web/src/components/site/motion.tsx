@@ -2,7 +2,6 @@
 
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NumberTicker } from "@/components/ui/number-ticker";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -31,20 +30,5 @@ export function Rise({ children, delay = 0, className }: { children: React.React
     >
       {children}
     </motion.div>
-  );
-}
-
-/** Magic UI NumberTicker with the exact value always available to assistive tech. */
-export function Figure({ value, decimals = 0, prefix = "", suffix = "", className }: { value: number; decimals?: number; prefix?: string; suffix?: string; className?: string }) {
-  const exact = `${prefix}${value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`;
-  return (
-    <span className={className}>
-      <span className="sr-only">{exact}</span>
-      <span aria-hidden>
-        {prefix}
-        <NumberTicker value={value} decimalPlaces={decimals} className="tracking-[inherit] text-inherit dark:text-inherit" />
-        {suffix}
-      </span>
-    </span>
   );
 }

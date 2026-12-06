@@ -17,13 +17,13 @@ import { VERDICT, verdictKey } from "@/lib/verdict";
 export function VerdictBadge({ flag, size = "md" }: { flag: Parcel["flag"]; size?: "md" | "lg" }) {
   const v = VERDICT[verdictKey(flag)];
   const tone = {
-    amber: "border-amber/30 bg-amber-soft text-amber-2 shadow-[0_0_30px_-8px_rgb(242_166_90/0.6)]",
-    flare: "border-flare/30 bg-flare-soft text-flare",
-    cool: "border-cool/25 bg-cool-soft text-cool",
+    amber: "border-amber/25 bg-amber-soft text-amber-2",
+    flare: "border-flare/25 bg-flare-soft text-flare",
+    cool: "border-cool/25 bg-cool-soft text-cool-2",
     neutral: "border-line-2 bg-fill text-ink-2",
   }[v.tone];
   return (
-    <span className={cn("inline-flex items-center gap-2 rounded-full border font-medium", size === "lg" ? "px-3.5 py-1.5 text-[14px]" : "px-2.5 py-0.5 text-[12.5px]", tone)}>
+    <span className={cn("inline-flex items-center gap-2 rounded-full border font-medium", size === "lg" ? "px-3 py-1 text-[14px]" : "px-2.5 py-0.5 text-[12.5px]", tone)}>
       <span aria-hidden className={cn("rounded-full bg-current", size === "lg" ? "size-2" : "size-1.5")} />
       {v.label}
     </span>
@@ -51,9 +51,9 @@ export function RangeGauge({ p, comps, nominal, worth }: { p: Parcel; comps: Sal
     <div className="select-none" role="img" aria-label={label}>
       <div className="relative h-[104px]">
         {/* axis */}
-        <div className="absolute inset-x-0 top-[58px] h-px bg-white/[0.08]" />
+        <div className="absolute inset-x-0 top-[58px] h-px bg-line-2" />
         {/* interval band */}
-        <div className="absolute top-[46px] h-6 rounded-[6px] bg-cool/[0.12] ring-1 ring-inset ring-cool/30" style={{ left: x(p.model_lo), width: `calc(${x(p.model_hi)} - ${x(p.model_lo)})` }} />
+        <div className="absolute top-[46px] h-6 rounded-[6px] bg-cool-soft ring-1 ring-inset ring-cool/40" style={{ left: x(p.model_lo), width: `calc(${x(p.model_hi)} - ${x(p.model_lo)})` }} />
         <span className="tabular absolute top-[76px] -translate-x-1/2 whitespace-nowrap text-[11px] text-ink-3" style={{ left: x(p.model_lo) }}>
           {usdCompact(p.model_lo)}
         </span>
@@ -64,16 +64,16 @@ export function RangeGauge({ p, comps, nominal, worth }: { p: Parcel; comps: Sal
         <div className="absolute top-[40px] h-9 w-[2px] -translate-x-1/2 rounded bg-cool" style={{ left: x(p.model_value) }} />
         {/* state's value marker */}
         <div className="absolute top-0 -translate-x-1/2 text-center" style={{ left: x(p.assess_cur) }}>
-          <span className={cn("tabular block whitespace-nowrap rounded-md px-1.5 py-0.5 text-[12px] font-semibold", above ? "bg-amber text-page" : "bg-ink text-page")}>{usdCompact(p.assess_cur)}</span>
-          <span aria-hidden className={cn("mx-auto mt-1 block h-[38px] w-[2px]", above ? "bg-amber shadow-[0_0_12px_rgb(242_166_90/0.9)]" : "bg-ink")} />
+          <span className={cn("tabular block whitespace-nowrap rounded-md px-1.5 py-0.5 text-[12px] font-semibold", above ? "bg-amber text-white" : "bg-ink text-white")}>{usdCompact(p.assess_cur)}</span>
+          <span aria-hidden className={cn("mx-auto mt-1 block h-[38px] w-[2px]", above ? "bg-amber" : "bg-ink")} />
         </div>
         {worth != null && (
-          <div className="absolute top-[52px] size-3 -translate-x-1/2 rotate-45 border-2 border-white bg-page transition-[left] duration-150" style={{ left: x(worth) }} />
+          <div className="absolute top-[52px] size-3 -translate-x-1/2 rotate-45 border-2 border-brand bg-raised transition-[left] duration-150" style={{ left: x(worth) }} />
         )}
         {/* comps */}
         {comps.map((c, i) =>
           c.time_adj_price == null ? null : (
-            <span key={i} className="absolute top-[94px] size-2 -translate-x-1/2 rounded-full bg-ink-2/70 ring-2 ring-page" style={{ left: x(c.time_adj_price) }} />
+            <span key={i} className="absolute top-[94px] size-2 -translate-x-1/2 rounded-full bg-ink-3 ring-2 ring-raised" style={{ left: x(c.time_adj_price) }} />
           ),
         )}
       </div>
@@ -85,16 +85,16 @@ export function RangeGauge({ p, comps, nominal, worth }: { p: Parcel; comps: Sal
           <span aria-hidden className="h-3 w-[2px] bg-cool" /> Model estimate
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="h-2.5 w-4 rounded-sm bg-cool/20 ring-1 ring-cool/40" /> {nominal != null ? `${Math.round(nominal * 100)}% range` : "Model range"}
+          <span aria-hidden className="h-2.5 w-4 rounded-sm bg-cool-soft ring-1 ring-cool/40" /> {nominal != null ? `${Math.round(nominal * 100)}% range` : "Model range"}
         </span>
         {comps.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-2 rounded-full bg-ink-2/70" /> Comparable sales (adjusted)
+            <span aria-hidden className="size-2 rounded-full bg-ink-3" /> Comparable sales (adjusted)
           </span>
         )}
         {worth != null && (
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-2 rotate-45 border border-white" /> Your what-if
+            <span aria-hidden className="size-2 rotate-45 border-[1.5px] border-brand" /> Your what-if
           </span>
         )}
       </figcaption>
@@ -142,12 +142,12 @@ export function WhatIf({ p, area, worth, setWorth, comps }: { p: Parcel; area: T
               const v = Number(e.target.value);
               if (Number.isFinite(v)) setWorth(clamp(v));
             }}
-            className="tabular h-10 w-[9.5rem] rounded-[10px] border border-line-2 bg-page px-3 text-right text-[20px] font-semibold tracking-[-0.02em] text-ink focus:border-cool focus:outline-none focus:ring-[3px] focus:ring-cool/15"
+            className="tabular h-10 w-[9.5rem] rounded-lg border border-line-2 bg-raised px-3 text-right text-[20px] font-semibold tracking-[-0.02em] text-ink shadow-card focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/15"
           />
         </div>
       </div>
       <Slider
-        className="mt-5 [&_[data-slot=slider-range]]:bg-cool [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-1.5"
+        className="mt-5 [&_[data-slot=slider-range]]:bg-brand [&_[data-slot=slider-thumb]]:border-brand [&_[data-slot=slider-track]]:bg-deep [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:h-1.5"
         min={b.min}
         max={b.max}
         step={b.step}
@@ -167,14 +167,14 @@ export function WhatIf({ p, area, worth, setWorth, comps }: { p: Parcel; area: T
               type="button"
               onClick={() => setWorth(clamp(v))}
               aria-pressed={worth === clamp(v)}
-              className="rounded-full border border-line-2 px-2.5 py-1 text-[12px] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink aria-pressed:border-cool/50 aria-pressed:bg-cool-soft aria-pressed:text-cool"
+              className="rounded-md border border-line-2 bg-raised px-2.5 py-1 text-[12.5px] text-ink-2 shadow-card transition-colors hover:border-ink-3 hover:text-ink aria-pressed:border-brand/40 aria-pressed:bg-brand-soft aria-pressed:text-brand"
             >
               {label} · {usdCompact(v)}
             </button>
           ),
         )}
       </div>
-      <div aria-live="polite" className="mt-6 rounded-[12px] bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+      <div aria-live="polite" className="mt-6 rounded-lg border border-line bg-fill p-4">
         {gap > 0 ? (
           <p className="text-[14.5px] leading-relaxed text-ink-2">
             The state&apos;s value would be <span className="tabular font-semibold text-ink">{usd(gap)}</span> too high, costing you{" "}
@@ -231,7 +231,7 @@ export function CompsTable({ home, comps, active, onActive }: { home: Parcel; co
     <div className="-mx-1 overflow-x-auto">
       <Table className="min-w-[640px] text-[13px]">
         <TableHeader>
-          <TableRow className="border-white/[0.06] hover:bg-transparent">
+          <TableRow className="border-line hover:bg-transparent">
             <Th sort={sort} setSort={setSort} k="n">#</Th>
             <TableHead className="h-9 px-2 text-[11.5px] font-medium text-ink-3">Address</TableHead>
             <Th sort={sort} setSort={setSort} k="date">Sold</Th>
@@ -261,10 +261,10 @@ export function CompsTable({ home, comps, active, onActive }: { home: Parcel; co
                 data-active={active === n || undefined}
                 onMouseEnter={() => onActive(n)}
                 onMouseLeave={() => onActive(null)}
-                className="border-white/[0.06] data-active:bg-cool/[0.06]"
+                className="border-line data-active:bg-brand-soft"
               >
                 <TableCell className="px-2">
-                  <span className={cn("grid size-6 place-items-center rounded-full border font-mono text-[11px]", active === n ? "border-cool bg-cool text-page" : "border-white/40 text-ink")}>{n}</span>
+                  <span className={cn("tabular grid size-6 place-items-center rounded-full border-[1.5px] text-[11px] font-semibold", active === n ? "border-brand bg-brand text-white" : "border-ink text-ink")}>{n}</span>
                 </TableCell>
                 <TableCell className="px-2 text-ink">{displayAddr(s.addr)}</TableCell>
                 <TableCell className="px-2 text-ink-2">{shortDate(s.date)}</TableCell>
@@ -301,7 +301,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
           setDone(false);
         }
       }}
-      className={cn("inline-flex items-center gap-1.5 rounded-[8px] border border-line-2 bg-page px-2.5 py-1.5 text-[12.5px] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink", className)}
+      className={cn("inline-flex items-center gap-1.5 rounded-md border border-line-2 bg-raised px-2.5 py-1.5 text-[12.5px] shadow-card text-ink-2 transition-colors hover:border-ink-3 hover:text-ink", className)}
     >
       {done ? <Check aria-hidden className="size-3.5 text-ok" /> : <Copy aria-hidden className="size-3.5" />}
       <span aria-live="polite">{done ? "Copied" : label}</span>
@@ -315,7 +315,7 @@ function Th({ k, children, right, sort, setSort }: { k: SortKey; children: React
     <TableHead aria-sort={sort.k === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className={cn("h-9 px-2 text-[11.5px] font-medium text-ink-3", right && "text-right")}>
       <button type="button" onClick={() => setSort((s) => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : 1 }))} className={cn("inline-flex items-center gap-1 rounded hover:text-ink", right && "flex-row-reverse")}>
         {children}
-        <ArrowDownUp aria-hidden className={cn("size-3", sort.k === k ? "text-cool" : "opacity-40")} />
+        <ArrowDownUp aria-hidden className={cn("size-3", sort.k === k ? "text-brand" : "opacity-40")} />
       </button>
     </TableHead>
   );

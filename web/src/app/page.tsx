@@ -5,14 +5,16 @@ import { Footer, Nav } from "@/components/site/chrome";
 export default function Home() {
   return (
     <div className="min-h-dvh overflow-x-clip">
-      <Nav />
-      <main id="main" className="-mt-14">
-        <Hero />
-        <ProofStats />
-        <HowItWorks />
-        <EvidenceTeaser />
-        <ClosingBand />
-      </main>
+      <div className="rails">
+        <Nav />
+        <main id="main">
+          <Hero />
+          <ProofStats />
+          <HowItWorks />
+          <EvidenceTeaser />
+          <ClosingBand />
+        </main>
+      </div>
       <Footer />
     </div>
   );

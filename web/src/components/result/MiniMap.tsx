@@ -56,8 +56,8 @@ export function MiniMap({
       m.on("load", () => {
         if (outline) {
           m.addSource("zip", { type: "geojson", data: outline });
-          m.addLayer({ id: "zip-fill", type: "fill", source: "zip", paint: { "fill-color": "#a8dcff", "fill-opacity": 0.025 } });
-          m.addLayer({ id: "zip-line", type: "line", source: "zip", paint: { "line-color": "#a8dcff", "line-opacity": 0.25, "line-width": 1 } });
+          m.addLayer({ id: "zip-fill", type: "fill", source: "zip", paint: { "fill-color": "#ffffff", "fill-opacity": 1 } });
+          m.addLayer({ id: "zip-line", type: "line", source: "zip", paint: { "line-color": "#8a8a94", "line-opacity": 0.7, "line-width": 1.2 } });
         }
         m.addSource("parcels", {
           type: "geojson",
@@ -72,8 +72,8 @@ export function MiniMap({
           source: "parcels",
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 1, 16, 2.6],
-            "circle-color": ["match", ["get", "f"], 2, "#f2a65a", 1, "#e9cf86", "#a8dcff"],
-            "circle-opacity": ["match", ["get", "f"], 2, 0.5, 0.22],
+            "circle-color": ["match", ["get", "f"], 2, "#c2410c", 1, "#c9952b", "#7fa8a1"],
+            "circle-opacity": ["match", ["get", "f"], 2, 0.7, 0.45],
           },
         });
         const pts: [number, number][] = [[home.lon!, home.lat!]];
@@ -85,7 +85,7 @@ export function MiniMap({
           const dot = document.createElement("button");
           holder.appendChild(dot);
           dot.type = "button";
-          dot.className = "grid size-6 place-items-center rounded-full border border-white/70 bg-[#0e0f12] font-mono text-[11px] font-semibold text-ink shadow-[0_0_0_3px_rgb(168_220_255/0.18)] transition-transform data-[active=true]:scale-125 data-[active=true]:bg-cool data-[active=true]:text-page";
+          dot.className = "grid size-6 place-items-center rounded-full border-[1.5px] border-ink bg-raised text-[11px] font-semibold text-ink shadow-[0_1px_3px_rgb(15_16_20/0.25)] transition-transform data-[active=true]:scale-125 data-[active=true]:border-brand data-[active=true]:bg-brand data-[active=true]:text-white";
           dot.textContent = String(c.n);
           dot.setAttribute("aria-label", `Comparable sale ${c.n}: ${c.sale.addr}`);
           dot.onmouseenter = () => activeRef.current(c.n);
@@ -98,7 +98,7 @@ export function MiniMap({
         const meHolder = document.createElement("div");
         const me = document.createElement("div");
         meHolder.appendChild(me);
-        me.className = "relative size-4 rounded-full bg-white shadow-[0_0_0_4px_rgb(255_255_255/0.2),0_0_24px_rgb(255_255_255/0.6)]";
+        me.className = "relative size-4 rounded-full border-2 border-white bg-ink shadow-[0_0_0_5px_rgb(15_16_20/0.12),0_2px_6px_rgb(15_16_20/0.3)]";
         me.setAttribute("aria-label", "This home");
         me.setAttribute("role", "img");
         made.push(plain(new ml.Marker({ element: meHolder }).setLngLat([home.lon!, home.lat!]).addTo(m)));
@@ -130,7 +130,7 @@ export function MiniMap({
     for (const [n, dot] of markers.current) dot.setAttribute("data-active", String(n === active));
   }, [active]);
 
-  return <div ref={el} className="h-full min-h-[280px] w-full overflow-hidden rounded-[12px] bg-[#090a0c]" />;
+  return <div ref={el} className="h-full min-h-[280px] w-full overflow-hidden rounded-lg border border-line bg-[#f6f6f7]" />;
 }
 
 /**

@@ -12,5 +12,5 @@ export function km(aLat: number, aLon: number, bLat: number, bLon: number): numb
 export const BLANK_STYLE = {
   version: 8 as const,
   sources: {},
-  layers: [{ id: "bg", type: "background" as const, paint: { "background-color": "#090a0c" } }],
+  layers: [{ id: "bg", type: "background" as const, paint: { "background-color": "#f6f6f7" } }],
 };

@@ -1,21 +1,21 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, CircleDashed } from "lucide-react";
-import dynamic from "next/dynamic";
 import { Bar, BarChart, CartesianGrid, ErrorBar, LabelList, Line, LineChart, ReferenceArea, ReferenceLine, XAxis, YAxis } from "recharts";
 import { Eyebrow, ExternalLink, Panel } from "@/components/site/chrome";
+import { AsciiCounty } from "@/components/site/county";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useMeta } from "@/lib/data";
 import { fixed, int, pct, pctRaw, usdCompact } from "@/lib/format";
 import type { Meta, RatioStats } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Term } from "@/components/guide/Term"; // guide mount point (COORDINATION.md §8)
 
-const ASCIIText = dynamic(() => import("@/components/bits/ASCIIText"), { ssr: false });
 
-/** Series colours, validated with the dataviz skill's checker on the dark surface (all checks pass). */
-const OURS = "#3f9bdc";
-const STATE = "#d97f30";
+/** Series colours on the light surface: brand blue = our model, amber = the state (the site's verdict colour). */
+const OURS = "#2346d8";
+const STATE = "#c2410c";
 const AXIS = { stroke: "var(--color-line-2)", tick: { fill: "var(--color-ink-3)", fontSize: 11.5 }, tickLine: false, axisLine: false } as const;
 
 export function EvidenceView() {
@@ -50,35 +50,23 @@ function Intro({ m }: { m: Meta }) {
   const usdRows = (m.replication ?? []).filter((r) => r.unit === "USD" && r.diff_pct != null);
   const worst = usdRows.length ? Math.max(...usdRows.map((r) => Math.abs(r.diff_pct!))) : null;
   return (
-    <section aria-labelledby="ev-intro" className="relative overflow-hidden rounded-[20px] border border-white/[0.07] bg-[radial-gradient(80%_120%_at_80%_50%,rgb(29_52_72/0.5),transparent_70%)]">
-      <div className="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:p-10">
+    <section aria-labelledby="ev-intro" className="relative overflow-hidden rounded-2xl border border-line bg-raised shadow-card">
+      <div className="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:p-10">
         <div>
           <Eyebrow>Replication first</Eyebrow>
-          <h2 id="ev-intro" className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.035em] text-ink md:text-[32px]">
+          <h2 id="ev-intro" className="t-h2 mt-3 max-w-[34rem]">
             {worst != null ? `SDAT's own published totals, reproduced from the raw file to within ${worst.toFixed(2)}%.` : "Replication not measured yet."}
           </h2>
-          <p className="mt-3 text-[14px] leading-relaxed text-ink-3">
+          <p className="t-body mt-4 max-w-[34rem]">
             If we couldn&apos;t rebuild the state&apos;s headline numbers from its own parcel file, nothing else here would deserve trust. So that came first, before any model.
           </p>
         </div>
-        <div aria-hidden className="relative h-[180px] md:h-[240px]">
-          {worst != null && (
-            <ASCIIText
-              text={`${worst.toFixed(2)}%`}
-              asciiFontSize={7}
-              textScale={1.15}
-              colors={["#a8dcff", "#3f9bdc", "#f2a65a"]}
-              textColor="#d2edff"
-              waves={0.6}
-              waveSpeed={0.5}
-              chroma={0.4}
-              hueShift={0.2}
-              scramble={0.25}
-              tilt={0.5}
-              clickRipple={false}
-            />
-          )}
-        </div>
+        <figure aria-hidden>
+          <div className="bg-dots grid h-[360px] place-items-center overflow-hidden rounded-xl border border-line">
+            <AsciiCounty cols={32} size={8} className="text-ink-2" />
+          </div>
+          <figcaption className="t-meta mt-2">The county in characters: each zip drawn by its share of homes flagged.</figcaption>
+        </figure>
       </div>
     </section>
   );
@@ -86,11 +74,25 @@ function Intro({ m }: { m: Meta }) {
 
 /* ------------------------------ shared figure ------------------------------ */
 
+/** "FIG 3 · THE SCREEN" → a numbered tile + "The screen" (sentence case, no monospace, no caps). */
+function FigLabel({ n }: { n: string }) {
+  const m = n.match(/^FIG\s+(\d+)\s*·\s*(.*)$/i);
+  const num = m?.[1] ?? null;
+  const rest = (m?.[2] ?? n).toLowerCase().replace(/iaao/g, "IAAO").replace(/out-of-sample/g, "out-of-sample");
+  const label = rest.charAt(0).toUpperCase() + rest.slice(1);
+  return (
+    <p className="t-label flex items-center gap-2">
+      {num && <span className="tabular grid size-5 place-items-center rounded-md bg-brand-soft text-[11.5px] font-semibold text-brand">{num}</span>}
+      <span>{label}</span>
+    </p>
+  );
+}
+
 function Figure({ id, n, title, shows, checked, children, className }: { id: string; n: string; title: string; shows: React.ReactNode; checked: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <Panel as="section" aria-labelledby={`${id}-t`} id={id} className={cn("scroll-mt-20 p-5 md:p-7", className)}>
-      <Eyebrow>{n}</Eyebrow>
-      <h2 id={`${id}-t`} className="mt-2 text-[20px] font-semibold tracking-[-0.025em] text-ink">
+      <FigLabel n={n} />
+      <h2 id={`${id}-t`} className="t-h3 mt-3 text-[20px]">
         {title}
       </h2>
       <dl className="mt-3 grid gap-2 text-[13px] leading-relaxed md:grid-cols-2 md:gap-6">
@@ -115,7 +117,7 @@ function NumbersTable({ head, rows }: { head: string[]; rows: (string | number)[
       <div className="mt-2 overflow-x-auto">
         <Table className="text-[12.5px]">
           <TableHeader>
-            <TableRow className="border-white/[0.06] hover:bg-transparent">
+            <TableRow className="border-line hover:bg-transparent">
               {head.map((h) => (
                 <TableHead key={h} className="h-8 px-2 text-ink-3">
                   {h}
@@ -125,7 +127,7 @@ function NumbersTable({ head, rows }: { head: string[]; rows: (string | number)[
           </TableHeader>
           <TableBody>
             {rows.map((r, i) => (
-              <TableRow key={i} className="border-white/[0.06]">
+              <TableRow key={i} className="border-line">
                 {r.map((c, j) => (
                   <TableCell key={j} className="tabular px-2 text-ink-2">
                     {c}
@@ -156,7 +158,7 @@ function Replication({ m }: { m: Meta }) {
       <div className="overflow-x-auto">
         <Table className="min-w-[640px] text-[13px]">
           <TableHeader>
-            <TableRow className="border-white/[0.06] hover:bg-transparent">
+            <TableRow className="border-line hover:bg-transparent">
               <TableHead className="px-2 text-ink-3">Figure</TableHead>
               <TableHead className="px-2 text-right text-ink-3">Published</TableHead>
               <TableHead className="px-2 text-right text-ink-3">Ours</TableHead>
@@ -166,12 +168,12 @@ function Replication({ m }: { m: Meta }) {
           </TableHeader>
           <TableBody>
             {rows.map((r) => (
-              <TableRow key={r.label} className="border-white/[0.06]">
+              <TableRow key={r.label} className="border-line">
                 <TableCell className="px-2 text-ink">{r.label}</TableCell>
                 <TableCell className="tabular px-2 text-right text-ink-2">{fmt(r.published, r.unit)}</TableCell>
                 <TableCell className="tabular px-2 text-right text-ink-2">{fmt(r.ours, r.unit)}</TableCell>
                 <TableCell className="px-2 text-right">
-                  <span className="tabular rounded-full bg-cool/10 px-2 py-0.5 font-mono text-[11.5px] text-cool ring-1 ring-cool/20">
+                  <span className="tabular rounded-md bg-cool-soft px-2 py-0.5 text-[12.5px] font-medium text-cool">
                     {pctRaw(r.diff_pct)}
                     {r.unit === "percent" ? " pt" : ""}
                   </span>
@@ -219,10 +221,10 @@ function Backtest({ m }: { m: Meta }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <ChartContainer config={config} className="aspect-auto h-[280px] w-full" role="img" aria-label={`Share of 2026 sales valued within 10%: our model ${pct(b.model.within10)}, state ${pct(b.baseline.within10)}.`}>
           <BarChart data={data} margin={{ top: 22, right: 8, left: -12, bottom: 0 }} barGap={4} barCategoryGap="28%">
-            <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.06)" />
+            <CartesianGrid vertical={false} stroke="var(--color-line)" />
             <XAxis dataKey="k" {...AXIS} />
             <YAxis domain={[0, 100]} unit="%" {...AXIS} width={48} />
-            <ChartTooltip cursor={{ fill: "rgb(255 255 255 / 0.03)" }} content={<ChartTooltipContent formatter={(v, name) => [`${v}%`, config[name as keyof typeof config]?.label ?? name]} />} />
+            <ChartTooltip cursor={{ fill: "rgb(15 16 20 / 0.04)" }} content={<ChartTooltipContent formatter={(v, name) => [`${v}%`, config[name as keyof typeof config]?.label ?? name]} />} />
             <ChartLegend content={<ChartLegendContent />} />
             <Bar dataKey="state" fill="var(--color-state)" radius={[4, 4, 0, 0]}>
               <LabelList dataKey="state" position="top" formatter={(v: unknown) => `${Number(v).toFixed(1)}%`} className="fill-ink-2 text-[11.5px]" />
@@ -240,12 +242,12 @@ function Backtest({ m }: { m: Meta }) {
               ["SDAT × market factor", b.baseline.mdae_log, STATE],
             ] as const
           ).map(([label, v, c]) => (
-            <div key={label} className="rounded-[12px] bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+            <div key={label} className="rounded-[12px] bg-fill p-4 ring-1 ring-line">
               <div className="flex items-center justify-between text-[12.5px] text-ink-2">
                 <span className="inline-flex items-center gap-2">
                   <span aria-hidden className="size-2.5 rounded-sm" style={{ background: c }} /> {label}
                 </span>
-                <span className="font-mono text-[11px] text-ink-3">log {fixed(v, 3)}</span>
+                <span className="t-meta tabular">log {fixed(v, 3)}</span>
               </div>
               <p className="tabular mt-1 text-[28px] font-semibold tracking-[-0.03em] text-ink">±{pctErr(v)}</p>
             </div>
@@ -270,7 +272,7 @@ function FlagPrecision({ m }: { m: Meta }) {
   const l1 = f.levels?.flag1_or_higher;
   const data = [
     { k: "All homes (base rate)", v: f.base_rate, fill: "var(--color-ink-3)" },
-    { k: "“Worth a look” or higher", v: l1?.precision ?? null, fill: "#b8743a" },
+    { k: "“Worth a look” or higher", v: l1?.precision ?? null, fill: "#e08752" },
     { k: "“Likely over-assessed”", v: l2?.precision ?? f.precision, fill: STATE },
   ].map((d) => ({ ...d, v: d.v != null ? +(d.v * 100).toFixed(1) : null }));
   const config = { v: { label: "Assessed above sale price" } } satisfies ChartConfig;
@@ -288,10 +290,10 @@ function FlagPrecision({ m }: { m: Meta }) {
     >
       <ChartContainer config={config} className="aspect-auto h-[240px] w-full" role="img" aria-label={`Precision: base rate ${pct(f.base_rate)}, worth a look or higher ${pct(l1?.precision)}, likely over-assessed ${pct(l2?.precision)}.`}>
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 48, left: 8, bottom: 4 }} barCategoryGap="30%">
-          <CartesianGrid horizontal={false} stroke="rgb(255 255 255 / 0.06)" />
+          <CartesianGrid horizontal={false} stroke="var(--color-line)" />
           <XAxis type="number" domain={[0, 100]} unit="%" {...AXIS} />
           <YAxis type="category" dataKey="k" width={150} {...AXIS} />
-          <ChartTooltip cursor={{ fill: "rgb(255 255 255 / 0.03)" }} content={<ChartTooltipContent hideIndicator formatter={(v) => [`${v}% assessed above their sale price`, ""]} />} />
+          <ChartTooltip cursor={{ fill: "rgb(15 16 20 / 0.04)" }} content={<ChartTooltipContent hideIndicator formatter={(v) => [`${v}% assessed above their sale price`, ""]} />} />
           <Bar dataKey="v" radius={[0, 4, 4, 0]} isAnimationActive={false}>
             <LabelList dataKey="v" position="right" formatter={(v: unknown) => `${Number(v).toFixed(1)}%`} className="fill-ink text-[12px] font-medium" />
           </Bar>
@@ -305,7 +307,7 @@ function FlagPrecision({ m }: { m: Meta }) {
             ["Share flagged", pct(l2?.share_flagged)],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="rounded-[10px] bg-white/[0.03] p-2.5 ring-1 ring-white/[0.06]">
+          <div key={k} className="rounded-[10px] bg-fill p-2.5 ring-1 ring-line">
             <dt className="text-ink-3">{k}</dt>
             <dd className="tabular mt-0.5 text-[16px] font-semibold text-ink">{v}</dd>
           </div>
@@ -322,7 +324,7 @@ function Coverage({ m }: { m: Meta }) {
   if (!iv) return null;
   const rows = [
     ["Promised (nominal)", iv.nominal, "bg-ink-3"],
-    ["Measured on 2026 sales", iv.empirical_coverage, "bg-[#3f9bdc]"],
+    ["Measured on 2026 sales", iv.empirical_coverage, "bg-brand"],
   ] as const;
   return (
     <Figure
@@ -339,7 +341,7 @@ function Coverage({ m }: { m: Meta }) {
               <span className="text-ink-2">{label}</span>
               <span className="tabular font-medium text-ink">{pct(v)}</span>
             </div>
-            <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-white/[0.05]">
+            <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-fill">
               <div className={cn("h-full rounded-full", c)} style={{ width: `${(v ?? 0) * 100}%` }} />
             </div>
           </div>
@@ -386,7 +388,7 @@ function RatioStudy({ m }: { m: Meta }) {
       title="Uniform overall, and a sign of sales chasing"
       shows={
         <>
-          The International Association of Assessing Officers&apos; standard tests of the state&apos;s 2026 values. On sales the assessor could see, the COD is {fixed(rs.in_sample.cod, 1)}: <span className="text-ink-2">below IAAO&apos;s floor of {codFloor ?? 5}, which IAAO treats as a warning sign that sold homes were reappraised selectively.</span> On later sales it couldn&apos;t see, COD rises to {fixed(rs.out_of_sample.cod, 1)}. The homes that didn&apos;t sell are where a second look matters.
+          The International Association of Assessing Officers&apos; standard tests of the state&apos;s 2026 values. On sales the assessor could see, the <Term k="cod">COD</Term> is {fixed(rs.in_sample.cod, 1)}: <span className="text-ink-2">below IAAO&apos;s floor of {codFloor ?? 5}, which IAAO treats as a warning sign that sold homes were reappraised selectively.</span> On later sales it couldn&apos;t see, COD rises to {fixed(rs.out_of_sample.cod, 1)}. The homes that didn&apos;t sell are where a second look matters.
         </>
       }
       checked={<>Textbook IAAO formulas with the 3×IQR outlier trim, sale prices moved to the valuation date. PRB uses a bootstrap 95% interval. {t?.source_url && <ExternalLink href={t.source_url}>IAAO Standard on Ratio Studies{t.source_pages ? ` (${t.source_pages.split(":")[0]})` : ""}</ExternalLink>}</>}
@@ -394,7 +396,7 @@ function RatioStudy({ m }: { m: Meta }) {
       <div className="overflow-x-auto">
         <Table className="min-w-[640px] text-[13px]">
           <TableHeader>
-            <TableRow className="border-white/[0.06] hover:bg-transparent">
+            <TableRow className="border-line hover:bg-transparent">
               <TableHead className="px-2 text-ink-3">Statistic</TableHead>
               {cols.map(([h, s]) => (
                 <TableHead key={h} className="px-2 text-right text-ink-3">
@@ -407,7 +409,7 @@ function RatioStudy({ m }: { m: Meta }) {
           </TableHeader>
           <TableBody>
             {statRows.map((r) => (
-              <TableRow key={r.k} className="border-white/[0.06]">
+              <TableRow key={r.k} className="border-line">
                 <TableCell className="px-2">
                   <span className="text-ink">{r.k}</span> <span className="text-[11.5px] text-ink-3">{r.tip}</span>
                 </TableCell>
@@ -462,9 +464,9 @@ function Deciles({ m }: { m: Meta }) {
     >
       <ChartContainer config={config} className="aspect-auto h-[280px] w-full" role="img" aria-label="Median ratio by price decile, two sort orders, both near 0.95 with no downward trend.">
         <LineChart data={data} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.06)" />
-          {mr && <ReferenceArea y1={mr[0]} y2={mr[1]} fill="rgb(94 230 160 / 0.04)" />}
-          <ReferenceLine y={1} stroke="rgb(255 255 255 / 0.18)" strokeDasharray="3 4" />
+          <CartesianGrid vertical={false} stroke="var(--color-line)" />
+          {mr && <ReferenceArea y1={mr[0]} y2={mr[1]} fill="rgb(12 116 105 / 0.07)" />}
+          <ReferenceLine y={1} stroke="var(--color-ink-3)" strokeDasharray="3 4" />
           <XAxis dataKey="d" {...AXIS} />
           <YAxis domain={[0.85, 1.05]} tickFormatter={(v: number) => v.toFixed(2)} {...AXIS} width={48} />
           <ChartTooltip content={<ChartTooltipContent />} />
@@ -517,7 +519,7 @@ function Equity({ m }: { m: Meta }) {
   if (!e?.by?.length)
     return (
       <Panel className="p-6">
-        <Eyebrow>FIG 7 · EQUITY</Eyebrow>
+        <FigLabel n="FIG 7 · EQUITY" />
         <p className="mt-3 text-[14px] text-ink-3">The neighbourhood equity analysis is not measured in this data release.</p>
       </Panel>
     );
@@ -552,16 +554,16 @@ function Equity({ m }: { m: Meta }) {
           const data = b.quintiles.map((q) => ({ q: `Q${q.quintile}`, v: +q.median_ratio.toFixed(3), err: [+(q.median_ratio - q.ci95[0]).toFixed(4), +(q.ci95[1] - q.median_ratio).toFixed(4)] as [number, number], n: q.n_sales }));
           const config = { v: { label: "Median ratio", color: OURS } } satisfies ChartConfig;
           return (
-            <div key={b.variable} className="rounded-[12px] bg-white/[0.02] p-4 ring-1 ring-white/[0.06]">
+            <div key={b.variable} className="rounded-[12px] bg-fill p-4 ring-1 ring-line">
               <p className="text-[13.5px] font-medium text-ink">{VAR_LABEL[b.variable] ?? b.variable}</p>
               <p className="mt-0.5 text-[11.5px] text-ink-3">Q1 lowest → Q5 highest tract quintile</p>
               <ChartContainer config={config} className="mt-3 aspect-auto h-[170px] w-full" role="img" aria-label={`${VAR_LABEL[b.variable]}: top minus bottom ${b.top_minus_bottom.toFixed(3)}, ${sig ? "significant" : "not significant"}.`}>
                 <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.06)" />
+                  <CartesianGrid vertical={false} stroke="var(--color-line)" />
                   <XAxis dataKey="q" {...AXIS} padding={{ left: 14, right: 14 }} />
                   <YAxis domain={[0.85, 1]} tickFormatter={(v: number) => v.toFixed(2)} {...AXIS} width={44} />
-                  <ChartTooltip cursor={{ fill: "rgb(255 255 255 / 0.03)" }} content={<ChartTooltipContent hideIndicator formatter={(v, _n, item) => [`${v} (n = ${item.payload.n.toLocaleString()} sales)`, "Median ratio"]} />} />
-                  <Line dataKey="v" stroke="none" isAnimationActive={false} dot={{ r: 4.5, fill: "var(--color-v)", stroke: "#0e0f11", strokeWidth: 2 }} activeDot={{ r: 5.5 }}>
+                  <ChartTooltip cursor={{ fill: "rgb(15 16 20 / 0.04)" }} content={<ChartTooltipContent hideIndicator formatter={(v, _n, item) => [`${v} (n = ${item.payload.n.toLocaleString()} sales)`, "Median ratio"]} />} />
+                  <Line dataKey="v" stroke="none" isAnimationActive={false} dot={{ r: 4.5, fill: "var(--color-v)", stroke: "#ffffff", strokeWidth: 2 }} activeDot={{ r: 5.5 }}>
                     <ErrorBar dataKey="err" width={4} strokeWidth={1.5} stroke="var(--color-ink-2)" />
                   </Line>
                 </LineChart>
@@ -571,7 +573,7 @@ function Equity({ m }: { m: Meta }) {
                   Q5 − Q1: {b.top_minus_bottom > 0 ? "+" : ""}
                   {b.top_minus_bottom.toFixed(3)} [{b.top_minus_bottom_ci95[0].toFixed(3)}, {b.top_minus_bottom_ci95[1].toFixed(3)}]
                 </span>
-                <span className={cn("rounded-full px-2 py-0.5 text-[11px] ring-1", sig ? "bg-flare-soft text-flare ring-flare/25" : "bg-white/[0.04] text-ink-2 ring-white/10")}>{sig ? "significant · interval excludes 0" : "not significant · interval includes 0"}</span>
+                <span className={cn("rounded-full px-2 py-0.5 text-[11px] ring-1", sig ? "bg-flare-soft text-flare ring-flare/25" : "bg-fill text-ink-2 ring-line-2")}>{sig ? "significant · interval excludes 0" : "not significant · interval includes 0"}</span>
               </p>
             </div>
           );

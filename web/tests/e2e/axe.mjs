@@ -12,9 +12,17 @@ let bad = 0;
 for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   const ctx = await b.newContext({ viewport: vp, reducedMotion: "reduce" });
   const page = await ctx.newPage();
-  for (const [name, path] of await routes(page)) {
+  const list = await routes(page);
+  const home = list.find(([n]) => n === "result")[1];
+  // the guide's open states (GUIDE.md): tour coach mark on landing and result, the glossary sheet
+  list.push(["landing + tour", "/?tour=1", "[data-guide-coachmark]"], ["result + tour", home + "?tour=1", "[data-guide-coachmark]"], ["result + glossary", home, "glossary"]);
+  for (const [name, path, state] of list) {
     await page.goto(BASE + path, { waitUntil: "networkidle" });
-    await scrollThrough(page);
+    if (!state) await scrollThrough(page);
+    if (state === "glossary") {
+      await page.getByRole("button", { name: /Glossary/ }).click();
+      await page.getByRole("dialog").waitFor({ timeout: 10000 });
+    } else if (state) await page.locator(state).waitFor({ timeout: 20000 });
     await page.waitForTimeout(800);
     await page.addScriptTag({ content: axeSrc });
     const res = await page.evaluate(async () => {

@@ -26,10 +26,10 @@ export function MethodView() {
   return (
     <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
       <nav aria-label="On this page" className="hidden lg:block">
-        <ol className="sticky top-24 space-y-1 border-l border-white/[0.07] text-[13px]">
+        <ol className="sticky top-24 space-y-1 border-l border-line text-[13px]">
           {TOC.map(([id, label]) => (
             <li key={id}>
-              <a href={`#${id}`} className="-ml-px block border-l border-transparent py-1 pl-4 text-ink-3 transition-colors hover:border-white/40 hover:text-ink">
+              <a href={`#${id}`} className="-ml-px block border-l border-transparent py-1 pl-4 text-ink-3 transition-colors hover:border-ink-3 hover:text-ink">
                 {label}
               </a>
             </li>
@@ -59,7 +59,7 @@ function Section({ id, eyebrow, title, children, className }: { id: string; eyeb
   return (
     <Panel id={id} aria-labelledby={`${id}-h`} className={cn("scroll-mt-24 p-6 md:p-8", className)}>
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 id={`${id}-h`} className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">
+      <h2 id={`${id}-h`} className="t-h3 mt-2 text-[22px]">
         {title}
       </h2>
       <div className="mt-4 text-[14px] leading-relaxed text-ink-2">{children}</div>
@@ -78,12 +78,12 @@ function Limitations({ m, loading }: { m: Meta | null; loading: boolean }) {
   const l2 = f?.levels?.flag2;
   const items = (m?.limitations ?? []).map((t) => t.replace(/;?\s*see codes_verified\.?/i, "; see “Homestead codes” below.").replace(/is reported above/i, "is on the evidence page"));
   return (
-    <Panel id="limits" aria-labelledby="limits-h" className="scroll-mt-24 border-amber/25 bg-[linear-gradient(180deg,rgb(242_166_90/0.06),transparent_40%)] p-6 md:p-8">
+    <Panel id="limits" aria-labelledby="limits-h" className="scroll-mt-24 overflow-hidden border-amber/25 p-6 md:p-8">
       <div className="flex items-center gap-2 text-amber">
         <AlertTriangle aria-hidden className="size-4" />
         <Eyebrow className="text-amber">Read this first</Eyebrow>
       </div>
-      <h2 id="limits-h" className="mt-2 text-[26px] font-semibold tracking-[-0.035em] text-ink">
+      <h2 id="limits-h" className="t-h2 mt-2 text-[28px]">
         What Second Look can&apos;t tell you
       </h2>
       <p className="mt-3 max-w-[640px] text-[14.5px] leading-relaxed text-ink-2">It is a screen, not an appraisal and not legal or tax advice. These limits come straight from the data build and are the same ones the evidence page measures.</p>
@@ -109,8 +109,8 @@ function Limitations({ m, loading }: { m: Meta | null; loading: boolean }) {
 
 function Limit({ n, children, strong }: { n: number; children: React.ReactNode; strong?: boolean }) {
   return (
-    <li className={cn("flex gap-3 rounded-[12px] p-4 text-[13.5px] leading-relaxed ring-1", strong ? "bg-amber-soft text-ink ring-amber/25" : "bg-white/[0.02] text-ink-2 ring-white/[0.06]")}>
-      <span className="tabular mt-px font-mono text-[11px] text-ink-3">{String(n).padStart(2, "0")}</span>
+    <li className={cn("flex gap-3 rounded-[12px] p-4 text-[13.5px] leading-relaxed ring-1", strong ? "bg-amber-soft text-ink ring-amber/25" : "bg-fill text-ink-2 ring-line")}>
+      <span className="tabular mt-0.5 grid size-5 shrink-0 place-items-center rounded-md bg-amber-soft text-[11.5px] font-semibold text-amber">{n}</span>
       <span>{children}</span>
     </li>
   );
@@ -126,7 +126,7 @@ function Sources({ m }: { m: Meta | null }) {
         <table className="w-full min-w-[560px] text-left text-[13px]">
           <caption className="sr-only">Data sources and their licences</caption>
           <thead>
-            <tr className="border-b border-white/[0.07] text-[12px] text-ink-3">
+            <tr className="border-b border-line text-[12px] text-ink-3">
               <th scope="col" className="py-2 pr-4 font-medium">
                 Source
               </th>
@@ -137,14 +137,14 @@ function Sources({ m }: { m: Meta | null }) {
           </thead>
           <tbody>
             {(m?.sources ?? []).map((s) => (
-              <tr key={s.url} className="border-b border-white/[0.05] last:border-0">
+              <tr key={s.url} className="border-b border-line last:border-0">
                 <td className="py-2.5 pr-4 text-ink">
                   <ExternalLink href={s.url}>{s.name}</ExternalLink>
                 </td>
                 <td className="py-2.5 text-ink-3">{s.license}</td>
               </tr>
             ))}
-            <tr className="border-b border-white/[0.05] last:border-0">
+            <tr className="border-b border-line last:border-0">
               <td className="py-2.5 pr-4 text-ink">U.S. Census Bureau TIGER ZCTA and tract outlines; ACS 2020–2024 5-year tables B19013, B03002</td>
               <td className="py-2.5 text-ink-3">Public domain</td>
             </tr>
@@ -179,8 +179,8 @@ function Pipeline({ m }: { m: Meta | null }) {
       <ol className="mt-1 grid gap-0">
         {steps.map(([k, v], i) => (
           <li key={k} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
-            {i < steps.length - 1 && <span aria-hidden className="absolute left-[13.5px] top-7 bottom-0 w-px bg-white/[0.08]" />}
-            <span className="tabular grid size-7 place-items-center rounded-full bg-fill font-mono text-[11px] text-ink-2 ring-1 ring-white/10">{i + 1}</span>
+            {i < steps.length - 1 && <span aria-hidden className="absolute left-[13.5px] top-7 bottom-0 w-px bg-deep" />}
+            <span className="tabular grid size-7 place-items-center rounded-full border border-line-2 bg-raised text-[12.5px] font-semibold text-ink shadow-card">{i + 1}</span>
             <div className="pt-0.5">
               <p className="text-[14px] font-medium text-ink">{k}</p>
               <p className="mt-0.5 text-[13.5px] text-ink-2">{v}</p>
@@ -265,8 +265,8 @@ function HomesteadCodes({ m }: { m: Meta | null }) {
       {meanings.length > 0 && (
         <dl className="mt-5 grid gap-2 md:grid-cols-2">
           {meanings.map(([code, text]) => (
-            <div key={code} className="flex gap-3 rounded-[10px] bg-white/[0.02] p-3 ring-1 ring-white/[0.06]">
-              <dt className="w-12 shrink-0 font-mono text-[12.5px] text-ink">{code}</dt>
+            <div key={code} className="flex gap-3 rounded-[10px] bg-fill p-3 ring-1 ring-line">
+              <dt className="tabular w-12 shrink-0 text-[13px] font-semibold text-ink">{code}</dt>
               <dd className="text-[12.5px] leading-relaxed text-ink-2">{text.replace(/, dated None-None/, "")}</dd>
             </div>
           ))}
@@ -291,13 +291,13 @@ function Appeal({ m }: { m: Meta | null }) {
       <p className="max-w-[680px]">The route depends on the year the state last valued the home, which is on every result page. Filing is free. Every rule below is quoted from the state&apos;s own page.</p>
       <div className="mt-5 grid gap-3">
         {(a?.routes ?? []).map((r) => (
-          <article key={r.name} className="rounded-[12px] bg-white/[0.02] p-4 ring-1 ring-white/[0.06]">
+          <article key={r.name} className="rounded-[12px] bg-fill p-4 ring-1 ring-line">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-[15px] font-semibold text-ink">{r.name}</h3>
               <span className="tabular text-[12.5px] text-ink-2">{r.deadline ? <>Due {longDate(r.deadline)}</> : "Deadline on your notice"}</span>
             </div>
             <p className="mt-1 text-[13px] text-ink-3">For {r.who}</p>
-            {r.deadline_rule && <blockquote className="mt-3 border-l-2 border-white/15 pl-3 text-[13px] italic text-ink-2">&ldquo;{r.deadline_rule}&rdquo;</blockquote>}
+            {r.deadline_rule && <blockquote className="mt-3 border-l-2 border-line-2 pl-3 text-[13px] italic text-ink-2">&ldquo;{r.deadline_rule}&rdquo;</blockquote>}
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]">
               {r.url && <ExternalLink href={r.url}>State page</ExternalLink>}
               {r.form_url && <ExternalLink href={r.form_url}>Form</ExternalLink>}
@@ -325,7 +325,7 @@ function Privacy() {
     <Section id="privacy" eyebrow="Privacy" title="Privacy choices">
       <ul className="grid gap-2.5 md:grid-cols-2">
         {PRIVACY.map(([k, v]) => (
-          <li key={k} className="flex gap-3 rounded-[12px] bg-white/[0.02] p-4 ring-1 ring-white/[0.06]">
+          <li key={k} className="flex gap-3 rounded-[12px] bg-fill p-4 ring-1 ring-line">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-cool" />
             <div>
               <p className="text-[13.5px] font-medium text-ink">{k}</p>
@@ -356,10 +356,10 @@ function OpenAI() {
         {tools.tools.map((t) => {
           const done = FIELDS.every(([k]) => String(t[k] ?? "").trim());
           return (
-            <article key={t.id} className="rounded-[12px] bg-white/[0.02] p-4 ring-1 ring-white/[0.06]">
+            <article key={t.id} className="rounded-[12px] bg-fill p-4 ring-1 ring-line">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-[15px] font-semibold text-ink">{t.tool}</h3>
-                <Badge variant="outline" className={done ? "border-ok/40 text-ok" : "border-white/15 text-ink-3"}>
+                <Badge variant="outline" className={done ? "border-ok/40 text-ok" : "border-line-2 text-ink-3"}>
                   {done ? <Check aria-hidden className="size-3" /> : <CircleDashed aria-hidden className="size-3" />}
                   {done ? "Recorded" : "Pending"}
                 </Badge>

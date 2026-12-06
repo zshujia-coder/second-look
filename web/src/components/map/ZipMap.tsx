@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 type Metric = "median_ratio" | "pct_flagged" | "homestead_gap_share";
 
 /**
- * Sequential ramps, one hue each: dim → bright on the dark surface. Median ratio is sequential, not
+ * Sequential ramps, one hue each: pale → saturated on the light surface. Median ratio is sequential, not
  * diverging, because every zip's median is below 1.0 (0.79–0.98 in the real file), so a 1.0 midpoint
  * would paint the whole county one colour.
  */
@@ -27,22 +27,22 @@ const METRICS: Record<Metric, { label: string; short: string; fmt: (v: number | 
     short: "State value ÷ our estimate, median of residential parcels",
     fmt: (v) => fixed(v, 3),
     stops: [
-      [0.78, "#2a1d10"],
-      [0.86, "#6b4119"],
-      [0.93, "#b46d2c"],
-      [1.0, "#f2a65a"],
+      [0.78, "#f6efe8"],
+      [0.86, "#f0c3a0"],
+      [0.93, "#e08752"],
+      [1.0, "#ad3a0b"],
     ],
-    note: "1.00 = the state's value equals our estimate. Every zip's median sits below 1; brighter = closer to (or above) it.",
+    note: "1.00 = the state's value equals our estimate. Every zip's median sits below 1; darker = closer to (or above) it.",
   },
   pct_flagged: {
     label: "% flagged",
     short: "Residential parcels flagged “worth a look” or “likely over-assessed”",
     fmt: (v) => pct(v),
     stops: [
-      [0, "#1c1712"],
-      [0.1, "#4d3016"],
-      [0.25, "#9a5a22"],
-      [0.45, "#f2a65a"],
+      [0, "#f6f1ec"],
+      [0.1, "#f6dcc8"],
+      [0.25, "#e08752"],
+      [0.45, "#ad3a0b"],
     ],
     note: "Share of modelled homes with flag 1 or 2.",
   },
@@ -51,10 +51,10 @@ const METRICS: Record<Metric, { label: string; short: string; fmt: (v: number | 
     short: "Owner-occupied homes with no homestead application on file (inferred)",
     fmt: (v) => pct(v),
     stops: [
-      [0.2, "#0f1e29"],
-      [0.35, "#245478"],
-      [0.5, "#6fb3d9"],
-      [0.65, "#d2edff"],
+      [0.2, "#eef1fd"],
+      [0.35, "#b6c3f3"],
+      [0.5, "#6b84e6"],
+      [0.65, "#1a36ad"],
     ],
     note: "Code meanings are inferred from the state file; confirm on SDAT.",
   },
@@ -115,9 +115,9 @@ export function ZipMap() {
         m.resize();
         m.fitBounds(bounds, { padding: 30, duration: 0 });
         m.addSource("zips", { type: "geojson", data: fc });
-        m.addLayer({ id: "fill", type: "fill", source: "zips", paint: { "fill-color": "#1a1b1e", "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.95, 0.8] } });
-        m.addLayer({ id: "line", type: "line", source: "zips", paint: { "line-color": "#07080a", "line-width": 1.2 } });
-        m.addLayer({ id: "hi", type: "line", source: "zips", paint: { "line-color": "#ffffff", "line-width": ["case", ["boolean", ["feature-state", "sel"], false], 2.2, ["boolean", ["feature-state", "hover"], false], 1.4, 0] } });
+        m.addLayer({ id: "fill", type: "fill", source: "zips", paint: { "fill-color": "#ececef", "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 1, 0.9] } });
+        m.addLayer({ id: "line", type: "line", source: "zips", paint: { "line-color": "#ffffff", "line-width": 1.2 } });
+        m.addLayer({ id: "hi", type: "line", source: "zips", paint: { "line-color": "#0b0b0c", "line-width": ["case", ["boolean", ["feature-state", "sel"], false], 2.2, ["boolean", ["feature-state", "hover"], false], 1.4, 0] } });
         loaded.current = true;
         paint(m, metric);
         let hovered: number | null = null;
@@ -200,10 +200,10 @@ export function ZipMap() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="relative overflow-hidden rounded-[16px] border border-line bg-[#090a0c]">
+      <div className="relative overflow-hidden rounded-xl border border-line bg-[#f6f6f7] shadow-card">
         <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-4.5rem)]">
           <Tabs value={metric} onValueChange={(v) => setMetric(v as Metric)}>
-            <TabsList aria-label="Map metric" className="bg-page/80 backdrop-blur">
+            <TabsList aria-label="Map metric" className="border border-line bg-raised/95 shadow-card backdrop-blur">
               {(Object.keys(METRICS) as Metric[]).map((k) => (
                 <TabsTrigger key={k} value={k} className="px-2.5 text-[12.5px]">
                   {METRICS[k].label}
@@ -214,7 +214,7 @@ export function ZipMap() {
         </div>
         <div ref={el} className="h-[68vh] min-h-[460px] w-full" role="region" aria-label={`Map of Prince George's County zip codes coloured by ${def.label}. The list beside the map gives the same figures.`} />
         {hover && (
-          <div className="pointer-events-none absolute z-20 w-56 rounded-[10px] border border-white/10 bg-[#0e0f12]/95 p-3 text-[12px] shadow-pop backdrop-blur" style={{ left: Math.min(hover.x + 14, hover.w - 236), top: hover.y + 14 }}>
+          <div className="pointer-events-none absolute z-20 w-56 rounded-lg border border-line bg-raised p-3 text-[12px] shadow-pop" style={{ left: Math.min(hover.x + 14, hover.w - 236), top: hover.y + 14 }}>
             <p className="text-[13px] font-medium text-ink">
               {hover.z.zip} · {hover.z.city ? displayAddr(hover.z.city) : ""}
             </p>
@@ -228,13 +228,13 @@ export function ZipMap() {
         <Legend metric={metric} />
       </div>
 
-      <aside aria-label="Zip code figures" className="flex max-h-[68vh] min-h-[460px] flex-col rounded-[16px] border border-line bg-raised">
+      <aside aria-label="Zip code figures" className="flex max-h-[68vh] min-h-[460px] flex-col rounded-xl border border-line bg-raised shadow-card">
         {sel ? (
           <div className="p-5">
             <div className="flex items-start justify-between">
               <div>
                 <Eyebrow>Zip {sel.zip}</Eyebrow>
-                <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink">{sel.city ? displayAddr(sel.city) : sel.zip}</h2>
+                <h2 className="t-h3 mt-1 text-[22px]">{sel.city ? displayAddr(sel.city) : sel.zip}</h2>
               </div>
               <button type="button" onClick={() => setSelected(null)} aria-label="Back to all zips" className="rounded-md p-1 text-ink-3 hover:bg-fill hover:text-ink">
                 <X className="size-4" />
@@ -253,20 +253,20 @@ export function ZipMap() {
                   ["All parcels", int(sel.n_parcels)],
                 ] as const
               ).map(([k, v]) => (
-                <div key={k} className="rounded-[10px] bg-white/[0.03] p-2.5 ring-1 ring-white/[0.06]">
+                <div key={k} className="rounded-[10px] bg-fill p-2.5 ring-1 ring-line">
                   <dt className="text-[11.5px] text-ink-3">{k}</dt>
                   <dd className="tabular mt-0.5 text-[16px] font-semibold text-ink">{v}</dd>
                 </div>
               ))}
             </dl>
             <p className="mt-4 text-[11.5px] leading-relaxed text-ink-3">Homestead gap: inferred from the state file; confirm on SDAT. Aggregates only; no single home&apos;s status is shown anywhere.</p>
-            <Link href="/#check" className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-ink hover:text-cool">
+            <Link href="/#check" className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-ink hover:text-brand">
               Check a home in {sel.zip} <ArrowRight aria-hidden className="size-4" />
             </Link>
           </div>
         ) : (
           <>
-            <div className="border-b border-white/[0.06] p-5 pb-4">
+            <div className="border-b border-line p-5 pb-4">
               <p className="text-[14px] font-semibold text-ink">{def.label}</p>
               <p className="mt-1 text-[12px] leading-relaxed text-ink-3">{def.short}. Zips with at least 50 residential parcels.</p>
             </div>
@@ -276,7 +276,7 @@ export function ZipMap() {
                   <button
                     type="button"
                     onClick={() => setSelected(z.zip)}
-                    className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] transition-colors hover:bg-white/[0.04]"
+                    className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] transition-colors hover:bg-fill"
                   >
                     <span className="tabular w-5 text-[11px] text-ink-3">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-ink-2">
@@ -297,14 +297,14 @@ export function ZipMap() {
 
 function paint(m: MLMap, metric: Metric) {
   const stops = METRICS[metric].stops.flat();
-  m.setPaintProperty("fill", "fill-color", ["case", ["==", ["get", metric], null], "#1a1b1e", ["interpolate", ["linear"], ["get", metric], ...stops]]);
+  m.setPaintProperty("fill", "fill-color", ["case", ["==", ["get", metric], null], "#ececef", ["interpolate", ["linear"], ["get", metric], ...stops]]);
 }
 
 function Legend({ metric }: { metric: Metric }) {
   const d = METRICS[metric];
   const grad = `linear-gradient(90deg, ${d.stops.map(([, c], i) => `${c} ${(i / (d.stops.length - 1)) * 100}%`).join(", ")})`;
   return (
-    <div className={cn("pointer-events-none absolute bottom-3 left-3 z-10 w-[min(280px,calc(100%-1.5rem))] rounded-[10px] border border-white/10 bg-page/85 p-3 backdrop-blur")}>
+    <div className={cn("pointer-events-none absolute bottom-3 left-3 z-10 w-[min(280px,calc(100%-1.5rem))] rounded-lg border border-line bg-raised/95 p-3 shadow-card backdrop-blur")}>
       <p className="text-[11.5px] font-medium text-ink-2">{d.label}</p>
       <div className="mt-2 h-2 rounded-full" style={{ background: grad }} />
       <div className="tabular mt-1 flex justify-between text-[10.5px] text-ink-3">

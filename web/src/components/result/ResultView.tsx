@@ -4,7 +4,10 @@ import { AlertTriangle, ArrowRight, CalendarClock, ExternalLink as ExtIcon, File
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import DecryptedText from "@/components/bits/DecryptedText";
+import { AppealChecklist } from "@/components/guide/AppealChecklist";
+import { JourneyBar } from "@/components/guide/Journey";
+import { NextStep } from "@/components/guide/NextStep";
+import { Term, TermRow } from "@/components/guide/Term";
 import { AddressSearch } from "@/components/search/AddressSearch";
 import { Eyebrow, ExternalLink, Panel } from "@/components/site/chrome";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -57,24 +60,27 @@ function Result({ p, shard, meta, example }: { p: Parcel; shard: Shard; meta: Me
 
   return (
     <div className="stagger flex flex-col gap-5">
+      {/* guide mount points (COORDINATION.md §8): JourneyBar, data-journey / data-guide hooks, NextStep, TermRow, AppealChecklist */}
+      <JourneyBar zip={shard.zip} acct={p.acct} />
       {/* ---------------- header ---------------- */}
       <header className="flex flex-col gap-6 pb-4 md:flex-row md:items-end md:justify-between" style={{ "--i": 0 } as React.CSSProperties}>
         <div className="min-w-0">
           <Eyebrow>
             {zipStat?.city ? `${displayAddr(zipStat.city)}, MD ${shard.zip}` : `Prince George's County, MD ${shard.zip}`} · Account {p.acct}
           </Eyebrow>
-          <h1 className="mt-3 text-[34px] font-semibold leading-[1.04] tracking-[-0.045em] text-ink md:text-[52px]">{displayAddr(p.addr)}</h1>
-          <p className="mt-2 text-[14px] text-ink-3">{facts.join(" · ")}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <h1 className="t-h1 mt-2">{displayAddr(p.addr)}</h1>
+          <p className="t-small mt-2 text-ink-3">{facts.join(" · ")}</p>
+          <div data-guide="verdict" className="mt-5 flex flex-wrap items-center gap-3">
             <VerdictBadge flag={p.flag} size="lg" />
-            {p.val_date && <span className="text-[12.5px] text-ink-3">Compared at the state&apos;s valuation date, {longDate(p.val_date)}</span>}
-            {example && <span className="rounded-full border border-line-2 px-2.5 py-0.5 text-[12px] text-ink-3">Example picked from the live data</span>}
+            {p.val_date && <span className="t-meta">Compared at the state&apos;s valuation date, {longDate(p.val_date)}</span>}
+            {example && <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] text-ink-2 shadow-card">Example picked from the live data</span>}
           </div>
         </div>
         <div className="no-print flex shrink-0 flex-wrap gap-2">
           <Link
             href={`/home/${shard.zip}/${p.acct}/packet`}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13.5px] font-medium text-page shadow-[0_8px_30px_-6px_rgb(168_220_255/0.45)] transition-colors hover:bg-white"
+            data-guide="packet"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-medium text-white shadow-[0_1px_2px_rgb(15_16_20/0.2),inset_0_1px_0_rgb(255_255_255/0.12)] transition-colors hover:bg-ink/85"
           >
             <FileDown aria-hidden className="size-4" /> Evidence packet
           </Link>
@@ -82,40 +88,42 @@ function Result({ p, shard, meta, example }: { p: Parcel; shard: Shard; meta: Me
         </div>
       </header>
 
-      <div className="flex items-start gap-3 rounded-[12px] border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-[13px] leading-relaxed text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
-        <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-cool" />
+      <div className="flex items-start gap-3 rounded-lg border border-brand/15 bg-brand-soft px-4 py-3 text-[13.5px] leading-relaxed text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
+        <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
         <p>
           <span className="font-medium text-ink">This is not an appraisal.</span> It is a statistical estimate from public records, tested on real sales. It has never seen inside your home. Use it to decide whether an appeal is worth your time, and bring the comparable sales as evidence.
         </p>
       </div>
 
       {!modelled ? (
-        <Panel className="p-6" style={{ "--i": 2 } as React.CSSProperties}>
-          <h2 className="text-[17px] font-semibold text-ink">No model estimate for this parcel</h2>
+        <Panel className="p-6" data-journey="verdict" style={{ "--i": 2 } as React.CSSProperties}>
+          <h2 className="t-h3">No model estimate for this parcel</h2>
           <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-ink-3">{reasoning(p, meta)[0]}</p>
           <p className="mt-2 text-[14px] text-ink-3">The state&apos;s value is {usd(p.assess_cur)}. The appeal routes below still apply.</p>
+          <NextStep label="See how to appeal anyway" target="#appeal" />
         </Panel>
       ) : (
         <>
           {/* ---------------- valuation + tax ---------------- */}
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" style={{ "--i": 2 } as React.CSSProperties}>
+          <div data-journey="verdict" className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" style={{ "--i": 2 } as React.CSSProperties}>
             <Panel className="p-5 md:p-7">
               <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-[15.5px] font-semibold text-ink">State&apos;s value vs our estimate</h2>
-                <span className="font-mono text-[11px] text-ink-3">{p.ratio != null ? `RATIO ${p.ratio.toFixed(3)}` : ""}</span>
+                <h2 className="t-card-title">State&apos;s value vs our estimate</h2>
+                <span className="t-meta tabular">{p.ratio != null ? `Ratio ${p.ratio.toFixed(3)}` : ""}</span>
               </div>
-              <div className="mt-8">
+              <div data-guide="gauge" className="mt-8">
                 <RangeGauge p={p} comps={comps.map((c) => c.sale)} nominal={nominal} worth={worth !== p.model_value ? worth : null} />
               </div>
-              <div className="mt-7 space-y-2.5 border-t border-white/[0.06] pt-5">
+              <div className="mt-7 space-y-2.5 border-t border-line pt-5">
                 {reasoning(p, meta).map((t, i) => (
                   <p key={i} className={cn("text-[14px] leading-relaxed", i === 0 ? "text-ink" : "text-ink-2")}>
                     {t}
                   </p>
                 ))}
+                <TermRow terms={["full-cash-value", "model-estimate", "range", "ratio", "valuation-date"]} className="pt-1.5" />
               </div>
               {sizeGap != null && sizeGap > 0.3 && (
-                <div className="mt-5 flex gap-3 rounded-[10px] border border-flare/25 bg-flare-soft px-3.5 py-3 text-[13px] leading-relaxed text-ink-2">
+                <div className="mt-5 flex gap-3 rounded-lg border border-flare/25 bg-flare-soft px-3.5 py-3 text-[13px] leading-relaxed text-ink-2">
                   <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-flare" />
                   <p>
                     <span className="font-medium text-ink">Treat this estimate with extra caution.</span> The nearest comparable sales differ from this home&apos;s recorded size ({int(p.sqft)} sq ft) by a median of {Math.round(sizeGap * 100)}%. Unusual homes are where the model is least reliable; check the recorded facts on SDAT first.
@@ -130,18 +138,23 @@ function Result({ p, shard, meta, example }: { p: Parcel; shard: Shard; meta: Me
                   </p>
                 </div>
               )}
+              {comps.length > 0 ? (
+                <NextStep label="See the sales behind this estimate" target="#comps" detail="Step 3: check the evidence." />
+              ) : (
+                <NextStep label="See how to appeal" target="#appeal" detail="No comparable sales for this home." />
+              )}
             </Panel>
 
             <ExcessTax p={p} area={area} areas={areas} inferred={inferred} setAreaId={setAreaId} meta={meta} />
           </div>
 
           {/* ---------------- what-if ---------------- */}
-          <Panel className="p-5 md:p-7" style={{ "--i": 3 } as React.CSSProperties}>
+          <Panel className="p-5 md:p-7" data-guide="whatif" style={{ "--i": 3 } as React.CSSProperties}>
             <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <div>
                 <Eyebrow>What if</Eyebrow>
-                <h2 className="mt-3 text-[24px] font-semibold leading-tight tracking-[-0.03em] text-ink">You know your home better than any model.</h2>
-                <p className="mt-3 text-[14px] leading-relaxed text-ink-3">
+                <h2 className="t-h3 mt-2 text-[22px]">You know your home better than any model.</h2>
+                <p className="t-small mt-3">
                   Move the slider to what you think the home would sell for at the valuation date. The tax difference updates as you go, using your taxing area&apos;s published rate. It is a lower bound: it leaves out special-area rates and assumes no homestead cap.
                 </p>
               </div>
@@ -150,21 +163,24 @@ function Result({ p, shard, meta, example }: { p: Parcel; shard: Shard; meta: Me
           </Panel>
 
           {/* ---------------- comps ---------------- */}
-          <Panel className="p-5 md:p-7" style={{ "--i": 4 } as React.CSSProperties}>
+          <Panel id="comps" data-journey="evidence" className="scroll-mt-36 p-5 md:p-7" style={{ "--i": 4 } as React.CSSProperties}>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-[15.5px] font-semibold text-ink">Comparable sales</h2>
-                <p className="mt-1 max-w-2xl text-[13px] text-ink-3">
+                <h2 className="t-card-title">Comparable sales</h2>
+                <p className="t-small mt-1 max-w-2xl text-ink-3">
                   {meta?.comps
                     ? `The ${comps.length} nearest arm's-length sales within ${meta.comps.max_km ?? "?"} km and ${meta.comps.window_months ?? "?"} months, ranked by distance, size, age, recency and use. "Adjusted" moves each price to ${longDate(meta.comps.time_adjusted_to)} with a county repeat-sales index.`
                     : "Nearby arm's-length sales, time-adjusted."}
                 </p>
               </div>
-              <span className="text-[12px] text-ink-3">Hover a row or a pin to match them</span>
+              <span className="t-meta">Hover a row or a pin to match them</span>
             </div>
+            <TermRow terms={["comps", "arms-length", "time-adjusted"]} className="mt-3" />
             {comps.length ? (
               <div className="mt-5 grid gap-5">
-                <CompsTable home={p} comps={comps} active={active} onActive={setActive} />
+                <div data-guide="comps">
+                  <CompsTable home={p} comps={comps} active={active} onActive={setActive} />
+                </div>
                 <div className="h-[320px]">
                   <MiniMap home={p} comps={comps} neighbours={neighbours} outline={outline as GeoJSON.Feature | null} active={active} onActive={setActive} />
                 </div>
@@ -172,18 +188,21 @@ function Result({ p, shard, meta, example }: { p: Parcel; shard: Shard; meta: Me
             ) : (
               <p className="mt-4 text-[13.5px] text-ink-3">No comparable sale met the rules for this home.</p>
             )}
+            <NextStep label="Print your evidence packet" href={`/home/${shard.zip}/${p.acct}/packet`} detail="These sales, your values and how they were chosen, on one printable page." />
           </Panel>
         </>
       )}
 
       {/* ---------------- homestead + appeal ---------------- */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" style={{ "--i": 5 } as React.CSSProperties}>
+      <div data-journey="appeal" className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" style={{ "--i": 5 } as React.CSSProperties}>
         <HomesteadPanel meta={meta} acct={p.acct} zipStat={zipStat} />
         <AppealPanel meta={meta} p={p} zip={shard.zip} />
       </div>
 
-      <div className="no-print mt-6 rounded-[16px] border border-white/[0.06] p-5 md:p-6" style={{ "--i": 6 } as React.CSSProperties}>
-        <p className="mb-3 text-[13px] text-ink-3">Check another home</p>
+      <AppealChecklist p={p} meta={meta} zip={shard.zip} />
+
+      <div className="no-print bg-dots mt-6 rounded-xl border border-line p-5 md:p-6" style={{ "--i": 6 } as React.CSSProperties}>
+        <p className="t-card-title mb-3">Check another home</p>
         <AddressSearch size="md" />
       </div>
     </div>
@@ -199,12 +218,12 @@ function ExcessTax({ p, area, areas, inferred, setAreaId, meta }: { p: Parcel; a
   const yearly = flagged ? (area && p.est_excess_value != null ? taxOn(p.est_excess_value, area.total) : p.est_excess_tax_yr!) : 0;
   const text = flagged ? `$${Math.round(yearly).toLocaleString("en-US")}` : "$0";
   return (
-    <Panel className={cn("relative overflow-hidden p-5 md:p-7", flagged && "border-amber/20")}>
-      {flagged && <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(242_166_90/0.18),transparent)]" />}
-      <h2 className="text-[15.5px] font-semibold text-ink">Estimated excess tax</h2>
-      <p className="mt-1 text-[12.5px] text-ink-3">Per year, if the state&apos;s value came down to our estimate</p>
-      <p className={cn("tabular mt-6 text-[56px] font-semibold leading-none tracking-[-0.04em] md:text-[64px]", flagged ? "text-amber-2 [text-shadow:0_0_40px_rgb(242_166_90/0.35)]" : "text-ink")}>
-        <DecryptedText text={text} animateOn="view" sequential revealDirection="start" speed={45} characters="0123456789$#%&@" encryptedClassName="text-ink-3" />
+    <Panel data-guide="excess-tax" className={cn("relative overflow-hidden p-5 md:p-7", flagged && "border-amber/25")}>
+      {flagged && <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-amber" />}
+      <h2 className="t-card-title">Estimated excess tax</h2>
+      <p className="t-meta mt-1">Per year, if the state&apos;s value came down to our estimate</p>
+      <p className={cn("tabular mt-6 text-[56px] font-semibold leading-none tracking-[-0.04em] md:text-[64px]", flagged ? "text-amber-2" : "text-ink")}>
+        {text}
         <span className="ml-2 align-middle font-sans text-[15px] font-medium tracking-normal text-ink-3">/ yr</span>
       </p>
       <p className="mt-3 text-[13px] leading-relaxed text-ink-2">
@@ -219,7 +238,7 @@ function ExcessTax({ p, area, areas, inferred, setAreaId, meta }: { p: Parcel; a
         )}
       </p>
       {areas.length > 0 && (
-        <div className="mt-5 border-t border-white/[0.06] pt-4">
+        <div className="mt-5 border-t border-line pt-4">
           <label htmlFor="tax-area" className="text-[12.5px] text-ink-3">
             Taxing area {inferred ? "(matched from the published rates)" : "(choose yours: we can't tell from the data)"}
           </label>
@@ -227,7 +246,7 @@ function ExcessTax({ p, area, areas, inferred, setAreaId, meta }: { p: Parcel; a
             id="tax-area"
             value={area?.id ?? ""}
             onChange={(e) => setAreaId(e.target.value)}
-            className="mt-1.5 h-9 w-full rounded-[8px] border border-line-2 bg-page px-2.5 text-[13.5px] text-ink focus:border-cool focus:outline-none"
+            className="mt-1.5 h-9 w-full rounded-md border border-line-2 bg-raised px-2.5 text-[13.5px] text-ink shadow-card focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand/15"
           >
             {areas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -261,21 +280,21 @@ function HomesteadPanel({ meta, acct, zipStat }: { meta: Meta | null; acct: stri
   const ids = sdatIds(acct);
   const search = meta?.sdat_link?.search_url;
   return (
-    <Panel className="p-5 md:p-7" id="homestead">
+    <Panel className="scroll-mt-36 p-5 md:p-7" id="homestead" data-guide="homestead">
       <div className="flex items-center gap-2">
-        <Home aria-hidden className="size-4 text-cool" />
-        <h2 className="text-[15.5px] font-semibold text-ink">Homestead credit check</h2>
+        <Home aria-hidden className="size-4 text-ink-3" />
+        <h2 className="t-card-title">Homestead credit check</h2>
       </div>
       <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">
-        If you live in the home, Maryland&apos;s homestead credit limits how fast its taxable value can rise ({meta?.tax?.homestead_cap_pct ?? "?"}% a year for the county). You have to apply once.
+        If you live in the home, Maryland&apos;s <Term k="homestead">homestead credit</Term> limits how fast its taxable value can rise ({meta?.tax?.homestead_cap_pct ?? "?"}% a year for the county). You have to apply once.
       </p>
-      <dl className="mt-5 grid grid-cols-2 gap-3">
-        <div className="rounded-[10px] bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+      <dl className="mt-5 grid grid-cols-2 divide-x divide-line rounded-lg border border-line">
+        <div className="p-3.5">
           <dt className="text-[11.5px] text-ink-3">County-wide</dt>
           <dd className="tabular mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink">{pct(hs?.share)}</dd>
           <dd className="text-[11.5px] leading-snug text-ink-3">of {int(hs?.owner_occupied)} owner-occupied homes show no application</dd>
         </div>
-        <div className="rounded-[10px] bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+        <div className="p-3.5">
           <dt className="text-[11.5px] text-ink-3">In {zipStat?.zip ?? "this zip"}</dt>
           <dd className="tabular mt-1 text-[22px] font-semibold tracking-[-0.03em] text-ink">{pct(zipStat?.homestead_gap_share)}</dd>
           <dd className="text-[11.5px] leading-snug text-ink-3">of {int(zipStat?.n_owner_occupied)} owner-occupied homes</dd>
@@ -284,9 +303,9 @@ function HomesteadPanel({ meta, acct, zipStat }: { meta: Meta | null; acct: stri
       <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">
         {hs?.codes_verified ? "Code meanings verified." : "Inferred from the state file; confirm on SDAT. The state does not publish what its homestead codes mean, so “no application” assumes a blank code means none was filed."}
       </p>
-      <div className="mt-5 rounded-[12px] border border-cool/15 bg-cool-soft/60 p-4">
+      <div className="mt-5 rounded-lg bg-fill p-4">
         <p className="flex items-center gap-2 text-[13.5px] font-medium text-ink">
-          <ShieldCheck aria-hidden className="size-4 text-cool" /> Check your own status
+          <ShieldCheck aria-hidden className="size-4 text-brand" /> Check your own status
         </p>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-2">
           We deliberately don&apos;t show any single home&apos;s homestead status: a public list of homes without the credit would be a target list. Look yours up on SDAT: search by account number.
@@ -294,25 +313,26 @@ function HomesteadPanel({ meta, acct, zipStat }: { meta: Meta | null; acct: stri
         {ids && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-2">
             <span>
-              District <span className="tabular font-mono text-ink">{ids.district}</span> · Account <span className="tabular font-mono text-ink">{ids.account}</span>
+              District <span className="tabular font-medium text-ink">{ids.district}</span> · Account <span className="tabular font-medium text-ink">{ids.account}</span>
             </span>
             <CopyButton text={ids.account} label="Copy account number" />
           </div>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           {search && (
-            <a href={search} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-page hover:bg-white">
+            <a href={search} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-[13px] font-medium text-white shadow-card hover:bg-ink/85">
               <Search aria-hidden className="size-3.5" /> SDAT property search
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
-          <a href={LINKS.homesteadApplication} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-2 px-3.5 text-[13px] font-medium text-ink-2 hover:border-ink-3 hover:text-ink">
+          <a href={LINKS.homesteadApplication} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-2 bg-raised px-3.5 text-[13px] font-medium text-ink shadow-card hover:bg-fill">
             Apply for the credit <ExtIcon aria-hidden className="size-3.5" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </div>
         {meta?.sdat_link?.how_to_search && <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">How: {meta.sdat_link.how_to_search}.</p>}
       </div>
+      <NextStep label="Now, how to appeal" target="#appeal" className="lg:hidden" />
     </Panel>
   );
 }
@@ -341,7 +361,7 @@ function AppealPanel({ meta, p, zip }: { meta: Meta | null; p: Parcel; zip: stri
       title: "Print your evidence",
       body: (
         <>
-          The <Link href={`/home/${zip}/${p.acct}/packet`} className="text-ink underline decoration-white/25 underline-offset-[3px] hover:decoration-white/60">evidence packet</Link> lists the state&apos;s value, our estimate and range, the comparable sales and how they were chosen.
+          The <Link href={`/home/${zip}/${p.acct}/packet`} className="text-ink underline decoration-line-2 underline-offset-[3px] hover:decoration-ink-3">evidence packet</Link> lists the state&apos;s value, our estimate and range, the comparable sales and how they were chosen.
         </>
       ),
     },
@@ -377,19 +397,19 @@ function AppealPanel({ meta, p, zip }: { meta: Meta | null; p: Parcel; zip: stri
     },
   ];
   return (
-    <Panel className="p-5 md:p-7" id="appeal">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <Panel className="scroll-mt-36 p-5 md:p-7" id="appeal">
+      <div data-guide="deadline" className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <FileText aria-hidden className="size-4 text-cool" />
-            <h2 className="text-[15.5px] font-semibold text-ink">How to appeal, for this home</h2>
+            <FileText aria-hidden className="size-4 text-ink-3" />
+            <h2 className="t-card-title">How to appeal, for this home</h2>
           </div>
           <p className="mt-1.5 text-[12.5px] text-ink-3">
             Route chosen from the state&apos;s valuation date for this home ({p.val_date ? longDate(p.val_date) : "unknown"}). Free to file.
           </p>
         </div>
         {kind === "petition" && days != null && (
-          <div className={cn("rounded-[12px] px-3.5 py-2.5 text-right ring-1", days >= 0 ? "bg-amber-soft ring-amber/25" : "bg-fill ring-line-2")}>
+          <div className={cn("rounded-lg border px-3.5 py-2.5 text-right", days >= 0 ? "border-amber/25 bg-amber-soft" : "border-line-2 bg-fill")}>
             <p className="tabular text-[26px] font-semibold leading-none tracking-[-0.03em] text-amber-2">{days >= 0 ? days : "Closed"}</p>
             <p className="mt-1 flex items-center justify-end gap-1 text-[11.5px] text-ink-3">
               <CalendarClock aria-hidden className="size-3.5" /> {days >= 0 ? `days left · ${longDate(deadline)}` : `closed ${longDate(deadline)}`}
@@ -400,7 +420,7 @@ function AppealPanel({ meta, p, zip }: { meta: Meta | null; p: Parcel; zip: stri
       <ol className="mt-6 space-y-4">
         {steps.map((s, i) => (
           <li key={i} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3">
-            <span className="tabular grid size-7 place-items-center rounded-full border border-white/15 font-mono text-[12px] text-ink">{i + 1}</span>
+            <span className="tabular grid size-7 place-items-center rounded-full border border-line-2 bg-raised text-[12.5px] font-semibold text-ink shadow-card">{i + 1}</span>
             <div>
               <p className="text-[14px] font-medium text-ink">{s.title}</p>
               <p className="mt-1 text-[13px] leading-relaxed text-ink-3">{s.body}</p>
@@ -408,7 +428,7 @@ function AppealPanel({ meta, p, zip }: { meta: Meta | null; p: Parcel; zip: stri
           </li>
         ))}
       </ol>
-      <Accordion className="mt-5 border-t border-white/[0.06]">
+      <Accordion className="mt-5 border-t border-line">
         <AccordionItem value="other">
           <AccordionTrigger className="text-[13px] text-ink-2">Other routes and the exact wording</AccordionTrigger>
           <AccordionContent className="space-y-3 text-[12.5px] leading-relaxed text-ink-3">
@@ -422,6 +442,7 @@ function AppealPanel({ meta, p, zip }: { meta: Meta | null; p: Parcel; zip: stri
           </AccordionContent>
         </AccordionItem>
       </Accordion>
+      <NextStep label="Open your appeal checklist" target="#checklist" detail={kind === "petition" && deadline ? `What to bring, where to file, by ${longDate(deadline)}.` : "What to bring and where to file."} />
     </Panel>
   );
 }
@@ -446,7 +467,7 @@ function ShareButton() {
           /* dismissed */
         }
       }}
-      className="inline-flex h-10 items-center gap-2 rounded-full border border-line-2 px-4 text-[13.5px] font-medium text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
+      className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-2 bg-raised px-4 text-[14px] font-medium text-ink shadow-card transition-colors hover:bg-fill"
     >
       <Link2 aria-hidden className="size-4" />
       <span aria-live="polite">{done ? "Link copied" : "Share"}</span>
@@ -472,8 +493,8 @@ function ResultSkeleton() {
 function NotFound({ zip, why }: { zip: string; why: string }) {
   return (
     <div className="mx-auto max-w-xl py-16 text-center">
-      <p className="font-mono text-[11px] text-ink-3">{zip}</p>
-      <h1 className="mt-3 text-[32px] font-semibold tracking-[-0.04em] text-ink">We couldn&apos;t find that home</h1>
+      <p className="t-meta tabular">{zip}</p>
+      <h1 className="t-h2 mt-3">We couldn&apos;t find that home</h1>
       <p className="mt-3 text-[14.5px] text-ink-3">{why}</p>
       <div className="mt-8 text-left">
         <AddressSearch size="md" />
