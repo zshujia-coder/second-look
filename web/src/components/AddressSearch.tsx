@@ -221,7 +221,9 @@ export default function AddressSearch({ autoFocus = false }: { autoFocus?: boole
               : status === "ready" && res?.kind === "homes"
                 ? res.askUnit
                   ? `This address has several units. Add your unit number (for example "${q.trim()} 507"), or pick one below.`
-                  : `${res.items.length} match${res.items.length === 1 ? "" : "es"}. Use the arrow keys and Enter, or tap one.`
+                  : res.street
+                    ? `${res.street.n.toLocaleString()} homes on ${titleAddr(res.street.street)}. Pick yours, or type the house number at the start.`
+                    : `${res.items.length} match${res.items.length === 1 ? "" : "es"}. Use the arrow keys and Enter, or tap one.`
                 : status === "ready" && res?.kind === "streets"
                   ? res.numberMissing
                     ? `No house number ${res.numberMissing} found. Check the number, or pick a street to see its homes.`
